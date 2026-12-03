@@ -1,0 +1,627 @@
+STS3215 18-DOF HEXAPOD ROBOT — FULL CONVERSATION & PLANNING Q&A LOG
+====================================================================
+Workspace: /Users/paul/Documents/code/test-real-robot
+
+--------------------------------------------------------------------
+[2026-11-23T03:58:31Z] USER (Message 1):
+--------------------------------------------------------------------
+/plan /swarm I have multiple Feetech STS3215 motors in the 1:345 gear ratio, a Waveshare Bus Servo Adapter control board for them, a usb webcam (the small square ones for electronics projects) and a raspberry pi 3b. I would like you to please design a small hexapod robot using this equipment. Give me a console app that uses MuJoCo to show how it would move. Give me a list of every printed piece that can be downloaded as an STL to build the physical robot. Pay attention to details to make this work in the real world. Give me a 3D rentering that gives me a step by step process for assembling the robot. We'll deal with a runtime later, but I'd like to get the mujoco simulation working where I could train a walking policy based on it, so pay attention to weights and how links/joints work.
+
+====================================================================
+[2026-11-23T04:00:02Z] PLANNING STAGE Q&A (Clarifying Questions & Answers)
+====================================================================
+Q1: How many Feetech STS3215 (1:345) motors do you plan to use?
+     - (Recommended) 18 servos (3 DOF per leg: coxa, femur, tibia — best for RL walking)
+     - 12 servos (2 DOF per leg: coxa, femur with fixed tibia)
+A1: (Recommended) 18 servos (3 DOF per leg: coxa, femur, tibia — best for RL walking)
+
+Q2: How do you plan to power the robot (important for chassis bay and MuJoCo mass/inertia)?
+     - (Recommended) Onboard 3S LiPo battery (~2200mAh) + 5V/3A UBEC for the Pi 3B
+     - Onboard 3S 18650 Li-ion holder + 5V/3A UBEC for the Pi 3B
+     - Tethered 12V benchtop power supply + onboard 5V buck converter for the Pi 3B
+A2: KBT 12V 5200mAh Rechargeable Li-ion Battery, Bare Leads Wire Replacement Battery Pack
+
+Q3: Which square USB webcam PCB footprint should the front camera mount fit?
+     - (Recommended) Universal dual-fit mount supporting both 38×38 mm and 32×32 mm square camera PCBs
+     - 38×38 mm square PCB only
+     - 32×32 mm square PCB only
+A3: 720P USB 2.0 UVC Camera with 120° DFOV for Raspberry Pi, Jetson Nano, Embedded Hardware 32x32mm square
+
+Q4: What fastener style and 3D printer bed size do you prefer?
+     - (Recommended) Captive hex nuts + M2/M2.5/M3 screws (no soldering iron needed), all parts ≤ 175 mm for any printer bed
+     - M3/M2.5 heat-set brass inserts, parts up to 210 mm (standard 220×220 mm printer bed)
+A4: (Recommended) Captive hex nuts + M2/M2.5/M3 screws (no soldering iron needed), all parts ≤ 175 mm for any printer bed
+
+[2026-11-23T04:06:48Z] ASSISTANT:
+I've written the full engineering design and execution plan in [implementation_plan.md](file:///Users/paul/.gemini/antigravity/brain/9b700937-fc78-4f6d-8648-83f0a7b1d091/implementation_plan.md).
+
+### Key Items to Review Before We Build
+1. **KBT 12V 5200mAh Battery BMS Safeguards (5A continuous / ~10A cutoff)**: With 18 × STS3215 (1:345) servos, the plan uses short-lever leg geometry, a 60% (`1.76 N·m`) servo torque limit mirrored in MuJoCo, a 2200 µF 16V bulk capacitor + dedicated 5V/3A UBEC for the Pi 3B, and a split 2-branch bus topology so walking stays safely within the battery's BMS limits.
+2. **Real-World Mechanical Details**: Dual-axis clevis brackets (engaging both the front 25T aluminum horn and rear idler bearing on every joint), captive M2/M2.5/M3 hex-nut pockets throughout, all 10 unique printable STLs kept `≤ 175 mm` to fit any printer bed, and a `-10°` front nose mount sized for your `32 × 32 mm` 120° DFOV UVC camera.
+3. **Deliverables & Swarm Plan**: Watertight printable STLs + BOM/print guide, physics-accurate MuJoCo XML + RL environment (`HexapodEnv`) + interactive macOS-friendly console simulator (`uv run hexapod-sim`), and an interactive Three.js 12-step 3D assembly guide with direct STL downloads (`uv run hexapod-guide`).
+
+Please review [implementation_plan.md](file:///Users/paul/.gemini/antigravity/brain/9b700937-fc78-4f6d-8648-83f0a7b1d091/implementation_plan.md) and let me know if you'd like any adjustments — otherwise click **Proceed** (or confirm) and I'll spin up the swarm to build and verify everything!
+
+--------------------------------------------------------------------
+[2026-11-23T04:17:13Z] USER (Message 2):
+--------------------------------------------------------------------
+I'd like to use that battery with a plug conversion that powers the raspberry pi. It's equipment I had from the 'lekiwi' robot project for reference and larger list of hardware.
+
+[2026-11-23T04:18:42Z] ASSISTANT:
+I've updated [implementation_plan.md](file:///Users/paul/.gemini/antigravity/brain/9b700937-fc78-4f6d-8648-83f0a7b1d091/implementation_plan.md) to match your **LeKiwi 12V hardware**:
+
+- **Zero-soldering LeKiwi power layout**: Built dedicated mounting pockets on `chassis_top_deck.stl` for **2× WAGO 221-413 lever connectors** and your **LeKiwi 12V→5V potted buck converter brick** (`46 × 27 × 14 mm`, ~40 g), feeding the Waveshare Bus Servo Adapter via the 5.5×2.1 mm DC barrel pigtail (or screw terminals) and the Raspberry Pi 3B via the 5V buck output.
+- **Pi 3B connector note**: If your LeKiwi buck converter terminates in USB-C (for a Pi 5), the BOM/assembly guide flags the small **USB-C female → Micro-USB male adapter** needed for the Pi 3B's power input.
+- **Updated mass & inertia**: Adjusted the MuJoCo mass/inertia budget (~2.12 kg total) to reflect the potted buck converter and WAGO blocks in their exact upper-deck positions.
+
+Ready to build? Click **Proceed** (or reply to approve) and I'll launch the swarm!
+
+--------------------------------------------------------------------
+[2026-11-23T04:21:31Z] USER (Message 3):
+--------------------------------------------------------------------
+That's a good point about the USB connector. Let's maybe modify it so we're using wires to jumpers to power the board through its power input pins.
+
+[2026-11-23T04:21:51Z] ASSISTANT:
+Updated [implementation_plan.md](file:///Users/paul/.gemini/antigravity/brain/9b700937-fc78-4f6d-8648-83f0a7b1d091/implementation_plan.md) to power the Raspberry Pi 3B directly via its **GPIO power pins** (`Pins 2 & 4 = +5V`, `Pins 6 & 9 = GND`, doubled 22 AWG female DuPont jumpers in a keyed 2×3 housing) from the LeKiwi 12V→5V buck converter, with explicit voltage/polarity verification in Step 12 before connecting (since GPIO 5V bypasses the Pi 3B's Micro-USB polyfuse) and a warning not to plug in a second Micro-USB power supply simultaneously.
+
+Click **Proceed** (or reply to approve) and I'll spin up the swarm to build and verify everything!
+
+--------------------------------------------------------------------
+[2026-11-23T04:22:12Z] USER (Message 4):
+--------------------------------------------------------------------
+The user has approved this document.
+
+[2026-11-23T04:24:08Z] ASSISTANT:
+The swarm is now running to design, build, and verify your 18-DOF STS3215 hexapod:
+
+- **cad-architect**: Setting up the `uv` Python 3.12 project, single-source-of-truth `hexapod/spec.py`, watertight `manifold3d` CAD generator for all 10 printable STLs (`≤ 175 mm`) + hardware meshes, and `dist/parts_manifest.json`.
+- **sim-engineer**: Standing by on `spec.py` & STLs to build the physics-accurate MuJoCo MJCF model, analytical 3-DOF IK, multi-gait controller, RL `HexapodEnv`, and interactive macOS-ready console app (`uv run hexapod-sim`).
+- **assembly-ui**: Standing by on the manifest & STLs to build the interactive Three.js 12-step 3D assembly guide (`uv run hexapod-guide`), complete LeKiwi/GPIO-power BOM & print guide, and README.
+- **verifier**: Standing by to run automated CAD watertightness/interference checks, MuJoCo standing/walking/BMS-current tests, RL env checks, 3D guide HTTP/asset checks, and visual frame inspections.
+
+I'll check back in as milestones complete or once everything is verified.
+
+[Open the Swarm UI](sidecar://swarm/swarm_board/?auto_open=false)
+
+[2026-11-23T04:50:56Z] ASSISTANT:
+Everything is built, tested (**34 / 34 tests passing**), and visually verified. Full results, rendered MuJoCo screenshots, printable STL table, and verification metrics are in [walkthrough.md](file:///Users/paul/.gemini/antigravity/brain/9b700937-fc78-4f6d-8648-83f0a7b1d091/walkthrough.md).
+
+### Ready to Run in `/Users/paul/Documents/code/test-real-robot`
+- **MuJoCo Interactive Console Simulator** *(auto-launches with `mjpython` on macOS, live `rich` telemetry + KBT 5A/10A BMS current monitor)*:
+  ```bash
+  uv run hexapod-sim
+  ```
+- **Interactive 12-Step 3D Assembly Guide & Direct STL Downloads** *(opens on `http://127.0.0.1:8765/assembly_guide/`)*:
+  ```bash
+  uv run hexapod-guide
+  ```
+- **Key Files**:
+  - Printable watertight STLs (`≤ 170 × 148 mm`, 10 unique parts / 46 pieces): [dist/stl/](file:///Users/paul/Documents/code/test-real-robot/dist/stl/) & [BOM_AND_PRINT_GUIDE.md](file:///Users/paul/Documents/code/test-real-robot/BOM_AND_PRINT_GUIDE.md)
+  - Physics-accurate MuJoCo model & RL walking environment (`5,809 steps/s` headless): [hexapod.xml](file:///Users/paul/Documents/code/test-real-robot/models/hexapod.xml) & [env.py](file:///Users/paul/Documents/code/test-real-robot/hexapod/env.py)
+  - Rendered tripod walking video: [sim_demo.mp4](file:///Users/paul/Documents/code/test-real-robot/dist/sim_demo.mp4)
+  - Parametric single-source-of-truth specs (edit & re-run `uv run hexapod-build` to tweak clearances or link lengths): [spec.py](file:///Users/paul/Documents/code/test-real-robot/hexapod/spec.py)
+
+Let me know if you want to tweak any part tolerances/dimensions, preview the 3D assembly guide in the browser, or start training a walking policy on `HexapodEnv`!
+
+--------------------------------------------------------------------
+[2026-11-23T05:03:57Z] USER (Message 5):
+--------------------------------------------------------------------
+Please provide a script for setting the ID on each motor in the assembly guide. You can also just include the command for how it's done via the 'lerobot' library
+
+[2026-11-23T05:07:54Z] ASSISTANT:
+Added a dedicated pure-Python STS3215 motor-ID setup script ([setup_servos.py](file:///Users/paul/Documents/code/test-real-robot/hexapod/setup_servos.py)) and integrated both it and the `lerobot` commands directly into **Step 1** (and **Step 12** bench scan) of the interactive 3D assembly guide with one-click **Copy** buttons.
+
+### 1. Built-In Guided Setup Script (`uv run hexapod-setup-servos`)
+Uses `pyserial` directly over the Feetech STS3215 half-duplex protocol (works on Raspberry Pi `/dev/ttyACM0` or macOS `/dev/tty.usbmodem*`, no C SDK required):
+
+```bash
+# Guided 18-servo wizard — plug ONE motor in at a time (12V on):
+# Assigns IDs 1..18, writes 60% KBT-BMS torque cap (600/1000 = 1.76 N·m) to EEPROM,
+# locks EEPROM, and moves the shaft to exact 2048 (0°) center.
+# Refuses to write if >1 servo is detected on the bus.
+uv run hexapod-setup-servos --port /dev/ttyACM0
+
+# Flash a single servo to a specific ID (1..18):
+uv run hexapod-setup-servos --port /dev/ttyACM0 --id 7
+
+# Step 12 bench check — scan all 18 wired servos & verify position + 60% torque cap:
+uv run hexapod-setup-servos --port /dev/ttyACM0 --scan
+
+# Preview exact STS3215 hex frames without hardware attached:
+uv run hexapod-setup-servos --dry-run
+```
+
+### 2. Using the `lerobot` Library
+- **Find your serial port:**
+  ```bash
+  lerobot-find-port
+  ```
+- **LeRobot CLI (v0.1–v0.3, plug ONE servo in at a time, repeat `--ID 1` through `--ID 18`):**
+  ```bash
+  python lerobot/scripts/configure_motor.py \
+    --port /dev/ttyACM0 \
+    --brand feetech \
+    --model sts3215 \
+    --baudrate 1000000 \
+    --ID 1
+  ```
+- **LeRobot v0.4+ (`FeetechMotorsBus`)** *(note: `lerobot-setup-motors --robot.type=so101_follower` only sets 6 arm IDs; for all 18 hexapod IDs + 60% BMS torque cap + `2048` centering, copy the Python snippet from **Step 1** of the 3D guide or run `uv run hexapod-setup-servos --print-lerobot`)*.
+
+### Updated Files & Verification
+- [setup_servos.py](file:///Users/paul/Documents/code/test-real-robot/hexapod/setup_servos.py) & [pyproject.toml](file:///Users/paul/Documents/code/test-real-robot/pyproject.toml) (`hexapod-setup-servos` CLI + `pyserial`)
+- [app.js](file:///Users/paul/Documents/code/test-real-robot/dist/assembly_guide/app.js), [index.html](file:///Users/paul/Documents/code/test-real-robot/dist/assembly_guide/index.html), [styles.css](file:///Users/paul/Documents/code/test-real-robot/dist/assembly_guide/styles.css) (copyable command cards in **Step 1** and **Step 12**)
+- [BOM_AND_PRINT_GUIDE.md](file:///Users/paul/Documents/code/test-real-robot/BOM_AND_PRINT_GUIDE.md) & [README.md](file:///Users/paul/Documents/code/test-real-robot/README.md)
+- Verified with [test_setup_servos.py](file:///Users/paul/Documents/code/test-real-robot/tests/test_setup_servos.py) and `node --check`: **39 / 39 tests passing**.
+
+--------------------------------------------------------------------
+[2026-11-23T05:05:54Z] USER (Message 6):
+--------------------------------------------------------------------
+Also include information on how to position the motors. You mention stuff like Verify servo IDs before seating: Left side FL = ID 1 (+45 deg), ML = ID 4 (+90 deg), RL = ID 7 (+135 deg). but how does zeroing work to prepare it for a walking policy?
+
+[2026-11-23T05:11:39Z] ASSISTANT:
+Added full physical motor positioning, horn indexing, and **2-stage sim-to-real zeroing** (for RL walking policies) directly into the 3D assembly guide (**Steps 3, 7, 8, 9, 10, 12**, plus a new reference table in the **Mass & Servo Map** tab), [BOM_AND_PRINT_GUIDE.md](file:///Users/paul/Documents/code/test-real-robot/BOM_AND_PRINT_GUIDE.md), and [setup_servos.py](file:///Users/paul/Documents/code/test-real-robot/hexapod/setup_servos.py).
+
+### 1. First: Those `+45° / +90° / +135°` Angles Are Printed Into the Chassis
+You **never** dial `+45° / +90° / +135°` into a servo — those are the fixed pocket angles built into `chassis_bottom_deck.stl`. Every single one of the 18 servos is centered to **`2048` ticks** before assembly, and all 6 legs share the **exact same local orientation and MuJoCo joint signs**.
+
+### 2. Stage 1 — Coarse Mechanical Motor & Horn Positioning (Steps 3, 7–10)
+Because a 25T spline has **14.4° per tooth**, mechanical horn seating gets each joint within **±7.2°** and centered inside the `0..4095` encoder range (zero wraparound risk):
+
+| Joint | Servo IDs | 25T Spline Faces | Horn Alignment at `2048` Ticks (`q_cal`) | MuJoCo `+q` | `dir_sign` | Neutral Stand Target |
+|---|---|---|---|---|---:|---|
+| **Coxa** | `1, 4, 7, 10, 13, 16` | **+Z (UP)**, wires INWARD | Straight radially outward along deck pocket (`0°`) | CCW from top | **`-1`** | `0°` → `~2048` |
+| **Femur** | `2, 5, 8, 11, 14, 17` | **+Y_leg (LEFT** looking outward) | Straight horizontal, level with chassis decks (`0°`) | Pitch leg UP | **`+1`** | `+20°` → `~2276` |
+| **Tibia** | `3, 6, 9, 12, 15, 18` | **+Y_leg (LEFT**, same side as femur) | **90° straight vertical DOWN (`L`-shape, `-90°`)** | Extend UP | **`+1`** | `-105°` → `~1877` |
+
+*(Mounting the tibia at **`-90°` straight down** at `2048` puts its full `[-135°, -25°]` walking range cleanly in `[1536..2788]` ticks and makes bench alignment easy with a flat surface/square.)*
+
+### 3. Stage 2 — Precision Sim-to-Real Zero Calibration (`0.09°` Accuracy for RL Policies)
+After assembly (Step 12), run:
+```bash
+uv run hexapod-setup-servos --port /dev/ttyACM0 --calibrate
+```
+This disables torque on all 18 servos so you can rest the robot in the exact flat-bench **Calibration Pose** (`coxa = 0°` straight out, `femur = 0°` horizontal, `tibia = -90°` vertical down), reads every servo's magnetic encoder (`zero_tick`), warns if any horn is off by `> ±15°` (mis-indexed spline tooth), and saves `calibration.json`.
+
+Your future walking-policy runtime then converts between MuJoCo policy radians `q_sim` and real STS3215 ticks using `sim_rad_to_ticks()` / `ticks_to_sim_rad()` in [setup_servos.py](file:///Users/paul/Documents/code/test-real-robot/hexapod/setup_servos.py):
+
+$$\text{ticks}_i = \text{round}\!\left(\text{zero\_tick}_i + \text{dir\_sign}_i \cdot (q_{\text{sim}, i} - q_{\text{cal}, i}) \cdot \frac{4096}{2\pi}\right)$$
+
+### Updated & Verified
+- [setup_servos.py](file:///Users/paul/Documents/code/test-real-robot/hexapod/setup_servos.py) (`--calibrate`, `JOINT_SIM_TO_REAL`, `sim_rad_to_ticks`, `ticks_to_sim_rad`)
+- [app.js](file:///Users/paul/Documents/code/test-real-robot/dist/assembly_guide/app.js) & [index.html](file:///Users/paul/Documents/code/test-real-robot/dist/assembly_guide/index.html) (updated Steps 3, 7–10, 12 + new Sim-to-Real Zeroing card in **Mass & Servo Map**)
+- [BOM_AND_PRINT_GUIDE.md](file:///Users/paul/Documents/code/test-real-robot/BOM_AND_PRINT_GUIDE.md) (Section 3.E)
+- [test_setup_servos.py](file:///Users/paul/Documents/code/test-real-robot/tests/test_setup_servos.py): **41 / 41 tests passing**.
+
+--------------------------------------------------------------------
+[2026-11-23T17:10:31Z] USER (Message 7):
+--------------------------------------------------------------------
+Can you tell me how many of each STL needs to be printed? Place it into a text document in the stl directory
+
+[2026-11-23T17:11:06Z] ASSISTANT:
+Saved the complete print list and slicer checklist to [PRINT_LIST.txt](file:///Users/paul/Documents/code/test-real-robot/dist/stl/PRINT_LIST.txt).
+
+### Print Quantities (10 Unique STLs, 46 Total Pieces, ~507 g Filament)
+
+| Qty | STL File | Material & Infill | Supports |
+|---:|---|---|---|
+| **1×** | [chassis_bottom_deck.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/chassis_bottom_deck.stl) | PETG / PLA+ (40% Gyroid) | None |
+| **1×** | [chassis_top_deck.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/chassis_top_deck.stl) | PETG / PLA+ (40% Gyroid) | None |
+| **6×** | [chassis_standoff_column.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/chassis_standoff_column.stl) | PETG / PLA+ (40% Gyroid) | None |
+| **1×** | [battery_cradle_hatch.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/battery_cradle_hatch.stl) | PETG / PLA+ (40% Gyroid) | None |
+| **1×** | [camera_mount_32x32.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/camera_mount_32x32.stl) | PETG / PLA+ (40% Gyroid) | Minimal tree |
+| **6×** | [coxa_clevis_bracket.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/coxa_clevis_bracket.stl) | PETG / PLA+ (40% Gyroid) | Minimal |
+| **6×** | [femur_link.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/femur_link.stl) | PETG / PLA+ (40% Gyroid) | None |
+| **6×** | [tibia_link.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/tibia_link.stl) | PETG / PLA+ (40% Gyroid) | None |
+| **6×** | [foot_tip_tpu.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/foot_tip_tpu.stl) | 95A TPU (60% Gyroid) *(or PLA + rubber cap)* | None |
+| **12×** | [cable_clip_snap.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/cable_clip_snap.stl) | PETG / PLA+ (100%) | None |
+
+--------------------------------------------------------------------
+[2026-11-23T17:13:02Z] USER (Message 8):
+--------------------------------------------------------------------
+Modify the stl file names to include _x# in the name to make it easier to know when slicing
+
+[2026-11-23T17:15:56Z] ASSISTANT:
+Updated all 10 printable STL filenames to include `_x<qty>` across the CAD exporter, `parts_manifest.json`, MuJoCo XML (`models/hexapod.xml`), the 3D assembly guide download links, [BOM_AND_PRINT_GUIDE.md](file:///Users/paul/Documents/code/test-real-robot/BOM_AND_PRINT_GUIDE.md), and [PRINT_LIST.txt](file:///Users/paul/Documents/code/test-real-robot/dist/stl/PRINT_LIST.txt) (which now also auto-regenerates whenever you run `uv run hexapod-build`).
+
+### Updated Files in [dist/stl/](file:///Users/paul/Documents/code/test-real-robot/dist/stl/)
+- [chassis_bottom_deck_x1.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/chassis_bottom_deck_x1.stl)
+- [chassis_top_deck_x1.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/chassis_top_deck_x1.stl)
+- [chassis_standoff_column_x6.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/chassis_standoff_column_x6.stl)
+- [battery_cradle_hatch_x1.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/battery_cradle_hatch_x1.stl)
+- [camera_mount_32x32_x1.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/camera_mount_32x32_x1.stl)
+- [coxa_clevis_bracket_x6.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/coxa_clevis_bracket_x6.stl)
+- [femur_link_x6.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/femur_link_x6.stl)
+- [tibia_link_x6.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/tibia_link_x6.stl)
+- [foot_tip_tpu_x6.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/foot_tip_tpu_x6.stl)
+- [cable_clip_snap_x12.stl](file:///Users/paul/Documents/code/test-real-robot/dist/stl/cable_clip_snap_x12.stl)
+
+Verified with `uv run hexapod-build`, `node --check`, and `uv run pytest -v` (**41 / 41 passed**).
+
+--------------------------------------------------------------------
+[2026-11-23T17:22:06Z] USER (Message 9):
+--------------------------------------------------------------------
+There's no way most of these parts can be printed with no supports. I'm using organic supports on all of them as there are many overhangs
+
+[2026-11-23T17:24:14Z] ASSISTANT:
+Good catch — you're completely right. Auditing the actual CAD geometry confirms that only `cable_clip_snap_x12.stl` (flat 2D extrusion) and `chassis_bottom_deck_x1.stl` (flat underside) print cleanly without supports; the dual-sided clevis links (`coxa`, `femur`, `tibia`), `chassis_top_deck_x1.stl` (protrusions on both faces), `battery_cradle_hatch_x1.stl` (raised mounting ears), `camera_mount_32x32_x1.stl`, `chassis_standoff_column_x6.stl` (top flange lip), and `foot_tip_tpu_x6.stl` (spherical lower curve) all need **organic / tree supports**.
+
+### What I Updated
+- [cad_generator.py](file:///Users/paul/Documents/code/test-real-robot/hexapod/cad_generator.py) & rebuilt [parts_manifest.json](file:///Users/paul/Documents/code/test-real-robot/dist/parts_manifest.json) (automatically updates the **Printable STLs** tab in the 3D assembly guide)
+- [BOM_AND_PRINT_GUIDE.md](file:///Users/paul/Documents/code/test-real-robot/BOM_AND_PRINT_GUIDE.md)
+- [PRINT_LIST.txt](file:///Users/paul/Documents/code/test-real-robot/dist/stl/PRINT_LIST.txt)
+
+### Quick Organic-Support Slicing Tips for These Parts
+- Use **Top Z contact distance: `0.20–0.24 mm`** and **XY separation: `0.35 mm`** so tree branches break cleanly out of the Ø20 mm servo-horn recesses and captive hex-nut pockets without distorting the fit.
+- Keep `femur_link_x6.stl` and `tibia_link_x6.stl` **flat on one clevis side** with organic supports rather than standing upright — that keeps layer lines running lengthwise along the leg for much higher bending strength on landing.
+- If you'd like, I can also modify `chassis_standoff_column_x6.stl` (45° chamfered top flange) or split `chassis_top_deck_x1.stl` / tweak any overhang you'd prefer to make easier to print!
+
+--------------------------------------------------------------------
+[2026-11-23T17:26:25Z] USER (Message 10):
+--------------------------------------------------------------------
+Update the print list to include supports as well. chassis_bottom_deck also needs supports for where the nuts go into the chassis, otherwise they'll droop plastic lines and not fit the nuts properly.
+
+[2026-11-23T17:27:06Z] ASSISTANT:
+Updated [PRINT_LIST.txt](file:///Users/paul/Documents/code/test-real-robot/dist/stl/PRINT_LIST.txt), [BOM_AND_PRINT_GUIDE.md](file:///Users/paul/Documents/code/test-real-robot/BOM_AND_PRINT_GUIDE.md), [cad_generator.py](file:///Users/paul/Documents/code/test-real-robot/hexapod/cad_generator.py), and [parts_manifest.json](file:///Users/paul/Documents/code/test-real-robot/dist/parts_manifest.json) (which also updates the 3D Assembly Guide's **Printable STLs** tab):
+
+- `chassis_bottom_deck_x1.stl` now specifies **Organic / Tree (underside nut pockets & bores)** so the inner M3 hole perimeter on each hex-nut ceiling doesn't droop into the pocket.
+- [PRINT_LIST.txt](file:///Users/paul/Documents/code/test-real-robot/dist/stl/PRINT_LIST.txt) now includes a full **Supports** column + global organic/tree support parameters for all 10 parts (9/10 with Organic/Tree supports, only `cable_clip_snap_x12.stl` support-free).
+- Rebuilt with `uv run hexapod-build` and verified (**41 / 41 tests passed**).
+
+--------------------------------------------------------------------
+[2026-11-23T17:28:26Z] USER (Message 11):
+--------------------------------------------------------------------
+I would like you to save this conversation in a text file so I can review it later. If possible, include the questions and answers from the planning stage that asked about fastener types, battery, and camera
+
+[2026-11-23T17:29:05Z] ASSISTANT:
+Saved the full conversation to CONVERSATION_LOG.txt.
+
+It includes:
+- Every message from our session in chronological order (with timestamps).
+- The full Planning Stage Q&A verbatim — all 4 clarifying questions, the options offered, and your exact answers on motor count (18 × STS3215), power/battery (KBT 12V 5200mAh bare leads), camera (32×32 mm 720P 120° DFOV UVC), and fasteners & print bed (captive hex nuts + ≤ 175 mm).
+- All follow-up design refinements (LeKiwi 12V→5V power & Pi 3B GPIO power pins, motor ID setup script & LeRobot commands, sim-to-real zeroing calibration, _x# STL filenames, and organic/tree support updates).
+
+--------------------------------------------------------------------
+[2026-11-23T17:29:53Z] USER:
+--------------------------------------------------------------------
+Please save any additional conversation items we have within this same file
+
+[2026-11-23T17:30:00Z] ASSISTANT:
+Will do — I've brought CONVERSATION_LOG.txt up to date and will continue appending all future exchanges in this session to the same file.
+
+--------------------------------------------------------------------
+[2026-11-23T21:50:01Z] USER:
+--------------------------------------------------------------------
+I'm salvaging a raspberry pi 5 from the lekiwi setup and using the internals from that for power. I've already sliced all of the parts and don't foresee anything needing to change in the STLs, but making a note for when we start on the runtime.
+
+[2026-11-23T21:50:15Z] ASSISTANT:
+Noted — great upgrade, and you won't need to re-slice any STLs:
+
+1. Drop-in mechanical fit (no STL changes needed):
+   - The Raspberry Pi 5 has the exact same 85 x 56 mm outline and asymmetric 58 x 49 mm M2.5 mounting hole pattern as the Pi 3B, so it bolts directly onto chassis_top_deck_x1.stl.
+   - The open top deck leaves full vertical clearance if you keep the Pi 5 Active Cooler mounted (~20 g extra mass, < 1% of the 2.17 kg total — negligible for MuJoCo dynamics/CoM).
+   - Quick physical fit note: the Pi's power/HDMI edge faces -X toward the rear WAGO 221-413 pockets (~13 mm gap). Since your LeKiwi 12V->5V buck already ends in USB-C, you can plug directly into the Pi 5 USB-C port (a compact or right-angle USB-C plug gives extra clearance above the WAGO blocks) and keep native USB-C PMIC protection without needing GPIO power jumpers.
+
+2. Notes logged for when we build the runtime:
+   - Compute: Pi 5 (quad Cortex-A76 @ 2.4 GHz) easily runs 50-100 Hz ONNX/PyTorch RL walking policies alongside 720P UVC camera inference.
+   - Pi 5 non-PD 5V buck setting: add `usb_max_current_enable=1` to `/boot/firmware/config.txt` so the Pi 5 doesn't throttle USB peripheral current (for the 720P UVC camera + Waveshare adapter) when powered from the LeKiwi 5V buck converter without USB-PD negotiation.
+   - KBT 12V 5200mAh BMS budget: Pi 5 draws ~5-8 W (~0.47-0.75 A at 12V vs ~0.43 A for Pi 3B), so keeping the 60% STS3215 torque cap and smooth soft-start ramps in the runtime remains important to stay comfortably inside the 5A continuous / 10A peak BMS envelope.
+
+--------------------------------------------------------------------
+[2026-11-23T21:53:58Z] USER:
+--------------------------------------------------------------------
+I'm using a straight USB-C cable. Does the pi need to be rotated to fit wiring correctly? If so, I can reslice the top deck.
+
+[2026-11-23T21:54:40Z] ASSISTANT:
+No need to rotate the Pi or reslice chassis_top_deck_x1.stl — I checked the exact Raspberry Pi 5 mechanical drawing (USB-C port is 11.2 mm from the microSD edge) against our top-deck CAD coordinates, and a straight USB-C plug clears cleanly in the current orientation:
+
+- Pi 5 USB-C port position (current yaw = -90 deg): sits at deck XY = (-46.0, +31.3 mm) at Z ~ 33.2 mm, exiting straight rearward (-X).
+- Clearance past WAGO pockets: the nearest WAGO 221-413 pocket (+12V) ends at Y = +23.6 mm, leaving 7.7 mm from the USB-C centerline to the WAGO wall (even a chunky 12 mm-wide straight USB-C plug clears the WAGO pocket cleanly and exits straight out the open rear-left deck edge, then loops smoothly up the left +Y side to the LeKiwi 12V->5V buck at (+40, +18)).
+- Why NOT to rotate 180 deg (+90 deg): flipping it would aim the USB-C port at (+10.0, -31.3) straight into the Waveshare Bus Servo Adapter (X = [+19, +61], Y = [-34.5, -1.5]) with only a 9 mm gap — so the current orientation is already the best layout.
+- USB-A ports (camera & Waveshare data): exit along -Y at Y = -42.5 mm, Z ~ 38 mm — completely above the MR coxa top clevis (Z = 23.8 mm) and ~28 mm clear of the MR femur servo even with straight USB-A plugs.
+- Only minor note: micro-HDMI0 at (-46.0, +16.5) faces the +12V WAGO pocket, which is a non-issue for headless SSH operation (and if you ever need HDMI on the bench, you can lift the WAGO out of its snap pocket).
+
+--------------------------------------------------------------------
+[2026-11-23T22:01:31Z] USER:
+--------------------------------------------------------------------
+Does anything need to change in the guide for assembly?
+
+[2026-11-23T22:02:00Z] ASSISTANT:
+Nothing mechanical changes in Steps 1-4 or Steps 6-11 — all 18 servos, dual-axis clevises, deck standoffs, battery cradle, WAGO blocks, 32x32 camera mount, 2-branch bus wiring, and sim-to-real calibration stay 100% identical.
+
+Only 3 small items in the guide/BOM differ for the Raspberry Pi 5 + LeKiwi straight USB-C setup:
+1. Step 5 (Electronics Deck): Skip the doubled 22 AWG GPIO 5V jumper wires and keyed 2x3 DuPont housing. Mount the Pi 5 (with Active Cooler if installed) on the same 4x M2.5x12 standoffs, and route the LeKiwi 12V->5V buck's straight USB-C cable along the left (+Y) edge to the Pi 5's rear-left USB-C port (leaving it unplugged or the KBT +12V WAGO lever open until Step 12).
+2. Step 12 (Power-Up & Verification): Instead of probing/plugging GPIO Pins 2/4 & 6/9, simply verify no shorts with the Waveshare 12V LED first, then plug the straight USB-C cable into the Pi 5 USB-C power port (retaining native Pi 5 PMIC protection). After boot, add `usb_max_current_enable=1` to `/boot/firmware/config.txt` so the Pi 5 doesn't throttle USB power to the camera/Waveshare adapter on a non-PD 5V buck.
+3. BOM & Mass Tab: Drop the 4x 22 AWG DuPont jumpers and 2x3 keyed housing from the shopping list; total robot mass shifts only slightly (~2.19 kg with Pi 5 Active Cooler vs 2.17 kg).
+
+Offered to update the 3D Assembly Guide and BOM_AND_PRINT_GUIDE.md to reflect Pi 5 + USB-C directly.
+
+--------------------------------------------------------------------
+[2026-11-23T22:13:00Z] USER:
+--------------------------------------------------------------------
+/plan /swarm perform the changes mentioned, then review the entire project for references to the pi 3b and anything that needs to change to accommodate this hardware tweak. Please hold this project to the standards of a high quality engineering project, considering contingencies, details, and general quality as I am physically building this machine. I *think* when we get to the software side of things, I would like to try to incorporate the lerobot library on-device so we can call this the 'lebug' project, but we'll cross that bridge when we get there.
+
+[2026-11-23T22:15:30Z] ASSISTANT:
+Completed a full engineering audit of the codebase and created lebug_pi5_upgrade_plan.md for review before launching the swarm (freezing all 10 already-sliced printable STL geometries while migrating to LeBug / Raspberry Pi 5 + Active Cooler + straight LeKiwi USB-C power, rebalancing the KBT 5A BMS budget for Pi 5's ~8W load, fixing real-world bolt stackups & STS3215 servo retention notes, and adding Pi 5 OS/udev/power contingencies).
+
+--------------------------------------------------------------------
+[2026-11-23T22:16:37Z] USER:
+--------------------------------------------------------------------
+Approved lebug_pi5_upgrade_plan.md.
+
+[2026-11-23T22:17:00Z] ASSISTANT:
+Launched the LeBug Pi 5 migration & engineering audit swarm (cad-pi5, sim-pi5, docs-guide-pi5, verifier-pi5) with printable STL geometry freeze enforced.
+
+[2026-11-23T22:36:00Z] ASSISTANT:
+LeBug Raspberry Pi 5 migration and full engineering audit complete (54/54 tests passing):
+- Printable STL Freeze: all 10 already-sliced dist/stl/*_x#.stl files verified with 0.0 volume/extent drift (zero reslicing needed).
+- Hardware CAD & Spec: replaced RPI3B/rpi3b.stl with RPI5/rpi5.stl (72 g with Active Cooler, 23 mm tall, 8.0 W Pi 5 + camera draw), total mass 2.196 kg, CoM [+1.35, +0.04, +3.91] mm.
+- MuJoCo Sim & BMS Budget: upgraded gait.py to velocity-matched stance + cycloidal swing; tripod 5s achieves dx=+0.419 m with 4.72 A mean / 5.48 A peak (safely under KBT 5A cont / 10A peak BMS even with Pi 5 8.0 W onboard); HexapodEnv runs at 3,778 steps/s.
+- 3D Guide, BOM & Contingencies: migrated to LeBug + Pi 5 straight USB-C power, zero stale Pi 3B/GPIO 5V/Micro-USB/DuPont references across active files, fixed real-world bolt stackups (M3x50 + 1mm M3 washers, M2.5x6 light pinch screws, EVA foam shim, M2x5/6 horn tip check), and added Pi 5 OS setup (usb_max_current_enable=1, POWER_OFF_ON_HALT=1, udev /dev/lebug_servos & /dev/lebug_cam, Waveshare Jumper B, 3S LiPo upgrade path, and future LeBug/LeRobot runtime notes).
+
+--------------------------------------------------------------------
+[2026-11-23T22:19:49Z] USER:
+--------------------------------------------------------------------
+We need to review the design for the battery holder. I printed it, but it doesn't have a cutout for the wires that come off of it in the center side of the battery. [Uploaded 2 photos of printed battery_cradle_hatch_x1.stl with blue KBT 12V 5200mAh pack]
+
+[2026-11-23T22:21:00Z] ASSISTANT:
+Reviewed both photos against the CAD geometry: the solid 5.75 mm top bar above the closed side/end windows of battery_cradle_hatch_x1.stl sits right at the battery wire-exit height (Z ~ -26 mm), preventing the pack from seating flat, and chassis_bottom_deck_x1.stl also has a 9.25 mm solid web at X=[-45, -35.75] right behind the 71.5 mm battery cutout. Asked whether chassis_bottom_deck_x1.stl is already printed so we can update either battery_cradle_hatch_x1.stl alone (deep open-top U-notches routing under the web into the existing rear vent slot) or both parts cleanly.
+
+[2026-11-23T22:38:58Z] USER (Battery Holder Q&A):
+A1: (Recommended) Update BOTH battery_cradle_hatch_x1.stl and chassis_bottom_deck_x1.stl (haven't printed bottom deck yet / happy to reslice both)
+A2: (Recommended) Open-top U-notches on BOTH the rear short end (-X) and both long sides (+/-Y) so the pack drops flat in any orientation
+
+[2026-11-23T22:41:00Z] ASSISTANT:
+Updated battery_cradle_hatch_x1.stl and chassis_bottom_deck_x1.stl in hexapod/cad_generator.py and rebuilt STLs, parts_manifest.json, PRINT_LIST.txt, and models/hexapod.xml:
+- battery_cradle_hatch_x1.stl: replaced closed top-rimmed windows on the rear (-X, 28 mm wide) and both long sides (+/-Y, 32 mm wide) with 13 mm deep open-top U-notches (Z = -39..-26 mm), preserving the continuous 7.5 mm lower structural skirt, 4 corner alignment posts, 4 M3 mounting ears, and solid +X front bumper.
+- chassis_bottom_deck_x1.stl: opened a matching 22 x 23 mm rear (-X) wire-exit chimney joining the battery aperture (-35.75) straight into the rear vent slot (-45.0) across Y in [-11, +11] (leaving 10.6 mm solid wall to both rear battery-hatch M3 nut pockets).
+- All 8 other printable STLs stayed 100% untouched (0.0 diff). Verified watertightness, geometric cutout clearances, and full pytest suite (55/55 passed).
+
+--------------------------------------------------------------------
+[2026-11-23T22:44:35Z] USER:
+--------------------------------------------------------------------
+This battery cutout is incorrect. The wires come from the corner of the battery, not the center of a face. [Uploaded KBT12-52A-01 product photo showing wires exiting from the battery corner]
+
+[2026-11-23T22:48:00Z] ASSISTANT:
+Redesigned both battery_cradle_hatch_x1.stl and chassis_bottom_deck_x1.stl for the exact KBT12-52A-01 corner wire exit:
+- Relocated the 4x M3 battery-hatch bolts inward from (+/-40.5, +/-25.0) to (+/-40.5, +/-12.0) (clearing all 4 diagonal coxa saddles by >10.5 mm and leaving BOTH rear corners 100% bolt/ear/post-free).
+- Removed the 4 protruding corner posts on battery_cradle_hatch_x1.stl so its top rim mates 100% flush against chassis_bottom_deck_x1.stl (0.0000 mm^3 overlap) and cut wide open-top wrap-around corner bays on BOTH rear corners (-X/+Y and -X/-Y, X<-18, |Y|>18.5, Z>-39 mm) so the battery drops completely flat label-up or label-down.
+- Cut matching polygonal rear-corner wire-exit relief cutouts into chassis_bottom_deck_x1.stl on both rear corners (verified 0.00 mm^3 overlap with ML/MR & RL/RR coxa saddles) so the corner leads rise straight up into the chassis bay with zero pinching.
+- Rebuilt STLs, manifest, PRINT_LIST.txt, models/hexapod.xml, updated Step 2 of the assembly guide & BOM, and verified 55/55 tests passing.
+
+--------------------------------------------------------------------
+[2026-11-23T23:01:10Z] USER:
+--------------------------------------------------------------------
+/plan /swarm Let's think about how the motors are mounted. These feetech motors have small mounting screws that are used consistently in the lerobot soarm101 and lekiwi models. I'd like to screw the motors into place rather than relying entirely on tension.
+
+[2026-11-23T23:11:22Z] USER (ST3215 Screw-Mount Q&A):
+A1: (Recommended) M3 (4x M3 on Ø14 mm bolt circle — matches official Feetech/Waveshare ST3215 aluminum horns)
+A2: (Recommended) Update ALL 4 motor-mounting parts + tibia horn span (chassis_bottom_deck, chassis_top_deck, coxa_clevis_bracket, femur_link, tibia_link) to exact ST3215 factory DXF dimensions (8x M2 body screws + exact 10.11/35.11 shaft offset + 37.25 mm horn span)
+
+[2026-11-23T23:14:00Z] ASSISTANT:
+Downloaded and parsed the official Waveshare ST3215.dxf and DFRobot/Feetech 2D_Dimension.pdf blueprints, extracted exact 0.01 mm factory mounting hole & horn coordinates, verified clearances (including bumping L_femur from 72 to 78 mm for +5.67 mm clearance around the real 35.11 mm servo rear tail), and wrote st3215_dxf_screw_mount_plan.md for approval before launching the swarm.
+
+--------------------------------------------------------------------
+[2026-11-23T23:22:35Z] USER:
+--------------------------------------------------------------------
+Approved st3215_dxf_screw_mount_plan.md. Implement the changes and regenerate the 5 changed STLs.
+
+[2026-11-23T23:23:00Z] ASSISTANT:
+Launched the ST3215 Factory DXF Screw-Mount swarm (cad-st3215, sim-st3215, docs-st3215, verifier-st3215) to upgrade the 5 motor-mounting/clevis STLs to exact 8x M2 body screws, 4+4 M3 horns, 37.25 mm span, and L_femur=78 mm while keeping the other 5 STLs untouched.
+
+================================================================================
+[2026-11-23] ST3215 FACTORY DXF SCREW-MOUNT UPGRADE — COMPLETED & VERIFIED
+================================================================================
+USER: Approved st3215_dxf_screw_mount_plan.md ("Implement your changes and regenerate the STLs for the five that you mention needing changed.")
+
+COMPLETED WORK (4-worker swarm: cad-st3215, sim-st3215, docs-st3215, verifier-st3215):
+1. CAD & STLs (hexapod/spec.py, hexapod/cad_generator.py, dist/stl/*, dist/hardware_stl/*):
+   - Upgraded all 18 STS3215 mounts to exact official Waveshare/Feetech ST3215.dxf coordinates:
+     * 8x M2 (PA2.0) factory body screws per servo (144 total; zero M2.5 pinch screws, zero EVA foam shims)
+     * 4+4x M3x6 aluminum horn bolts per joint (144 total) across exact 37.25 mm dual-axis horn span
+     * Exact shaft offset (10.11 mm front / 35.11 mm rear) and -Z / -Y 3-pin TTL bus plug windows
+     * Bumped L_femur from 72.0 mm -> 78.0 mm for full-range pitch clearance
+   - Regenerated ONLY the 5 affected STLs:
+     * chassis_bottom_deck_x1.stl (58.44 g)
+     * chassis_top_deck_x1.stl (81.17 g)
+     * coxa_clevis_bracket_x6.stl (14.25 g ea / 85.47 g x6)
+     * femur_link_x6.stl (10.37 g ea / 62.21 g x6)
+     * tibia_link_x6.stl (19.74 g ea / 118.43 g x6)
+   - Verified 0.0000 geometry drift on the 5 untouched STLs:
+     chassis_standoff_column_x6.stl, battery_cradle_hatch_x1.stl,
+     camera_mount_32x32_x1.stl, foot_tip_tpu_x6.stl, cable_clip_snap_x12.stl.
+   - Updated mass budget: Printed 467.25 g (46 pcs), Total robot 2.1563 kg, CoM [+1.48, +0.04, +4.54] mm.
+
+2. Simulation & Media (hexapod/mjcf_builder.py, hexapod/env.py, models/hexapod.xml, dist/sim_renders/*, dist/sim_demo.mp4):
+   - Synced MuJoCo geometry to L_femur = 78.0 mm and exact horn centers (+18.35 / -16.60 mm).
+   - Verified 0 warnings, mass 2.1563 kg, CoM [+1.42, +0.04, +4.68] mm, IK max error 0.000173 mm.
+   - Stand 3s: 0.00/0.00 deg R/P, 3.15 A mean.
+   - Tripod 5s: dx = +0.417 m, 4.75 A mean (<= 5.0 A KBT cont BMS) / 5.48 A peak (Pi 5 8.0 W included).
+   - Wave 5s: dx = +0.168 m, 4.51 A mean.
+
+3. Docs & 3D Assembly Guide (dist/assembly_guide/index.html, app.js, BOM_AND_PRINT_GUIDE.md, README.md, dist/stl/PRINT_LIST.txt):
+   - Replaced all M2.5 pinch screw & EVA foam references with 144x M2 (PA2.0) + 144x M3x6 horn bolts.
+   - Synced L_femur = 78.0 mm, weights, and print tables.
+
+4. Verification (tests/test_cad.py, tests/test_guide.py):
+   - uv run pytest -v -> 57 passed in 1.82 s (37 CAD, 8 Sim, 5 Guide, 7 Setup).
+   - All 64 factory M2 holes + 24 M3 horn holes CSG-probed open & >=90% solid-flange backed.
+   - Full-range joint swing sweeps verified 0.00 mm^3 collision.
+   - KBT12-52A-01 rear-corner battery reliefs & flush cradle mate verified intact.
+   - Walkthrough updated at brain/.../walkthrough.md.
+
+[2026-11-23 17:15] USER: "Alright just here: what command do I run to set the ID on each motor?"
+ASSISTANT: Provided exact `uv run hexapod-setup-servos` commands (find port on macOS/Pi, guided 1..18 wizard, single-motor `--id N`, `--scan`, and `--print-lerobot`) plus key hardware reminders (12V on, Waveshare jumper Position B, ONE servo plugged in at a time).
+
+[2026-11-23 17:17] USER: "I'm going to flash the ID from my laptop, not the pi. I believe that should work fine (ID is set on the motor), but confirming"
+ASSISTANT: Confirmed — ID, 1 Mbps baud, position mode, and 60% max torque limit are all written to each STS3215's non-volatile EEPROM and persist when moved to the Pi 5. Only calibration.json (from --calibrate after full assembly) is a file on the host.
+
+[2026-11-23 17:21] USER: "/plan /swarm Please write a guide for me for setting up the robot assuming I'm going to do as much as I can from my laptop before setting up the pi. I want step by step what needs to be done on the pi once the robot is fully assembled, and if any code needs to be copied over I want a new directory in this project called 'pi' that has those files so I can just transfer them into the Pi's documents directory via SSH transfer. include any setup commands to run from the terminal in the guide. I'd like to be able to walk the robot using an xbox series x controller as quickly as possible. assume I don't know much about robots, keep it as simple as possible for following."
+ASSISTANT: Drafted pi_xbox_walk_plan.md covering the laptop-first beginner guide (PI_SETUP_AND_WALK_GUIDE.md) and self-contained pure-Python pi/ directory (setup_pi.sh, SYNC_WRITE 50 Hz runtime, Xbox Series X Bluetooth/xpadneo/USB-C controller driver, BMS/battery safety watchdogs, and unit tests). Awaiting user approval before implementation.
+
+================================================================================
+[2026-11-23 18:46] PI 5 BEGINNER SETUP GUIDE & SELF-CONTAINED pi/ XBOX RUNTIME — COMPLETED
+================================================================================
+USER: Approved pi_xbox_walk_plan.md ("write a guide for me for setting up the robot assuming I'm going to do as much as I can from my laptop before setting up the pi... new directory 'pi'... transfer into Pi's documents directory via SSH... walk using Xbox Series X controller as quickly as possible").
+
+COMPLETED WORK (3-worker swarm: pi-runtime, pi-ops-guide, pi-verifier):
+1. Self-Contained Pure-Python Pi Runtime (pi/):
+   - pi/config.py, pi/kinematics.py, pi/gait.py: 100% pure-Python (zero hexapod/numpy/scipy/mujoco/rich imports), exact < 1e-9 rad parity with hexapod/{spec,ik,gait}.py across all 5 gaits (stand, tripod, wave, ripple, pose).
+   - pi/servo_bus.py: Pure-Python STS3215 half-duplex bus driver with 18-servo SYNC_WRITE (0x83) at 50 Hz, 60% RAM torque cap, round-robin 2 Hz voltage/temp telemetry, VirtualServoBus (--dry-run), and CalibrationMap loader.
+   - pi/xbox_controller.py & pi/test_controller.py: Headless Linux evdev Xbox Series X driver auto-detecting xpadneo, wired xpad, and native hid-generic BLE profiles + dynamic axis normalization + 0.14 deadzone + auto-reconnect + --keyboard SSH fallback.
+   - pi/walk.py: Beginner-safe 50 Hz walking state machine (starts DISARMED / torque OFF, 1.0 s smoothstep stand-up ramp on Menu, velocity slew-rate limiter, disconnect auto-stop, < 9.8 V / > 70 C 3x-consecutive auto-cutoff, instant B-button E-stop).
+   - pi/calibration.example.json & hexapod/setup_servos.py parent-dir mkdir polish.
+2. Pi 5 Ops Scripts & Beginner Guide:
+   - pi/setup_pi.sh (chmod +x): One-command idempotent Pi 5 setup (usb_max_current_enable=1, /etc/udev/rules.d/99-lebug.rules for /dev/lebug_servos & /dev/lebug_cam, dialout/input groups, Xbox Series X BLE fixes + graceful xpadneo install, pi/.venv with pyserial & evdev).
+   - pi/run.sh (chmod +x) & pi/README.md quick-reference card.
+   - PI_SETUP_AND_WALK_GUIDE.md: Step-by-step plain-English guide from laptop-first servo flashing & calibration -> microSD headless Wi-Fi/SSH -> SSH transfer (mkdir -p ~/Documents && scp -r pi ...) -> Xbox Series X USB-C/Bluetooth -> air test & first walk -> troubleshooting.
+   - README.md updated with prominent links to PI_SETUP_AND_WALK_GUIDE.md and pi/.
+3. Verification (tests/test_pi_runtime.py):
+   - uv run pytest -v -> 78 passed (21 new Pi runtime tests + 57 existing tests).
+   - Verified bash -n on pi/setup_pi.sh & pi/run.sh, uv run python pi/walk.py --dry-run --scan (18/18 online), and Lite/Desktop ~/Documents mkdir safety in SCP command.
+
+[2026-11-24 07:33] USER: "/plan /swarm I need you to review the top or bottom deck for how the feetech motors attach/slide in. It seems that both are designed to accept the side with the sticker that has a thinner part extending out. The side that the wires come from has a wider part sticking out of the main body. You'll want to review design specs for the motor. You can also review the lerobot soarm101 STLs to see how they measured out their STLs to fit perfectly. I've attached images of both sides of the motor to help explain."
+ASSISTANT: Measured exact asymmetric features directly from official ST3215.dxf/ST3215.pdf AND downloaded TheRobotStudio/SO-ARM100 SO-101 STLs (Upper_arm_SO101.stl, Under_arm_SO101.stl, Motor_holder_SO101_Base.stl). Confirmed exact discrepancy: sticker side (+Z) has a 14.00 mm wide raised boss (+1.10 mm, X in [-34.09, -9.16]), whereas wire side (-Z) has an 18.48 mm wide raised rear block (-1.90 mm, X in [-29.71, -17.60]) plus 21.40 mm shroud / 19.00 mm inner twin 3-pin connector cavity at X in [-17.33, -10.95]. Audited real CSG collisions across all 4 motor-mounting STLs (chassis_bottom_deck, chassis_top_deck, coxa_clevis_bracket, femur_link) and drafted st3215_asymmetric_mount_plan.md awaiting approval.
+
+================================================================================
+[2026-11-24 08:44] ASYMMETRIC ST3215.dxf WIRE/STICKER MOUNT & SLIDE-IN FIX — COMPLETED
+================================================================================
+USER: Approved st3215_asymmetric_mount_plan.md.
+
+COMPLETED WORK (3-worker swarm: cad-asym, docs-asym, verifier-asym):
+1. Spec, CAD & 4 Regenerated STLs (hexapod/spec.py, hexapod/cad_generator.py, dist/stl/*, dist/hardware_stl/sts3215_servo.stl, models/hexapod.xml):
+   - Rebuilt visual/audit sts3215_servo.stl to true 29/32/35 mm stepped ST3215.dxf geometry (14.00 mm sticker boss on +Z, 18.48 mm wire-side rear block + 19.00/21.40 mm twin 3-pin bay on -Z).
+   - Fixed ONLY the 4 affected printable STLs:
+     * chassis_bottom_deck_x1.stl (61.14 g): widened -Z wire-side rear-block pocket to 19.30 mm (+/-9.65, Z=-17.90) + relocated/widened twin 3-pin window to X in [-17.8,-10.75], Y in [-10.20,+10.20] (20.40 mm wide); preserved KBT rear-corner reliefs (0.00 mm^3 overlap).
+     * chassis_top_deck_x1.stl (80.60 g): extended +Z 15.00 mm sticker-boss pocket all the way to X = -35.5 mm.
+     * coxa_clevis_bracket_x6.stl (12.64 g ea / 75.82 g tot): opened +Z top for straight drop-in, full-height 15.00 mm +Y sticker slot (4x M2), open -Y wire bay above z=+10.75 (2x lower M2 + unobstructed 3-pin sockets).
+     * femur_link_x6.stl (9.78 g ea / 58.68 g tot): full-length open-front 15.00 mm +Y sticker slot (4x M2), open -Y wire bay ahead of x=47.80 (2x rear M2 + unobstructed 3-pin sockets, exact Upper_arm_SO101 style).
+   - Verified 0.0000 drift on all 6 untouched STLs: tibia_link_x6.stl, chassis_standoff_column_x6.stl, battery_cradle_hatch_x1.stl, camera_mount_32x32_x1.stl, foot_tip_tpu_x6.stl, cable_clip_snap_x12.stl.
+   - Updated mass budget: Printed 456.21 g (46 pcs), Robot total 2.1452 kg, CoM [+1.49, +0.04, +4.45] mm.
+
+2. Docs & 3D Assembly Guide (BOM_AND_PRINT_GUIDE.md, README.md, dist/assembly_guide/{index.html,app.js}, dist/stl/PRINT_LIST.txt):
+   - Synced 120x M2 body screws (8x per coxa + 6x per femur/tibia), 144x M3x6 horn bolts, slide-in & wire-side orientation notes, and updated part weights.
+
+3. Verification (tests/test_cad.py, tests/test_guide.py, tests/test_sim.py):
+   - uv run pytest -v -> 85 passed in 1.86 s (44 CAD, 21 Pi runtime, 8 Sim, 7 Setup, 5 Guide).
+   - Verified 0.00 mm^3 static, 3-pin plug keepout, AND full slide-in sweep (t=2..42 mm) collisions against true asymmetric ST3215.dxf servo across all 4 updated STLs.
+   - Visually verified 6-panel asym_mounts_preview.png + refreshed MuJoCo renders (tripod 4.74 A mean / 5.48 A peak) and updated walkthrough.md.
+
+[2026-11-24 08:45] USER: "Do you think the motor holders will be sturdy enough the way they're designed to only fit along one side all the way of the motor in the legs?"
+ASSISTANT: Gave a candid structural engineering assessment of femur_link (solid L-beam top rail + 6x M2 = sturdier than SO-ARM101's 4x M2, slightly slender lower +Y prong until servo is bolted) vs coxa_clevis_bracket (spine-side rail is rock-solid, but the freestanding front +Y prong at x=[53.5,58.61] rising 43 mm off the floor is the single most delicate feature before bolting). Offered a clean zero-compromise reinforcement: adding a 2.8 mm +X front wall on coxa_clevis_bracket (stays within R=36.0 mm < 38.0 mm femur clearance) that turns the prong into a rigid U-channel while keeping straight +Z drop-in and 100% open -Y wire access.
+
+[2026-11-24 08:50] USER: "Yes" (reinforce coxa_clevis_bracket_x6.stl and femur_link_x6.stl)
+ASSISTANT: Reinforced coxa_clevis_bracket_x6.stl with a full-height 2.8 mm +X front wall (front_rib, R_max=35.97 mm < 40.2 mm femur yoke) tying floor, +Y sticker plate (4.0 mm wall around front M2 holes), and -Y lower wire plate into a rigid U-channel (23.23 cm^3, 15.8 g ea / 94.8 g tot, 73.2x36.2x56.8 mm), and reinforced femur_link_x6.stl +Y upper rail (+1.2 mm) + lower front stiffening lip (X in [55.0, 75.5], R_max=27.35 mm < 29.5 mm tibia U-channel at -135 deg; 14.45 cm^3, 9.8 g ea / 59.0 g tot). Rebuilt STLs, manifest, PRINT_LIST.txt, models/hexapod.xml (printed 475.4 g, robot 2.164 kg, CoM [+1.48, +0.04, +4.50] mm), synced BOM/README/walkthrough, and verified 85/85 tests passing with 0.00 mm^3 static, slide-in, and full-range joint swing collisions.
+
+[2026-11-24 13:39] USER: "Remove this partial circle from the top of the top deck. It overlaps with the waveform board and isn't physically possible."
+ASSISTANT: Removed the optional 2200 uF capacitor C-ring (cap_ring - cap_slot) from build_chassis_top_deck() in hexapod/cad_generator.py, regenerated chassis_top_deck_x1.stl (118.07 cm^3, 80.3 g, 170.0x148.0x14.9 mm; printed total 475.1 g, all 9 other STLs 0.0000 drift), updated BOM/README/app.js/walkthrough, and added test_top_deck_zero_electronics_interference() verifying 0.00 mm^3 CSG overlap between chassis_top_deck_x1.stl and all 5 mounted top-deck electronics (Waveshare, Pi 5, buck, both WAGOs).
+
+[2026-11-24 13:42] USER: "Also get rid of the cable clips, you don't have them actually mounted in any usable way - they clip into the leg. Remove the TPU foot balls, too, they don't have a wide enough opening to fit over the tibia so aren't possible to put on in their current iteration"
+ASSISTANT: Removed cable_clip_snap_x12.stl and foot_tip_tpu_x6.stl completely from CAD, dist/stl/, parts_manifest.json, PRINT_LIST.txt, models/hexapod.xml, 3D assembly guide (Step 10 & Step 11 now use bare tibia_link + small zip ties), BOM, README, and tests (now 8 printable STLs, 28 pieces, 457.3 g printed / 2.146 kg robot). Kept tibia_link_x6.stl strictly untouched (0.0000 drift) and synced L_tibia = 94.0 mm (foot_radius = 7.4 mm, l_tibia_sphere_center = 86.6 mm, body_height = 0.078 m, +31.5 mm battery clearance) identically across hexapod/spec.py, hexapod/gait.py, hexapod/mjcf_builder.py, pi/config.py, and pi/gait.py. Verified 80/80 tests passing.
+
+[2026-11-24 13:45] USER: "What length screw do you expect for attaching the top and bottom decks with the stands? It looks like there's cutouts for bolts on both decks, but I think the design either needs to plan for a screw on both sides of the stand and decks or one long screw all the way through"
+ASSISTANT: Explained the exact single-long-through-bolt stackup: top pocket floor (+23.35 mm) -> 40 mm hollow standoff -> bottom pocket floor (-23.35 mm) = 46.70 mm grip + 2.40 mm M3 hex nut = 49.10 mm total -> 6x M3x50 mm socket head cap screws (+ optional 1 mm M3 flat washer so tip sits recessed 0.35 mm inside bottom deck; top hex pocket doubles as flush counterbore for the Ø5.5 mm socket head). Caught and removed the erroneous "(or M3x45)" note from BOM_AND_PRINT_GUIDE.md, cad_generator.py, and app.js (since 45 mm < 46.7 mm won't reach the nut!), and offered short-screw alternatives (40 mm brass M3 female-female standoffs + M3x10, or adding captive nut slots to the printed standoffs).
+
+[2026-11-24 15:31] USER: "The portion of the clevis where a motor connects to the coxa servo is slightly too far apart, so the servo with the wheels installed needs to pull the arms closer to it to attach, causing extra tension. Bring it in slightly based on what you see in this photo, then confirm the femur and tibia are spaced similarly so they fit as expected. You can see portions of the SOARM101 from lerobot that have a similar arm structure and what their distances are for a snug fit."
+ASSISTANT: Measured exact clevis horn-to-horn span across 4 SO-ARM101 STLs (Upper_arm_SO101, Under_arm_SO101, Rotation_Pitch_SO101: 36.40 mm dead-flat, zero horn recess; Wrist_Roll_Pitch_SO101: 36.20 mm) and official ST3215 2D_Dimension.pdf (36.5 mm). Identified two causes of the 2.45 mm gap seen in user's photo: (1) SCS215 37.25 mm span vs real STS3215 36.40 mm, and (2) 0.8 mm circular horn recesses cut into both arms (+1.60 mm extra gap = 38.85 mm actual seating!). Removed the circular recesses in horn_cutouts() and tightened ALL THREE leg clevises (coxa_clevis_bracket_x6.stl, femur_link_x6.stl, tibia_link_x6.stl) to exact ST3215 2D_Dimension.pdf / SO-ARM101 36.50 mm flat-to-flat (+18.95 / -17.55 mm; 2.35 mm tighter than the old 38.85 mm recessed span, clearing the -17.50 mm wire-side raised rear block across full +75 deg femur swing), trimming leg side plates slightly (+18.65 / -17.25 mm) so all swing clearances remain 0.00 mm^3 while chassis_bottom_deck and chassis_top_deck require ZERO changes (0.0000 drift). Synced docs, 3D guide, manifest, MuJoCo XML, and verified all tests passing.
+
+[2026-11-24 20:51] USER: "Rather than installing the robot with motors at a specific degree, let's add a config script to set each motor independently to a 'zero' position where i position the motor, hit enter, and it records its given position as zero in a config file for the walking scripts."
+ASSISTANT: Built pure-Python pi/calibrate.py + pi/calibrate.sh wrapper + STS3215Bus.zero_midpoint_eeprom() (writes REG_TORQUE_ENABLE=128 with EEPROM unlocked so each servo centers to 2048 right at the hand-positioned zero angle regardless of horn installation angle, plus --software-only mode with wrap-boundary detection, incremental saving after every motor, --leg/--id partial re-calibration, and auto port detection on both macOS and Raspberry Pi 5). Updated PI_SETUP_AND_WALK_GUIDE.md, pi/README.md, README.md, and added unit tests in tests/test_pi_runtime.py.
+
+[2026-11-24 21:05] USER: "Can you include images from the simulation that show what every motor's zero should look like"
+ASSISTANT: Rendered an annotated 3-panel MuJoCo simulation reference image at dist/sim_renders/calibration_zero_pose.png (also saved to walkthrough artifacts) showing every motor's exact calibration zero pose: (1) Top-Down view with FRONT (Camera) at 12 o'clock, dashed cyan radial 0° alignment lines for all 6 legs, and all 18 servo IDs split by Waveshare Port 1 (Left: FL 1-3, ML 4-6, RL 7-9) and Port 2 (Right: FR 10-12, MR 13-15, RR 16-18); (2) Orthogonal side cutaway of the ML leg with sub-pixel projected joint axes, horizontal dashed 0° femur reference parallel to the chassis decks, vertical dashed -90° tibia reference, crisp 90° knee bracket, and motor callouts; (3) Full 18-servo isometric zero pose. Embedded the reference image in Step 1.4 of PI_SETUP_AND_WALK_GUIDE.md and in walkthrough.md.
+
+[2026-11-24 21:32] USER: "The top deck could use more openings for cables to come from the motors, battery, and camera to come up. I don't think there's as much attention to cable management as I'd like."
+ASSISTANT: Upgraded chassis_top_deck_x1.stl in hexapod/cad_generator.py from 4 tight slots to 12 dedicated, generously sized cable pass-through bays + 6 flush zip-tie lashing slots (all >= 1.55 mm clear of every boss/saddle/electronics wall, >= 3.22 mm slot-to-slot, >= 4.19 mm outer deck rim, 0.00 mm^3 electronics/servo interference; mass dropped from 80.3 g to 74.8 g / 109.98 cm^3; printed total 454.3 g, robot 2.143 kg, all 7 other STLs 0.0000 drift): (1) Twin rear battery 12V bays directly behind both WAGO 221-413 pockets (-76.5, +/-18.5, 8.5x15 mm) + rear-mid power trunk (-42.0, +7.0, 7x26 mm); (2) Widened central trunk under Pi 5 (-18.0, +2.0, 32x34 mm); (3) Dedicated Waveshare bus trunk along -X edge (15.0, -18.0, 6.5x22 mm) + 4 perimeter motor-bus/USB bays (FL/ML & FR/MR at (24.2, +/-41.5, 14.5x9.5 mm), RL/USB-C & RR/Pi-USB-A at (-24.5, +/-42.0, 15.5x10 mm)); (4) Front camera & front-left buck bays (inner slot (66.5, -14.8, 7.2x11.2 mm) + twin outer bays (73.0, +/-28.0, 9.8x9.8 mm)); (5) 6 flush zip-tie lashing slots (4 corner motor-harness anchors at (+/-17, +/-53) + 2 center trunk anchors at (7, +/-6)). Added test_top_deck_cable_management_openings() in tests/test_cad.py, rebuilt STLs/manifest/MJCF, rendered top_deck_cables_preview.png, synced BOM/README/assembly guide/walkthrough, and verified full pytest suite passing.
+
+[2026-11-25 08:05] USER: "Did you include holes for zip ties needed on the top deck?"
+ASSISTANT: Confirmed all 8 zip-tie through-slots currently on chassis_top_deck_x1.stl (2x Buck Converter hold-down strap pair at (40, +1.0) & (40, +35.0); 2x central trunk anchor pair at (+7.0, +/-6.0); and 4x corner motor-harness anchor slots at (+/-17.0, +/-53.0) paired across a 3.2-4.0 mm bridge with their adjacent motor-bus bays), all sized for standard 2.5 mm nylon zip ties (up to 4.8 mm wide), and offered to add extra dedicated pairs near the front camera or rear WAGO bays if desired.
+
+[2026-11-25 08:08] USER: "I think there should be a set on either side of the bus adapter, buck, and across the wagos. Keep it tight and allows me to remove/retie individual parts separate from others"
+ASSISTANT: Upgraded chassis_top_deck_x1.stl in hexapod/cad_generator.py with 13 total independent open-airspace zip-tie slots (ALL 13 verified 100% clear of all 6 coxa servos underneath so any single component can be cut, removed, and re-tied without disassembling servos or neighboring parts): (1) LeKiwi Buck independent pair at (27.5, +35.6) & (36.0, +0.6) (replaced old (40, +35.4) slot that sat over FL servo); (2) Waveshare Bus Servo Adapter independent pair at (27.5, +0.1) & (27.5, -36.2); (3) 2x WAGO 221-413 independent triplet at X=-65.5 (Y=+25.8, 0.0 cleanly notched through the 4.5 mm pocket divider, and -25.8) so WAGO +12V, WAGO GND, or both can be tied independently; (4) kept 4 corner motor-harness anchors (+/-17.0, +/-53.0) & 2 center trunk anchors (+7.0, +/-6.0), nudging FL/ML & FR/MR motor bus bays slightly to (24.0, +/-43.2) for clean bridges (>=1.55 mm). Rebuilt chassis_top_deck_x1.stl (74.7 g / 109.86 cm^3, watertight; 7 other STLs 0.0000 drift), updated top_deck_cables_preview.png, synced BOM/README/walkthrough/tests, and verified 82/82 pytest passing.
+
+[2026-11-25 08:18] USER: "What are the holes under the buck and waveshare locations?"
+ASSISTANT: Explained that the single recessed circular holes inside the Buck footprint ((+52.5, +24.0)) and inside the Waveshare footprint ((+52.5, -24.0)) are the deeply countersunk top M2 (PA2.0) mounting screw holes for the FL and FR coxa servos directly beneath the top deck (recessed flush below Z=+26.0 mm so Step 4 fastens them before Step 5 mounts the electronics), while the 4 corner holes inside the Waveshare rectangle ((21.5, -4.0), (21.5, -32.0), (58.5, -4.0), (58.5, -32.0)) are the 4x M2.5 mounting standoffs (37x28 mm pitch) with underside captive M2.5 hex-nut traps for bolting the Waveshare PCB.
+
+[2026-11-25 09:06] USER: "the buck im using is wider than your expected one. It's a klunoxj dc to dc converter. Size listed on their website is 46*32*18 mm. It has two spots for screwing it into a base on its two shorter sides. Here is a link for it https://www.amazon.com/dp/B0CRVW7N2J/. We can ignore the mounting screw locations and just leave a gap for them in the wall surrounding it, I'll zip tie it into place."
+ASSISTANT: Updated BuckSpec in hexapod/spec.py to the KLUNOXJ 46x32x18 mm converter (45 g, centered at (+40.0, +20.0, +35.0)), widened the top-deck buck pocket in hexapod/cad_generator.py to 47.0 x 33.0 mm inner (+0.5 mm/side FDM clearance, 51.0 x 37.0 mm outer rim at 2.0 mm wall), and opened 24.0 mm wide full-depth gaps (flush down to Z=+26.0 mm deck floor) in BOTH shorter (+/-X) pocket walls so the mounting ears & wires pass freely. Relocated the Buck's independent +Y zip-tie slot outward to (29.0, +40.3) (paired with (36.0, +0.2); still 100% open airspace clear of FL servo & separate from Waveshare's (27.5, -0.1)/(27.5, -36.2) pair) and adjusted FL/ML motor bus bay to (19.5, +44.6, 10.5x6.8 mm) for >=1.8 mm bridges. Updated visual lekiwi_buck.stl with 46x32x18 mm body + short-side mounting ears (verified 0.0000 mm^3 CSG overlap with chassis_top_deck_x1.stl), rebuilt STLs/manifest/MJCF (chassis_top_deck_x1.stl = 74.7 g / 109.81 cm^3, watertight; all 7 other STLs 0.0000 drift), refreshed top_deck_cables_preview.png, added end-gap CSG probes in tests/test_cad.py, synced BOM/app.js/walkthrough, and verified 82/82 pytest passing.
+
+[2026-11-25 19:07] USER: "The pieces on the femur that connect to the motor horns are too narrow. The distance on the tibia horn connectors are correct. Please match the tibia so everything fits fluidly." (Clarified via Q&A: printed tibia is the latest 36.50 mm flat version; femur binds on the servo/M2 screw heads or needs extra clearance.)
+ASSISTANT: Diagnosed M2 screw-head interference (27.202 mm^3) and added stepped-relief arms on femur_link_x6.stl (+0.10 mm/side horn slip-fit = 36.70 mm, outer arms stepped to 39.40 mm).
+
+[2026-11-25 19:23] USER: "It isn't the M2s that it's getting stuck on. It's on the actual part that pivots. The arms need to bend slightly to fit around them. Did you fix that?"
+ASSISTANT: Widened the actual horn-to-horn pivoting pad span on femur_link_x6.stl further from 36.70 mm (+0.20 mm) to 37.10 mm (+19.25 / -17.85 mm, +0.30 mm/side = +0.60 mm over nominal 36.50 mm horns) so even with ~0.2-0.3 mm FDM support droop on the printed upper arm, the femur arms slide straight over the pivoting aluminum horns with zero outward bending, while keeping exact 3.80 mm bolt grip for M3x6 horn bolts and stepped-out outer arm walls (+20.15 / -19.45 mm = 39.60 mm clear span). Rebuilt ONLY femur_link_x6.stl (9.9 g / 14.56 cm^3, 88.0x47.2x30.8 mm, watertight; all 7 other STLs 0.0000 drift) and verified 83/83 pytest passing.
+
+[2026-11-25 19:30] USER: "The indents on the femur are now on the *outside* of the arms, and the inside arms extends out. Is that expected?"
+ASSISTANT: Confirmed that is 100% expected and intentional: the raised Ø21 mm inward pads set the exact 37.10 mm smooth slip-fit span at the Ø20 mm aluminum horns while keeping the rest of the arms stepped out to 39.60 mm to clear coxa_clevis_bracket and its 6x M2 screw heads; the matching outer circular indents (0.9 mm on +Y, 1.6 mm on -Y) keep exact 3.80 mm bolt grip so M3x6 horn bolts still bite 2.2 mm into the aluminum horns (and sink bolt heads flush). Recommended printing +Y side down (shallower 0.9 mm indent), and offered a simple flat-arm alternative if preferred.
+
+[2026-11-26 08:25] USER: "/plan /swarm On the top tech the schematics show a cut out where the horn should go on the motors, but the STL doesn't include that cutout. We'll want to be mindful of our setup here as we need the small screw locations to be closed off for mounting the motors while also exposing enough space for the motors to turn where the legs attach. [Uploaded slicer screenshot of top deck hip cutout]"
+ASSISTANT: Diagnosed the exact bug via 3D CSG: in _coxa_servo_saddle(is_top=True), cyl(10.6, 5.0, center=(0,0,15.40)) stopped at Z=+17.90 mm while _hip_swing_cutout(18.90, 26.25) started at Z=+18.90 mm, leaving an uncut 1.00 mm solid shelf colliding 52.63 mm^3 into all 6 Ø20.0 mm aluminum 25T horns (verified chassis_bottom_deck_x1.stl already has 0.0000 mm^3 collision). Also spotted a tiny ~0.6 mm sliver where FL's rear-outer M2 countersink ((38.25, +38.74)) grazed the 46x32 buck pocket +Y wall. Rendered Before/After cross-section top_deck_horn_cutout_plan.png and created top_deck_horn_cutout_plan.md awaiting user approval before launching swarm.
+
+[2026-11-26 09:15] TOP-DECK Ø21.2 mm COXA HORN CUTOUT & BUCK +Y WALL NOTCH FIX — COMPLETED
+USER: Approved top_deck_horn_cutout_plan.md.
+COMPLETED WORK (2-worker swarm: cad-horn, verifier-docs):
+- hexapod/cad_generator.py: extended _coxa_servo_saddle(is_top=True) Ø21.2 mm horn cutout to cyl(10.6, 13.0, center=(0,0,20.0), segments=48) (Z in [13.5, 26.5] mm; is_top=False untouched) and notched buck_fl_m2_notch = box(6.0, 3.0, 8.0, center=(38.25, 37.5, 29.0)) cleanly from the buck +Y rim.
+- Rebuilt via `uv run hexapod-build`: chassis_top_deck_x1.stl = 109.392395 cm^3 (74.387 g / 74.4 g, 170.0x148.0x14.9 mm, 9,388 tris, watertight); printed total 453.34 g (28 pcs), robot total 2.1473 kg (2,147.34 g), CoM [+1.59, +0.13, +5.08] mm; all 7 other printable STLs verified 0.000000 cm^3 drift.
+- Verification & docs: added test_decks_clear_20mm_coxa_horns_and_preserve_m2_bosses() in tests/test_cad.py (proving 0.0000 mm^3 overlap vs Ø20.0 & Ø21.0 mm front/rear coxa horns across all 6 hips, >=95% / 100% solid flange backing on all 12 top front M2 bosses at Z=17.3 mm, and 0.0000 mm^3 coxa_clevis_bracket sweep across [-45, +45] deg), synced BOM_AND_PRINT_GUIDE.md, README.md, walkthrough.md (+ top_deck_horn_fix_preview.png in carousel), and verified `uv run pytest -v` (84/84 passed) + `node --check dist/assembly_guide/app.js`.
+
+
+[2026-11-26 20:04] USER: "/plan /swarm I'd like you to only design one new piece, don't modify anything existing as this is more of a test. Let's revisit the TPU ball on the end. Instead of sitting flush with the bottom, let's have it wrap around the bottom of the tibia slightly to encapsulate, then I'll screw it into place or glue it. Just design the foot piece for now, I'll see if it physically works, then we can update the models and kinematics for walking and assembly guides."
+ASSISTANT: Measured exact distal cross-sections of existing tibia_link_x6.stl (X=80..94 mm, non-circular taper from 17.88x15.31 mm down to Ø14.80 mm tip, with existing axial M3 bore & X=84..87 mm captive M3 nut slot) and designed a standalone conformal wrap-around 95A TPU foot boot (dist/prototypes/tpu_foot_boot_test_x1.stl, 0.000000 mm^3 interference across full 37-step slide-on sweep, 14 mm encapsulation cuff with +0.35 mm/side slip fit, recessed M3x12/14 bore + glue-ready cuff, 100% support-free upright print). Created tpu_foot_boot_plan.md + tpu_foot_boot_plan.png awaiting user approval before launching swarm (strictly zero existing files modified).
+
+
+[2026-11-26 20:27] STANDALONE WRAP-AROUND 95A TPU FOOT BOOT PROTOTYPE — COMPLETED & VERIFIED
+USER: Approved tpu_foot_boot_plan.md ("only design one new piece, don't modify anything existing as this is more of a test").
+COMPLETED WORK (2-worker swarm: tpu-designer, tpu-verifier):
+- Created strictly standalone files (ZERO existing STLs, manifest, models, kinematics, or guides modified):
+  * scripts/build_tpu_foot_prototype.py
+  * dist/prototypes/tpu_foot_boot_test_x1.stl (264,484 bytes binary STL, watertight manifold, Euler=0 / genus=1, 2,644 verts, 5,288 tris, 6,466.39 mm^3 / 6.47 cm^3, ~6.14 g @ 0.95 g/cm^3)
+  * dist/prototypes/tpu_foot_boot_preview.png (3-panel verification render)
+- Independent Verification (tpu-verifier):
+  * Print orientation: upright Z=[0.0000, 24.0000] mm, X/Y=[-12.4000, +12.4000] mm (24.8 x 24.8 x 24.0 mm), flat Ø13.6 mm floor pad annulus (108.95 mm^2) on Z=0.0, open conformal cuff UP at Z=24.0; max overhang across all 1,648 downward faces (Z > 0.001 mm) = 44.9847 deg (0 faces > 45.0 deg, 100% support-free).
+  * Inverse transform Print->Tibia (x_t, y_t, z_t) = (104.0 - z_p, y_p, x_p) -> Tibia BBox X=[80.0000, 104.0000] mm, 41-step slide-on sweep (t=0..20 mm) vs dist/stl/tibia_link_x6.stl = 0.000000 mm^3 interference across all 41 steps; encapsulates X=80..94 mm (fully traps X=84..87 mm captive M3 nut slot, clears X<=75 mm truss window by 5.0 mm; +0.05 mm axial tip gap at X=94.05 mm; >=0.287 mm min radial slip gap).
+  * CSG bore & wall probes: axial Ø3.4 mm through-bore open (0.000000 mm^3 @ Ø3.38/Ø3.40), Ø6.8 mm counterbore open to 6.50 mm depth (0.000000 mm^3 @ Ø6.78), 45 deg ceiling cone seats Ø5.5 mm M3 SHCS head at Z=7.150 mm above floor (4.150 mm floor clearance under 3.0 mm head, 2.850 mm TPU flange to tibia tip; M3x12/M3x14 reaches X=84.85/82.85 mm into captive nut); cuff wall thickness = 2.874..4.613 mm Euclidean across X=81.1..93.8 mm (1.747 mm at X=80.05 mouth lip along 1.1 mm 45 deg lead-in bevel).
+  * Existing project regression check: `uv run pytest -v` -> 84/84 passed in 2.34 s; filesystem audit confirmed zero existing project files modified.
+
+[2026-11-26 20:33] USER: "what is l_tibia? I'm currently printing six of the old style tibias"
+ASSISTANT: Reassured the user to keep printing all 6 tibia_link_x6.stl pieces (zero reprinting needed!): L_tibia is strictly a software constant in hexapod/spec.py and pi/config.py representing the distance from the knee (tibia servo) pivot to the ground contact point (currently 94.0 mm for bare tibia_link_x6.stl). Because the new wrap-around TPU boot slides onto those exact same tibias and adds 10.0 mm of cushioned rubber beneath the tip, if they decide to use the TPU boots we only change L_tibia in software from 94.0 mm to 104.0 mm so the walking IK and simulator know the feet are 10 mm lower.
+
+[2026-11-27 07:39] USER: "/plan /swarm Let's use the same holes for mounting the camera, but put the camera on the top of the top deck. Below doesn't take into account the cord coming out of it, which conflicts with the raiser that connects the front of the top and button decks"
+ASSISTANT: Confirmed the under-slung camera's rear USB port at Z~14 mm aimed straight into the front standoff column at (73, 0, Z in [-20, +20]). Designed a top-mounted camera_mount_32x32_x1.stl using the exact same (80, +/-14, 26) M3 holes on chassis_top_deck_x1.stl (zero changes to the other 7 printable STLs), lifting the -10 deg tilted 32x32 mm camera to CAMERA.center_mm = (90.0, 0.0, 51.0) so the rear USB port sits 24 mm above the front standoff with wide-open rear routing, unobstructed vertical hex-key access to both (80, +/-14) M3 bolts, and a rear semicircular notch clearing the (73, 0) standoff bolt. Created top_mounted_camera_plan.md + top_mounted_camera_plan.png awaiting user approval before launching swarm.
+
+[2026-11-27 20:54] TOP-MOUNTED CAMERA BRACKET REDESIGN — COMPLETED & VERIFIED
+USER: Approved top_mounted_camera_plan.md ("use the same holes for mounting the camera, but put the camera on the top of the top deck").
+COMPLETED WORK (2-worker swarm: cad-cam, verifier-cam):
+- hexapod/spec.py & hexapod/cad_generator.py: moved CAMERA.center_mm to (90.0, 0.0, 51.0) (-10 deg downward tilt) and redesigned build_camera_mount_32x32() to bolt on TOP of chassis_top_deck_x1.stl on the existing (80, +/-14, 26) M3 holes with twin gusseted side arms, rear semicircular standoff notch clearing (73, 0), and wide-open rear USB corridor 24 mm above the front standoff column.
+- Rebuilt via `uv run hexapod-build`: camera_mount_32x32_x1.stl = 9.883583 cm^3 (6.721 g / 6.7 g, 23.781031 x 41.0 x 44.055172 mm, 968 tris, watertight); printed total 451.81 g (28 pcs), robot total 2.1458 kg (2,145.81 g), CoM [+1.51, +0.13, +5.51] mm; all 7 other printable STLs verified 0.000000 cm^3 drift.
+- Verification & docs: updated FROZEN_PRINTABLE_STL_BASELINES + UNTOUCHED_FROZEN_STLS (all 7 other STLs) and added test_top_mounted_camera_clearances_and_bolt_access() in tests/test_cad.py (proving 0.0000 mm^3 overlap vs chassis_top_deck, front (73, 0) standoff, Waveshare, KLUNOXJ buck, +10 deg 32x32x2 camera PCB & JST port, vertical Ø6.0 mm hex-key access at (80, +/-14), Ø8.4 mm standoff bolt access at (73, 0), and rear USB corridor X in [70, 82], Y in [-10, +10], Z in [38, 52], plus both (0, +/-14) M3 flange holes open & backed); synced BOM_AND_PRINT_GUIDE.md, README.md, dist/assembly_guide/app.js (Step 6), walkthrough.md (+ top_mounted_camera_preview.png in carousel); verified `uv run pytest -v` (89/89 passed in 2.30 s, incl. test_sim.py with updated front_cam pose) and `node --check dist/assembly_guide/app.js`.
+
+
+[2026-12-01 11:45] SERVICEABLE TOP-DOWN TOP DECK RE-LAYOUT — COMPLETED & VERIFIED
+USER: Approved top_deck_serviceable_relayout_plan.md (100% top-down serviceable chassis_top_deck_x1.stl with blind heat-set inserts, SO-ARM101 Waveshare teardrop sockets, WAGO 221-413 snap-in cradles, and zero zip ties on electronics; all 7 other printable STLs strictly untouched).
+COMPLETED WORK (2-worker swarm: cad-deck, verifier-deck):
+- hexapod/spec.py & hexapod/cad_generator.py: added blind top-entry mounting constants to PrintSpec and _so101_teardrop_pocket() helper; rebuilt ONLY build_chassis_top_deck() among the 8 printable STLs:
+  * Pi 5 moved to front-center (+41.0, -10.0, 44.5), yaw=-90 deg on 4x Ø7.6x7.0 mm blind M2.5 heat-set bosses (+16.5/+65.5, +/-29.0, Ø3.60x5.5 mm pockets, 7.5 mm solid floor); USB-C power at (+13.0, +21.3 mm) faces -X into a 26.5 mm open corridor for a short ~39 mm buck run.
+  * Waveshare Bus Servo Adapter (A) moved to rear-left (-30.0, +31.0, 38.0), yaw=+90 deg on 4x Ø9.2x5.0 mm bosses with exact SO-ARM101 Ø5.00 mm blind teardrop press-in sockets (4.5 mm deep, 6.5 mm solid floor, 100% intact rims) for Waveshare's included M2.5 brass hex standoffs.
+  * KLUNOXJ 12V->5V Buck moved to rear-mid (-24.0, -15.0, 37.0), yaw=0 deg on a coplanar +2.0 mm raised bed (Z=+28.0 mm) with 2x M3 blind heat-set bosses at (-52.0, -15.0) & (+4.0, -15.0) (56.0 mm pitch, Ø4.20x5.8 mm pockets, 2.2 mm solid floor) and 4 low corner alignment L-bumpers (22 mm wide-open +/-X ear/wire ends).
+  * Twin WAGO 221-413 snap-in side-retention cradles at (-70.0, +/-21.0, 30.25) with 14.65 mm open +X wire entry, beveled +/-Y snap lips (Z=32.10..32.80), 100% open top lever flip envelope (Z=32..48), and zero zip ties.
+  * 10 open-airspace cable pass-through bays + 6 flush harness zip-tie anchors (cable bundles only), preserving 24/24 unobstructed vertical Ø4.5 mm top coxa M2 bores and full-depth Ø21.2 mm coxa horn cutouts.
+- Rebuilt via `uv run hexapod-build`: chassis_top_deck_x1.stl = 117.040681 cm^3 (79.588 g / 79.6 g, 170.000000 x 148.000000 x 16.600000 mm, 10,224 tris, watertight); printed total 457.01 g (28 pcs), robot total 2.1510 kg (2,151.01 g; MuJoCo 2.151007 kg), CoM [+1.47, -0.67, +5.72] mm; all 7 other printable STLs verified 0.000000 cm^3 drift.
+- Verification & docs: updated FROZEN_PRINTABLE_STL_BASELINES + UNTOUCHED_FROZEN_STLS (all 7 other STLs), rotated Waveshare/Buck in CSG interference checks + added front Pi 5 vs camera mount check, updated test_top_deck_cable_management_openings() (10 bays, 6 harness slots, +/-X buck gaps, 0.0000 mm^3 saddle overlap), and added test_top_deck_blind_inserts_and_wago_snap_clips() in tests/test_cad.py; synced BOM_AND_PRINT_GUIDE.md, README.md, PI_SETUP_AND_WALK_GUIDE.md, dist/assembly_guide/{app.js,index.html}, and walkthrough.md (+ top_deck_serviceable_preview.png in carousel); verified `uv run pytest -v` (90/90 passed in 2.11 s: 47 CAD, 23 Pi runtime, 8 Sim, 7 Setup, 5 Guide) and `node --check dist/assembly_guide/app.js`.
+
+
+[2026-12-02 13:37] STANDALONE ZERO-LEROBOT MOTOR ID SCRIPT & LIVE USB PORT GUIDE INPUT — COMPLETED & VERIFIED
+USER: Remove LeRobot dependency from motor ID/zeroing workflow, provide a standalone script to zero a motor and assign its ID, and add a live USB serial port input box in the Assembly Guide so commands update automatically for one-click copy/paste.
+COMPLETED WORK:
+- hexapod/setup_servos.py: removed all LeRobot CLI/Python guide text and --print-lerobot flag; added built-in --find-port (pyserial list_ports, macOS /dev/cu.usbmodem*, Linux/Pi /dev/ttyACM*, Windows COM*), --position <0..4095> (default 2048 = 0 deg center), and --zero (convenience flag for literal raw tick 0) to configure_motor() / single-motor / wizard / dry-run flows.
+- dist/assembly_guide/app.js & dist/assembly_guide/styles.css: removed all LeRobot command cards; added live USB Serial Port input box (#usb-port-input, persisted via localStorage across Steps 1 & 12, with quick-fill presets for /dev/ttyACM0, /dev/lebug_servos, /dev/cu.usbmodem) plus Step 1 Target Motor ID picker (#usb-motor-id, IDs 1..18) so all command cards (--find-port, single-motor ID+zero / --zero, guided all-18 wizard, all-18 ready-to-copy list, Step 12 --scan & calibrate) and Copy buttons update live.
+- Docs synced: BOM_AND_PRINT_GUIDE.md, PI_SETUP_AND_WALK_GUIDE.md, README.md.
+- Verification: updated tests/test_setup_servos.py (added test_configure_motor_zero_raw_tick_option, --find-port / --zero CLI checks, and live USB port widget + zero-LeRobot assertions); verified `uv run pytest -v` (91/91 passed in 2.28 s), `node --check dist/assembly_guide/app.js`, and live JS port/ID substitution test.
+
+
+[2026-12-02 14:05] REMOVE ALL "LEBUG" BRANDING -> "HEXAPOD" — COMPLETED & VERIFIED
+USER: Remove all references to 'lebug' across the repository and call it hexapod for now.
+COMPLETED WORK:
+- Renamed PROJECT_NAME to "Hexapod" in hexapod/spec.py and pi/config.py; updated MuJoCo model name to sts3215_hexapod_18dof in hexapod/mjcf_builder.py; rebuilt models/hexapod.xml, dist/stl/PRINT_LIST.txt, and dist/parts_manifest.json via `uv run hexapod-build` (0.0000 drift across all 8 printable STLs).
+- Replaced all remaining references across hexapod/{cad_generator,cli,env,gait,mjcf_builder,setup_servos,sim_app,spec}.py, pyproject.toml, pi/{__init__.py,calibrate.py,config.py,gait.py,README.md,run.sh,setup_pi.sh,test_controller.py,walk.py} (udev rules -> /etc/udev/rules.d/99-hexapod.rules, symlinks -> /dev/hexapod_servos & /dev/hexapod_cam, hostname -> hexapod / hexapod.local), dist/assembly_guide/{index.html,app.js,styles.css} (brand mark HX, localStorage key hexapod_usb_port), BOM_AND_PRINT_GUIDE.md, PI_SETUP_AND_WALK_GUIDE.md, and README.md.
+- Updated tests/{test_cad,test_guide,test_pi_runtime}.py and added "lebug" to forbidden_terms in test_zero_stale_pi3b_or_gpio_5v_references() to prevent regressions.
+- Verified grep audit = 0 hits outside test_guide.py's forbidden-term guard, `uv run pytest -v` (91/91 passed in 2.70 s), and `node --check dist/assembly_guide/app.js`.

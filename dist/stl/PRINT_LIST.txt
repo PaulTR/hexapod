@@ -1,0 +1,37 @@
+HEXAPOD (18-DOF STS3215) — 3D PRINT QUANTITIES & SLICER CHECKLIST
+========================================================================
+
+Summary: 8 unique STL files | 28 total printed pieces | ~457.0 g filament
+Max footprint: 170.0 x 148.0 mm (fits Bambu A1 Mini / Prusa Mini <= 175 mm)
+Fasteners: Captive M2/M3 hex nuts (chassis/legs) + 4x M2.5 & 2x M3 blind heat-set inserts + 4x Waveshare brass standoffs (top deck)
+
+Global Slicer Profile:
+  - Nozzle: 0.4 mm
+  - Layer Height: 0.20 mm
+  - Walls / Perimeters: 4 walls (~1.6 mm solid around captive nut pockets)
+  - Top / Bottom Layers: 5 top / 5 bottom
+  - Supports: Organic / Tree supports (auto, on build plate only where possible;
+    top Z distance 0.20-0.24 mm, XY separation 0.35 mm for clean removal inside clevises)
+
+QTY | STL FILENAME                     | MATERIAL       | INFILL         | SUPPORTS                              | DIMENSIONS (mm)       | WEIGHT (ea / total)
+----+----------------------------------+----------------+----------------+---------------------------------------+-----------------------+--------------------
+ 1x | chassis_bottom_deck_x1.stl       | PETG (or PLA+) | 40% Gyroid     | Organic / Tree (nut pockets & bores)  | 170.0 x 148.0 x 10.4 | 61.1 g /  61.1 g
+ 1x | chassis_top_deck_x1.stl          | PETG (or PLA+) | 40% Gyroid     | Organic / Tree (underside seats)      | 170.0 x 148.0 x 16.6 | 79.6 g /  79.6 g
+ 6x | chassis_standoff_column_x6.stl   | PETG (or PLA+) | 40% Gyroid     | Organic / Tree (top flange lip)       |  14.4 x  14.4 x 40.0 |  2.8 g /  16.6 g
+ 1x | battery_cradle_hatch_x1.stl      | PETG (or PLA+) | 40% Gyroid     | Organic / Tree (mounting ears & slots |  92.0 x  62.6 x 20.5 | 18.8 g /  18.8 g
+ 1x | camera_mount_32x32_x1.stl        | PETG (or PLA+) | 40% Gyroid     | Organic / Tree (tilted bezel & brace) |  23.8 x  41.0 x 44.1 |  6.7 g /   6.7 g
+ 6x | coxa_clevis_bracket_x6.stl       | PETG (or PLA+) | 40% Gyroid     | Organic / Tree (dual clevis & side pl |  73.2 x  35.9 x 56.7 | 15.9 g /  95.6 g
+ 6x | femur_link_x6.stl                | PETG (or PLA+) | 40% Gyroid     | Organic / Tree (upper clevis & side p |  88.0 x  47.2 x 30.8 |  9.9 g /  59.4 g
+ 6x | tibia_link_x6.stl                | PETG (or PLA+) | 40% Gyroid     | Organic / Tree (upper clevis & taper) | 105.8 x  44.1 x 23.6 | 19.9 g / 119.1 g
+----+----------------------------------+----------------+----------------+---------------------------------------+-----------------------+--------------------
+28  | TOTAL                            | ~0.55 kg spool |                | Organic/Tree on all 8 parts           |                       |         457.0 g
+
+Recommended Print Orientations:
+  [ ]  1x chassis_bottom_deck_x1.stl       - Flat bottom-down on build plate (Organic / Tree (nut pockets & bores))
+  [ ]  1x chassis_top_deck_x1.stl          - Flat top-up on build plate (Organic / Tree (underside seats))
+  [ ]  6x chassis_standoff_column_x6.stl   - Upright on flange end (Organic / Tree (top flange lip))
+  [ ]  1x battery_cradle_hatch_x1.stl      - Flat base down on build plate (Organic / Tree (mounting ears & slots))
+  [ ]  1x camera_mount_32x32_x1.stl        - Mounting flange down on build plate (Organic / Tree (tilted bezel & brace))
+  [ ]  6x coxa_clevis_bracket_x6.stl       - Flat spine or side down (strong grain) (Organic / Tree (dual clevis & side plates))
+  [ ]  6x femur_link_x6.stl                - Side arm flat on build plate (Organic / Tree (upper clevis & side plates))
+  [ ]  6x tibia_link_x6.stl                - Flat side down on build plate (Organic / Tree (upper clevis & taper))

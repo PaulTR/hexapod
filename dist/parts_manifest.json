@@ -1,0 +1,4648 @@
+{
+  "schema_version": "1.0",
+  "units": {
+    "length": "mm",
+    "volume": "cm3",
+    "mass": "g",
+    "inertia": "kg*m^2",
+    "angles": "deg"
+  },
+  "coordinate_convention": {
+    "handedness": "right-handed",
+    "up_axis": "+Z",
+    "forward_axis": "+X",
+    "left_axis": "+Y",
+    "euler_order": "xyz_extrinsic_rpy",
+    "quaternion_order": "wxyz",
+    "joint_axes": {
+      "coxa": [
+        0,
+        0,
+        1
+      ],
+      "femur": [
+        0,
+        -1,
+        0
+      ],
+      "tibia": [
+        0,
+        -1,
+        0
+      ]
+    },
+    "standing_neutral_angles_deg": {
+      "coxa": 0.0,
+      "femur": 20.0,
+      "tibia": -105.0
+    },
+    "neutral_foot_ground_z_mm": -66.965
+  },
+  "clearances_mm": {
+    "min_coxa_servo_gap_mm": 20.074,
+    "min_battery_to_coxa_gap_mm": 3.39,
+    "min_top_deck_electronics_gap_mm": 9.0,
+    "min_standoff_gap_mm": 8.853
+  },
+  "mass_budget": {
+    "printed_parts_g": 457.01,
+    "printed_pieces_count": 28,
+    "servos_18x_g": 990.0,
+    "horns_and_fasteners_g": 162.0,
+    "battery_g": 295.0,
+    "electronics_g": 162.0,
+    "wiring_and_misc_g": 85.0,
+    "total_robot_mass_g": 2151.01,
+    "total_robot_mass_kg": 2.151,
+    "assembled_com_mm": [
+      1.47,
+      -0.67,
+      5.72
+    ]
+  },
+  "printable_parts": {
+    "chassis_bottom_deck": {
+      "part_id": "chassis_bottom_deck",
+      "name": "Chassis Bottom Deck",
+      "filename": "chassis_bottom_deck_x1.stl",
+      "mesh_path": "stl/chassis_bottom_deck_x1.stl",
+      "qty": 1,
+      "bbox_min_mm": [
+        -85.0,
+        -74.0,
+        -26.0
+      ],
+      "bbox_max_mm": [
+        85.0,
+        74.0,
+        -15.6
+      ],
+      "extents_mm": [
+        170.0,
+        148.0,
+        10.4
+      ],
+      "volume_cm3": 89.9037,
+      "mass_g": 61.135,
+      "com_mm": [
+        0.626,
+        -0.0,
+        -22.398
+      ],
+      "inertia_kg_m2": [
+        [
+          9.729761e-05,
+          -5.487675e-14,
+          2.330029e-08
+        ],
+        [
+          -5.487675e-14,
+          0.000143061,
+          7.743442e-16
+        ],
+        [
+          2.330029e-08,
+          7.743442e-16,
+          0.0002396925
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 5906,
+      "total_mass_g": 61.135,
+      "material": "PETG (or PLA+)",
+      "infill_pct": 40,
+      "infill_pattern": "Gyroid",
+      "walls": 4,
+      "layer_height_mm": 0.2,
+      "print_orientation": "Flat bottom-down on build plate",
+      "supports": "Organic / Tree (nut pockets & bores)",
+      "color_hex": "#2d3748",
+      "notes": "Hexagonal lower deck with 6 exact asymmetric ST3215.dxf wire-side (-Z) M2-bolted coxa seats, 19.3 mm rear-block pockets, 20.4 mm twin 3-pin bus windows, central KBT battery aperture, and captive M3 nut traps."
+    },
+    "chassis_top_deck": {
+      "part_id": "chassis_top_deck",
+      "name": "Chassis Top Deck",
+      "filename": "chassis_top_deck_x1.stl",
+      "mesh_path": "stl/chassis_top_deck_x1.stl",
+      "qty": 1,
+      "bbox_min_mm": [
+        -85.0,
+        -74.0,
+        16.4
+      ],
+      "bbox_max_mm": [
+        85.0,
+        74.0,
+        33.0
+      ],
+      "extents_mm": [
+        170.0,
+        148.0,
+        16.6
+      ],
+      "volume_cm3": 117.0407,
+      "mass_g": 79.588,
+      "com_mm": [
+        -3.084,
+        -0.464,
+        22.905
+      ],
+      "inertia_kg_m2": [
+        [
+          0.0001079988,
+          -4.33034e-07,
+          4.778149e-07
+        ],
+        [
+          -4.33034e-07,
+          0.0001564344,
+          7.285577e-08
+        ],
+        [
+          4.778149e-07,
+          7.285577e-08,
+          0.0002634815
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 10224,
+      "total_mass_g": 79.588,
+      "material": "PETG (or PLA+)",
+      "infill_pct": 40,
+      "infill_pattern": "Gyroid",
+      "walls": 4,
+      "layer_height_mm": 0.2,
+      "print_orientation": "Flat top-up on build plate",
+      "supports": "Organic / Tree (underside seats)",
+      "color_hex": "#334155",
+      "notes": "Upper serviceable top-down electronics deck with 24x unobstructed recessed M2 coxa screw holes, 15.0 mm sticker-boss pockets (+Z), front Pi 5 4x M2.5 blind heat-set bosses, rear-left Waveshare 4x SO-ARM101 \u00d85.00 mm blind teardrop press-in sockets, rear-mid KLUNOXJ buck coplanar +2 mm bed with 2x M3 blind heat-set bosses, and twin rear WAGO 221-413 snap-in side-retention cradles (100% open top levers, zero zip ties on electronics)."
+    },
+    "chassis_standoff_column": {
+      "part_id": "chassis_standoff_column",
+      "name": "Chassis Standoff Column",
+      "filename": "chassis_standoff_column_x6.stl",
+      "mesh_path": "stl/chassis_standoff_column_x6.stl",
+      "qty": 6,
+      "bbox_min_mm": [
+        -7.2,
+        -7.2,
+        -20.0
+      ],
+      "bbox_max_mm": [
+        7.2,
+        7.2,
+        20.0
+      ],
+      "extents_mm": [
+        14.4,
+        14.4,
+        40.0
+      ],
+      "volume_cm3": 4.0723,
+      "mass_g": 2.769,
+      "com_mm": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "inertia_kg_m2": [
+        [
+          4.431668e-07,
+          2.473826e-25,
+          2.638747e-24
+        ],
+        [
+          2.473826e-25,
+          4.431668e-07,
+          -1.97906e-24
+        ],
+        [
+          2.638747e-24,
+          -1.97906e-24,
+          5.429606e-08
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 192,
+      "total_mass_g": 16.614,
+      "material": "PETG (or PLA+)",
+      "infill_pct": 40,
+      "infill_pattern": "Gyroid",
+      "walls": 4,
+      "layer_height_mm": 0.2,
+      "print_orientation": "Upright on flange end",
+      "supports": "Organic / Tree (top flange lip)",
+      "color_hex": "#64748b",
+      "notes": "40 mm octagonal load-bearing column spacing bottom and top decks with M3 through-bolt."
+    },
+    "battery_cradle_hatch": {
+      "part_id": "battery_cradle_hatch",
+      "name": "Battery Cradle Hatch",
+      "filename": "battery_cradle_hatch_x1.stl",
+      "mesh_path": "stl/battery_cradle_hatch_x1.stl",
+      "qty": 1,
+      "bbox_min_mm": [
+        -46.0,
+        -31.3,
+        -46.5
+      ],
+      "bbox_max_mm": [
+        46.0,
+        31.3,
+        -26.0
+      ],
+      "extents_mm": [
+        92.0,
+        62.6,
+        20.5
+      ],
+      "volume_cm3": 27.6949,
+      "mass_g": 18.833,
+      "com_mm": [
+        2.533,
+        -0.0,
+        -40.307
+      ],
+      "inertia_kg_m2": [
+        [
+          8.316677e-06,
+          5.754134e-22,
+          -3.856291e-07
+        ],
+        [
+          5.754134e-22,
+          1.446768e-05,
+          7.242535e-22
+        ],
+        [
+          -3.856291e-07,
+          7.242535e-22,
+          2.124956e-05
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 644,
+      "total_mass_g": 18.833,
+      "material": "PETG (or PLA+)",
+      "infill_pct": 40,
+      "infill_pattern": "Gyroid",
+      "walls": 4,
+      "layer_height_mm": 0.2,
+      "print_orientation": "Flat base down on build plate",
+      "supports": "Organic / Tree (mounting ears & slots)",
+      "color_hex": "#1e293b",
+      "notes": "Underside cradle securing KBT 12V 5200mAh Li-ion pack at lowest CG with 4x M3 bolts and Velcro slots."
+    },
+    "camera_mount_32x32": {
+      "part_id": "camera_mount_32x32",
+      "name": "Front 32x32mm USB Camera Mount",
+      "filename": "camera_mount_32x32_x1.stl",
+      "mesh_path": "stl/camera_mount_32x32_x1.stl",
+      "qty": 1,
+      "bbox_min_mm": [
+        -8.0,
+        -20.5,
+        0.0
+      ],
+      "bbox_max_mm": [
+        15.781,
+        20.5,
+        44.055
+      ],
+      "extents_mm": [
+        23.781,
+        41.0,
+        44.055
+      ],
+      "volume_cm3": 9.8836,
+      "mass_g": 6.721,
+      "com_mm": [
+        7.112,
+        0.0,
+        16.751
+      ],
+      "inertia_kg_m2": [
+        [
+          2.364357e-06,
+          -1.430594e-15,
+          -3.74718e-07
+        ],
+        [
+          -1.430594e-15,
+          1.428173e-06,
+          -2.03336e-15
+        ],
+        [
+          -3.74718e-07,
+          -2.03336e-15,
+          1.327217e-06
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 968,
+      "total_mass_g": 6.721,
+      "material": "PETG (or PLA+)",
+      "infill_pct": 40,
+      "infill_pattern": "Gyroid",
+      "walls": 4,
+      "layer_height_mm": 0.2,
+      "print_orientation": "Mounting flange down on build plate",
+      "supports": "Organic / Tree (tilted bezel & brace)",
+      "color_hex": "#0f766e",
+      "notes": "Top-mounted front nose bracket on (80, +/-14) M3 holes holding 32x32mm 120 deg DFOV UVC camera at -10 deg tilt (Z=+51 mm) with wide-open rear USB path clearing front standoff, \u00d816.5mm lens bore, and M2 captive nuts."
+    },
+    "coxa_clevis_bracket": {
+      "part_id": "coxa_clevis_bracket",
+      "name": "Coxa Dual-Axis Clevis Bracket",
+      "filename": "coxa_clevis_bracket_x6.stl",
+      "mesh_path": "stl/coxa_clevis_bracket_x6.stl",
+      "qty": 6,
+      "bbox_min_mm": [
+        -11.8,
+        -17.25,
+        -21.35
+      ],
+      "bbox_max_mm": [
+        61.41,
+        18.65,
+        35.36
+      ],
+      "extents_mm": [
+        73.21,
+        35.9,
+        56.71
+      ],
+      "volume_cm3": 23.4268,
+      "mass_g": 15.93,
+      "com_mm": [
+        33.488,
+        0.852,
+        3.635
+      ],
+      "inertia_kg_m2": [
+        [
+          6.220144e-06,
+          -1.471374e-07,
+          -4.461378e-07
+        ],
+        [
+          -1.471374e-07,
+          1.033505e-05,
+          -9.803392e-08
+        ],
+        [
+          -4.461378e-07,
+          -9.803392e-08,
+          7.18919e-06
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 2184,
+      "total_mass_g": 95.58,
+      "material": "PETG (or PLA+)",
+      "infill_pct": 40,
+      "infill_pattern": "Gyroid",
+      "walls": 4,
+      "layer_height_mm": 0.2,
+      "print_orientation": "Flat spine or side down (strong grain)",
+      "supports": "Organic / Tree (dual clevis & side plates)",
+      "color_hex": "#0284c7",
+      "notes": "Double-shear 37.25 mm clevis (4+4x M3 horn bolts) with open-top drop-in asymmetric SO-101 6x M2 cradle (4x +Y sticker slot + 2x -Y lower-front wire side) for vertical femur STS3215 servo."
+    },
+    "femur_link": {
+      "part_id": "femur_link",
+      "name": "Femur Link (78 mm)",
+      "filename": "femur_link_x6.stl",
+      "mesh_path": "stl/femur_link_x6.stl",
+      "qty": 6,
+      "bbox_min_mm": [
+        -12.0,
+        -23.25,
+        -15.41
+      ],
+      "bbox_max_mm": [
+        76.0,
+        23.95,
+        15.41
+      ],
+      "extents_mm": [
+        88.0,
+        47.2,
+        30.82
+      ],
+      "volume_cm3": 14.5617,
+      "mass_g": 9.902,
+      "com_mm": [
+        34.15,
+        1.122,
+        2.708
+      ],
+      "inertia_kg_m2": [
+        [
+          3.918676e-06,
+          -1.951923e-07,
+          -7.313178e-07
+        ],
+        [
+          -1.951923e-07,
+          5.905714e-06,
+          2.715093e-08
+        ],
+        [
+          -7.313178e-07,
+          2.715093e-08,
+          8.012671e-06
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 2830,
+      "total_mass_g": 59.412,
+      "material": "PETG (or PLA+)",
+      "infill_pct": 40,
+      "infill_pattern": "Gyroid",
+      "walls": 4,
+      "layer_height_mm": 0.2,
+      "print_orientation": "Side arm flat on build plate",
+      "supports": "Organic / Tree (upper clevis & side plates)",
+      "color_hex": "#38bdf8",
+      "notes": "Open-U dual-axis femur link (L=78mm, 4+4x M3 horns) clearing 35.11 mm femur servo tail with open-front slide-in asymmetric SO-101 6x M2 tibia servo mount (4x +Y sticker slot + 2x -Y rear wire side)."
+    },
+    "tibia_link": {
+      "part_id": "tibia_link",
+      "name": "Tibia Link (94 mm reach)",
+      "filename": "tibia_link_x6.stl",
+      "mesh_path": "stl/tibia_link_x6.stl",
+      "qty": 6,
+      "bbox_min_mm": [
+        -11.8,
+        -21.35,
+        -11.8
+      ],
+      "bbox_max_mm": [
+        94.0,
+        22.75,
+        11.8
+      ],
+      "extents_mm": [
+        105.8,
+        44.1,
+        23.6
+      ],
+      "volume_cm3": 29.1968,
+      "mass_g": 19.854,
+      "com_mm": [
+        44.48,
+        0.432,
+        -0.015
+      ],
+      "inertia_kg_m2": [
+        [
+          3.76289e-06,
+          1.272632e-07,
+          1.186476e-08
+        ],
+        [
+          1.272632e-07,
+          1.214933e-05,
+          -1.250467e-10
+        ],
+        [
+          1.186476e-08,
+          -1.250467e-10,
+          1.48032e-05
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 1596,
+      "total_mass_g": 119.124,
+      "material": "PETG (or PLA+)",
+      "infill_pct": 40,
+      "infill_pattern": "Gyroid",
+      "walls": 4,
+      "layer_height_mm": 0.2,
+      "print_orientation": "Flat side down on build plate",
+      "supports": "Organic / Tree (upper clevis & taper)",
+      "color_hex": "#0ea5e9",
+      "notes": "Tapered truss dual-axis 37.25 mm tibia link (4+4x M3 horn bolts) terminating in a \u00d814.8 mm rounded ankle tip."
+    }
+  },
+  "hardware_parts": {
+    "sts3215_servo": {
+      "part_id": "sts3215_servo",
+      "name": "Feetech STS3215 (1:345) Servo",
+      "filename": "sts3215_servo.stl",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "color_hex": "#18181b",
+      "material": "Hardware",
+      "bbox_min_mm": [
+        -35.11,
+        -12.36,
+        -17.5
+      ],
+      "bbox_max_mm": [
+        10.11,
+        12.36,
+        19.1
+      ],
+      "extents_mm": [
+        45.22,
+        24.72,
+        36.6
+      ],
+      "volume_cm3": 35.1425,
+      "mass_g": 55.0,
+      "com_mm": [
+        -13.114,
+        -0.0,
+        0.62
+      ],
+      "inertia_kg_m2": [
+        [
+          7.395392e-06,
+          1.343721e-22,
+          -7.234517e-08
+        ],
+        [
+          1.343721e-22,
+          1.393055e-05,
+          1.396285e-22
+        ],
+        [
+          -7.234517e-08,
+          1.396285e-22,
+          1.205111e-05
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 850
+    },
+    "sts3215_horn": {
+      "part_id": "sts3215_horn",
+      "name": "STS3215 \u00d820mm Aluminum Disc Horn",
+      "filename": "sts3215_horn.stl",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "color_hex": "#cbd5e1",
+      "material": "Hardware",
+      "bbox_min_mm": [
+        -9.975,
+        -9.975,
+        -1.85
+      ],
+      "bbox_max_mm": [
+        9.975,
+        9.975,
+        1.25
+      ],
+      "extents_mm": [
+        19.95,
+        19.95,
+        3.1
+      ],
+      "volume_cm3": 0.721,
+      "mass_g": 4.5,
+      "com_mm": [
+        -0.0,
+        -0.0,
+        -0.071
+      ],
+      "inertia_kg_m2": [
+        [
+          1.128045e-07,
+          1.491679e-40,
+          2.89982e-25
+        ],
+        [
+          1.491679e-40,
+          1.128045e-07,
+          3.359079e-26
+        ],
+        [
+          2.89982e-25,
+          3.359079e-26,
+          2.201786e-07
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 560
+    },
+    "rpi5": {
+      "part_id": "rpi5",
+      "name": "Raspberry Pi 5 (with Active Cooler)",
+      "filename": "rpi5.stl",
+      "mesh_path": "hardware_stl/rpi5.stl",
+      "color_hex": "#15803d",
+      "material": "Hardware",
+      "bbox_min_mm": [
+        -43.0,
+        -28.0,
+        -11.5
+      ],
+      "bbox_max_mm": [
+        44.0,
+        28.0,
+        11.5
+      ],
+      "extents_mm": [
+        87.0,
+        56.0,
+        23.0
+      ],
+      "volume_cm3": 47.9013,
+      "mass_g": 72.0,
+      "com_mm": [
+        4.999,
+        0.361,
+        -2.681
+      ],
+      "inertia_kg_m2": [
+        [
+          1.625782e-05,
+          1.09249e-06,
+          3.39255e-07
+        ],
+        [
+          1.09249e-06,
+          3.983901e-05,
+          -6.666347e-08
+        ],
+        [
+          3.39255e-07,
+          -6.666347e-08,
+          5.07525e-05
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 1430
+    },
+    "waveshare_adapter": {
+      "part_id": "waveshare_adapter",
+      "name": "Waveshare Bus Servo Adapter (A)",
+      "filename": "waveshare_adapter.stl",
+      "mesh_path": "hardware_stl/waveshare_adapter.stl",
+      "color_hex": "#1d4ed8",
+      "material": "Hardware",
+      "bbox_min_mm": [
+        -21.0,
+        -16.5,
+        -7.0
+      ],
+      "bbox_max_mm": [
+        21.25,
+        16.5,
+        5.8
+      ],
+      "extents_mm": [
+        42.25,
+        33.0,
+        12.8
+      ],
+      "volume_cm3": 5.9168,
+      "mass_g": 15.0,
+      "com_mm": [
+        -3.25,
+        -1.253,
+        -2.903
+      ],
+      "inertia_kg_m2": [
+        [
+          1.603371e-06,
+          -1.470318e-07,
+          2.08883e-07
+        ],
+        [
+          -1.470318e-07,
+          2.537987e-06,
+          6.924022e-08
+        ],
+        [
+          2.08883e-07,
+          6.924022e-08,
+          3.758325e-06
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 112
+    },
+    "kbt_battery": {
+      "part_id": "kbt_battery",
+      "name": "KBT 12V 5200mAh Li-ion Battery",
+      "filename": "kbt_battery.stl",
+      "mesh_path": "hardware_stl/kbt_battery.stl",
+      "color_hex": "#2563eb",
+      "material": "Hardware",
+      "bbox_min_mm": [
+        -35.0,
+        -27.5,
+        -19.0
+      ],
+      "bbox_max_mm": [
+        35.0,
+        27.5,
+        22.5
+      ],
+      "extents_mm": [
+        70.0,
+        55.0,
+        41.5
+      ],
+      "volume_cm3": 145.6229,
+      "mass_g": 295.0,
+      "com_mm": [
+        -0.03,
+        0.0,
+        0.025
+      ],
+      "inertia_kg_m2": [
+        [
+          0.0001091217,
+          -1.395806e-23,
+          1.809332e-07
+        ],
+        [
+          -1.395806e-23,
+          0.0001548706,
+          1.017801e-21
+        ],
+        [
+          1.809332e-07,
+          1.017801e-21,
+          0.0001927786
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 180
+    },
+    "lekiwi_buck": {
+      "part_id": "lekiwi_buck",
+      "name": "LeKiwi 12V->5V Potted Buck Converter",
+      "filename": "lekiwi_buck.stl",
+      "mesh_path": "hardware_stl/lekiwi_buck.stl",
+      "color_hex": "#111827",
+      "material": "Hardware",
+      "bbox_min_mm": [
+        -31.0,
+        -16.0,
+        -9.0
+      ],
+      "bbox_max_mm": [
+        31.0,
+        16.0,
+        9.0
+      ],
+      "extents_mm": [
+        62.0,
+        32.0,
+        18.0
+      ],
+      "volume_cm3": 27.2412,
+      "mass_g": 45.0,
+      "com_mm": [
+        -0.0,
+        0.0,
+        -0.177
+      ],
+      "inertia_kg_m2": [
+        [
+          4.961495e-06,
+          4.337042e-08,
+          -1.353401e-22
+        ],
+        [
+          4.337042e-08,
+          9.853099e-06,
+          1.169869e-22
+        ],
+        [
+          -1.353401e-22,
+          1.169869e-22,
+          1.234151e-05
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 444
+    },
+    "wago_221": {
+      "part_id": "wago_221",
+      "name": "WAGO 221-413 Lever Connector",
+      "filename": "wago_221.stl",
+      "mesh_path": "hardware_stl/wago_221.stl",
+      "color_hex": "#ea580c",
+      "material": "Hardware",
+      "bbox_min_mm": [
+        -9.5,
+        -9.5,
+        -4.25
+      ],
+      "bbox_max_mm": [
+        9.5,
+        9.5,
+        4.25
+      ],
+      "extents_mm": [
+        19.0,
+        19.0,
+        8.5
+      ],
+      "volume_cm3": 2.481,
+      "mass_g": 5.0,
+      "com_mm": [
+        -0.19,
+        -0.0,
+        -0.71
+      ],
+      "inertia_kg_m2": [
+        [
+          1.689611e-07,
+          -3.200776e-26,
+          3.533179e-09
+        ],
+        [
+          -3.200776e-26,
+          1.612931e-07,
+          5.972873e-25
+        ],
+        [
+          3.533179e-09,
+          5.972873e-25,
+          2.833805e-07
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 60
+    },
+    "uvc_camera_32x32": {
+      "part_id": "uvc_camera_32x32",
+      "name": "720P 120 deg DFOV 32x32mm USB Camera",
+      "filename": "uvc_camera_32x32.stl",
+      "mesh_path": "hardware_stl/uvc_camera_32x32.stl",
+      "color_hex": "#0f172a",
+      "material": "Hardware",
+      "bbox_min_mm": [
+        -8.45,
+        -16.0,
+        -16.0
+      ],
+      "bbox_max_mm": [
+        18.0,
+        16.0,
+        16.0
+      ],
+      "extents_mm": [
+        26.45,
+        32.0,
+        32.0
+      ],
+      "volume_cm3": 6.2238,
+      "mass_g": 20.0,
+      "com_mm": [
+        3.347,
+        0.0,
+        -0.29
+      ],
+      "inertia_kg_m2": [
+        [
+          1.613522e-06,
+          -1.239842e-23,
+          -5.543392e-08
+        ],
+        [
+          -1.239842e-23,
+          1.791403e-06,
+          1.417681e-24
+        ],
+        [
+          -5.543392e-08,
+          1.417681e-24,
+          1.74396e-06
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 268
+    }
+  },
+  "assembly_steps": [
+    {
+      "step": 1,
+      "title": "Pre-Assembly Prep & Servo Centering",
+      "subtitle": "Flash STS3215 IDs 1-18 via Waveshare adapter, center to 2048 (0 deg), set 60% torque cap before attaching horns.",
+      "camera_preset": "iso"
+    },
+    {
+      "step": 2,
+      "title": "Battery Bay & LeKiwi Power Harness",
+      "subtitle": "Bolt battery_cradle_hatch beneath chassis_bottom_deck with captive M3 nuts and secure KBT 12V 5200mAh Li-ion pack.",
+      "camera_preset": "underside"
+    },
+    {
+      "step": 3,
+      "title": "Coxa Servos in Bottom Deck",
+      "subtitle": "Bolt all 6 coxa STS3215 servos (IDs 1, 4, 7, 10, 13, 16) wire-side (-Z) down onto bottom deck seats (19.3 mm rear-block pocket + 20.4 mm twin 3-pin window) with 4x M2x6/8 factory body screws each (24 total, recessed below underside).",
+      "camera_preset": "top"
+    },
+    {
+      "step": 4,
+      "title": "Chassis Standoffs & Bare Top Deck",
+      "subtitle": "Feed KBT 12V leads up through rear battery bay (-64, 0), install 6x chassis_standoff_column pillars, bolt bare chassis_top_deck with 6x M3x50 + washers, and drive all 24x top M2x6/8 coxa screws straight down before mounting electronics.",
+      "camera_preset": "iso"
+    },
+    {
+      "step": 5,
+      "title": "Top-Down Electronics: Pi 5, Waveshare, Buck & WAGOs",
+      "subtitle": "From the TOP only: heat-set 4x M2.5 (Pi 5) + 2x M3 (Buck) blind inserts, press 4x Waveshare brass standoffs into SO-ARM101 teardrops, click 2x WAGO 221-413 into rear snap-clips, bolt Buck/Waveshare/Pi 5, and route short ~39 mm USB-C power cable (unplugged until Step 12!).",
+      "camera_preset": "electronics"
+    },
+    {
+      "step": 6,
+      "title": "Front 32x32mm 120 deg USB Camera Mount",
+      "subtitle": "Mount 720P UVC camera into top-mounted camera_mount_32x32 (4x M2x8 + captive nuts) at -10 deg tilt, bolt onto front top deck (80, +/-14), and route rear USB cable freely above front standoff.",
+      "camera_preset": "front"
+    },
+    {
+      "step": 7,
+      "title": "Coxa Clevis Sub-Assemblies (x6)",
+      "subtitle": "Drop 6x femur STS3215 servos (IDs 2, 5, 8, 11, 14, 17) straight down from the open +Z top into coxa_clevis_bracket (sticker side +Y, wire side open -Y) and bolt with 6x M2x6 factory body screws each (4x +Y sticker + 2x -Y lower-front; 36 total).",
+      "camera_preset": "leg"
+    },
+    {
+      "step": 8,
+      "title": "Couple Coxas to Chassis",
+      "subtitle": "Bolt each coxa clevis onto its coxa servo front 25T aluminum horn (4x M3x6) and coaxial rear idler horn (4x M3x6) \u2014 zero nuts needed on threaded aluminum horns.",
+      "camera_preset": "leg"
+    },
+    {
+      "step": 9,
+      "title": "Femur Link Sub-Assemblies (x6)",
+      "subtitle": "Slide tibia STS3215 servos (IDs 3, 6, 9, 12, 15, 18) straight in from the open +X front into femur_link (L=78 mm, sticker side +Y, wire side open -Y), bolt with 6x M2x6 each (4x +Y + 2x -Y rear; 36 total), and couple to femur front + rear horns (4+4x M3x6).",
+      "camera_preset": "leg"
+    },
+    {
+      "step": 10,
+      "title": "Tibia Link Sub-Assemblies (x6)",
+      "subtitle": "Couple each tibia_link directly to its tibia front + rear aluminum horns (4+4x M3x6); optionally add adhesive rubber pads to the ankle tips for extra grip.",
+      "camera_preset": "iso"
+    },
+    {
+      "step": 11,
+      "title": "Daisy-Chain Bus Wiring & Zip Ties",
+      "subtitle": "Route Port 1 (FL 1-3 -> ML 4-6 -> RL 7-9) and Port 2 (FR 10-12 -> MR 13-15 -> RR 16-18) neatly along the leg struts using small zip ties with gentle joint service loops.",
+      "camera_preset": "iso"
+    },
+    {
+      "step": 12,
+      "title": "Bench Power-Up & Safety Smoke Test",
+      "subtitle": "Verify 5.0-5.15V on LeKiwi USB-C output with multimeter BEFORE plugging into Pi 5; set usb_max_current_enable=1 & POWER_OFF_ON_HALT=1, ping IDs 1-18, and run stand test.",
+      "camera_preset": "iso"
+    }
+  ],
+  "assembly_instances": [
+    {
+      "instance_id": "chassis_bottom_deck_0",
+      "part_id": "chassis_bottom_deck",
+      "label": "Chassis Bottom Deck",
+      "mesh_path": "stl/chassis_bottom_deck_x1.stl",
+      "category": "printed",
+      "color_hex": "#2d3748",
+      "assembly_step": 2,
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "explode_dir_mm": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "fasteners": "10x M3 captive hex nuts (6 standoffs + 4 battery bay)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 61.135,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "battery_cradle_hatch_0",
+      "part_id": "battery_cradle_hatch",
+      "label": "Battery Cradle Hatch",
+      "mesh_path": "stl/battery_cradle_hatch_x1.stl",
+      "category": "printed",
+      "color_hex": "#1e293b",
+      "assembly_step": 2,
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "explode_dir_mm": [
+        0.0,
+        0.0,
+        -95.0
+      ],
+      "fasteners": "4x M3x12 screws + Velcro battery strap",
+      "material": "PETG (or PLA+)",
+      "mass_g": 18.833,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "kbt_battery_0",
+      "part_id": "kbt_battery",
+      "label": "KBT 12V 5200mAh Li-ion Pack",
+      "mesh_path": "hardware_stl/kbt_battery.stl",
+      "category": "hardware",
+      "color_hex": "#2563eb",
+      "assembly_step": 2,
+      "position_mm": [
+        0.0,
+        0.0,
+        -24.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "explode_dir_mm": [
+        0.0,
+        0.0,
+        -70.0
+      ],
+      "fasteners": "Secured by Velcro strap; bare leads routed up to WAGO bay",
+      "material": "Hardware",
+      "mass_g": 295.0,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "servo_coxa_FL",
+      "part_id": "sts3215_servo",
+      "label": "FL Coxa Servo (ID 1)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 3,
+      "position_mm": [
+        66.0,
+        52.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        45.0
+      ],
+      "quaternion_wxyz": [
+        0.92388,
+        0.0,
+        0.0,
+        0.382683
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.382683,
+        0.92388
+      ],
+      "explode_dir_mm": [
+        19.799,
+        19.799,
+        -10.0
+      ],
+      "fasteners": "8x M2x6/8 factory body screws (4x bottom deck + 4x top deck, recessed flush)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "FL",
+      "servo_id": 1
+    },
+    {
+      "instance_id": "horn_coxa_top_FL",
+      "part_id": "sts3215_horn",
+      "label": "FL Coxa 25T Aluminum Horn (ID 1)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 8,
+      "position_mm": [
+        66.0,
+        52.0,
+        17.7
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        45.0
+      ],
+      "quaternion_wxyz": [
+        0.92388,
+        0.0,
+        0.0,
+        0.382683
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.382683,
+        0.92388
+      ],
+      "explode_dir_mm": [
+        33.941,
+        33.941,
+        18.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into threaded aluminum horn",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "FL",
+      "servo_id": 1
+    },
+    {
+      "instance_id": "horn_coxa_bot_FL",
+      "part_id": "sts3215_horn",
+      "label": "FL Coxa Rear Idler Horn (ID 1)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 8,
+      "position_mm": [
+        66.0,
+        52.0,
+        -16.5
+      ],
+      "rotation_rpy_deg": [
+        180.0,
+        0.0,
+        45.0
+      ],
+      "quaternion_wxyz": [
+        0.0,
+        0.92388,
+        0.382683,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.92388,
+        0.382683,
+        0.0,
+        0.0
+      ],
+      "explode_dir_mm": [
+        33.941,
+        33.941,
+        -18.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into threaded aluminum horn",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "FL",
+      "servo_id": 1
+    },
+    {
+      "instance_id": "servo_coxa_ML",
+      "part_id": "sts3215_servo",
+      "label": "ML Coxa Servo (ID 4)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 3,
+      "position_mm": [
+        0.0,
+        66.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "quaternion_wxyz": [
+        0.707107,
+        0.0,
+        0.0,
+        0.707107
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.707107,
+        0.707107
+      ],
+      "explode_dir_mm": [
+        0.0,
+        28.0,
+        -10.0
+      ],
+      "fasteners": "8x M2x6/8 factory body screws (4x bottom deck + 4x top deck, recessed flush)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "ML",
+      "servo_id": 4
+    },
+    {
+      "instance_id": "horn_coxa_top_ML",
+      "part_id": "sts3215_horn",
+      "label": "ML Coxa 25T Aluminum Horn (ID 4)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 8,
+      "position_mm": [
+        0.0,
+        66.0,
+        17.7
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "quaternion_wxyz": [
+        0.707107,
+        0.0,
+        0.0,
+        0.707107
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.707107,
+        0.707107
+      ],
+      "explode_dir_mm": [
+        0.0,
+        48.0,
+        18.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into threaded aluminum horn",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "ML",
+      "servo_id": 4
+    },
+    {
+      "instance_id": "horn_coxa_bot_ML",
+      "part_id": "sts3215_horn",
+      "label": "ML Coxa Rear Idler Horn (ID 4)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 8,
+      "position_mm": [
+        0.0,
+        66.0,
+        -16.5
+      ],
+      "rotation_rpy_deg": [
+        180.0,
+        0.0,
+        90.0
+      ],
+      "quaternion_wxyz": [
+        0.0,
+        0.707107,
+        0.707107,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.707107,
+        0.707107,
+        0.0,
+        0.0
+      ],
+      "explode_dir_mm": [
+        0.0,
+        48.0,
+        -18.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into threaded aluminum horn",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "ML",
+      "servo_id": 4
+    },
+    {
+      "instance_id": "servo_coxa_RL",
+      "part_id": "sts3215_servo",
+      "label": "RL Coxa Servo (ID 7)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 3,
+      "position_mm": [
+        -66.0,
+        52.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        135.0
+      ],
+      "quaternion_wxyz": [
+        0.382683,
+        0.0,
+        0.0,
+        0.92388
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.92388,
+        0.382683
+      ],
+      "explode_dir_mm": [
+        -19.799,
+        19.799,
+        -10.0
+      ],
+      "fasteners": "8x M2x6/8 factory body screws (4x bottom deck + 4x top deck, recessed flush)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "RL",
+      "servo_id": 7
+    },
+    {
+      "instance_id": "horn_coxa_top_RL",
+      "part_id": "sts3215_horn",
+      "label": "RL Coxa 25T Aluminum Horn (ID 7)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 8,
+      "position_mm": [
+        -66.0,
+        52.0,
+        17.7
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        135.0
+      ],
+      "quaternion_wxyz": [
+        0.382683,
+        0.0,
+        0.0,
+        0.92388
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.92388,
+        0.382683
+      ],
+      "explode_dir_mm": [
+        -33.941,
+        33.941,
+        18.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into threaded aluminum horn",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "RL",
+      "servo_id": 7
+    },
+    {
+      "instance_id": "horn_coxa_bot_RL",
+      "part_id": "sts3215_horn",
+      "label": "RL Coxa Rear Idler Horn (ID 7)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 8,
+      "position_mm": [
+        -66.0,
+        52.0,
+        -16.5
+      ],
+      "rotation_rpy_deg": [
+        180.0,
+        0.0,
+        135.0
+      ],
+      "quaternion_wxyz": [
+        0.0,
+        0.382683,
+        0.92388,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.382683,
+        0.92388,
+        0.0,
+        0.0
+      ],
+      "explode_dir_mm": [
+        -33.941,
+        33.941,
+        -18.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into threaded aluminum horn",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "RL",
+      "servo_id": 7
+    },
+    {
+      "instance_id": "servo_coxa_FR",
+      "part_id": "sts3215_servo",
+      "label": "FR Coxa Servo (ID 10)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 3,
+      "position_mm": [
+        66.0,
+        -52.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        -45.0
+      ],
+      "quaternion_wxyz": [
+        0.92388,
+        0.0,
+        0.0,
+        -0.382683
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        -0.382683,
+        0.92388
+      ],
+      "explode_dir_mm": [
+        19.799,
+        -19.799,
+        -10.0
+      ],
+      "fasteners": "8x M2x6/8 factory body screws (4x bottom deck + 4x top deck, recessed flush)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "FR",
+      "servo_id": 10
+    },
+    {
+      "instance_id": "horn_coxa_top_FR",
+      "part_id": "sts3215_horn",
+      "label": "FR Coxa 25T Aluminum Horn (ID 10)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 8,
+      "position_mm": [
+        66.0,
+        -52.0,
+        17.7
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        -45.0
+      ],
+      "quaternion_wxyz": [
+        0.92388,
+        0.0,
+        0.0,
+        -0.382683
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        -0.382683,
+        0.92388
+      ],
+      "explode_dir_mm": [
+        33.941,
+        -33.941,
+        18.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into threaded aluminum horn",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "FR",
+      "servo_id": 10
+    },
+    {
+      "instance_id": "horn_coxa_bot_FR",
+      "part_id": "sts3215_horn",
+      "label": "FR Coxa Rear Idler Horn (ID 10)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 8,
+      "position_mm": [
+        66.0,
+        -52.0,
+        -16.5
+      ],
+      "rotation_rpy_deg": [
+        180.0,
+        0.0,
+        -45.0
+      ],
+      "quaternion_wxyz": [
+        0.0,
+        0.92388,
+        -0.382683,
+        -0.0
+      ],
+      "quaternion_xyzw": [
+        0.92388,
+        -0.382683,
+        -0.0,
+        0.0
+      ],
+      "explode_dir_mm": [
+        33.941,
+        -33.941,
+        -18.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into threaded aluminum horn",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "FR",
+      "servo_id": 10
+    },
+    {
+      "instance_id": "servo_coxa_MR",
+      "part_id": "sts3215_servo",
+      "label": "MR Coxa Servo (ID 13)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 3,
+      "position_mm": [
+        0.0,
+        -66.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        -90.0
+      ],
+      "quaternion_wxyz": [
+        0.707107,
+        0.0,
+        0.0,
+        -0.707107
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        -0.707107,
+        0.707107
+      ],
+      "explode_dir_mm": [
+        0.0,
+        -28.0,
+        -10.0
+      ],
+      "fasteners": "8x M2x6/8 factory body screws (4x bottom deck + 4x top deck, recessed flush)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "MR",
+      "servo_id": 13
+    },
+    {
+      "instance_id": "horn_coxa_top_MR",
+      "part_id": "sts3215_horn",
+      "label": "MR Coxa 25T Aluminum Horn (ID 13)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 8,
+      "position_mm": [
+        0.0,
+        -66.0,
+        17.7
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        -90.0
+      ],
+      "quaternion_wxyz": [
+        0.707107,
+        0.0,
+        0.0,
+        -0.707107
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        -0.707107,
+        0.707107
+      ],
+      "explode_dir_mm": [
+        0.0,
+        -48.0,
+        18.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into threaded aluminum horn",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "MR",
+      "servo_id": 13
+    },
+    {
+      "instance_id": "horn_coxa_bot_MR",
+      "part_id": "sts3215_horn",
+      "label": "MR Coxa Rear Idler Horn (ID 13)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 8,
+      "position_mm": [
+        0.0,
+        -66.0,
+        -16.5
+      ],
+      "rotation_rpy_deg": [
+        180.0,
+        0.0,
+        -90.0
+      ],
+      "quaternion_wxyz": [
+        0.0,
+        0.707107,
+        -0.707107,
+        -0.0
+      ],
+      "quaternion_xyzw": [
+        0.707107,
+        -0.707107,
+        -0.0,
+        0.0
+      ],
+      "explode_dir_mm": [
+        0.0,
+        -48.0,
+        -18.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into threaded aluminum horn",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "MR",
+      "servo_id": 13
+    },
+    {
+      "instance_id": "servo_coxa_RR",
+      "part_id": "sts3215_servo",
+      "label": "RR Coxa Servo (ID 16)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 3,
+      "position_mm": [
+        -66.0,
+        -52.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        -135.0
+      ],
+      "quaternion_wxyz": [
+        0.382683,
+        0.0,
+        0.0,
+        -0.92388
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        -0.92388,
+        0.382683
+      ],
+      "explode_dir_mm": [
+        -19.799,
+        -19.799,
+        -10.0
+      ],
+      "fasteners": "8x M2x6/8 factory body screws (4x bottom deck + 4x top deck, recessed flush)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "RR",
+      "servo_id": 16
+    },
+    {
+      "instance_id": "horn_coxa_top_RR",
+      "part_id": "sts3215_horn",
+      "label": "RR Coxa 25T Aluminum Horn (ID 16)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 8,
+      "position_mm": [
+        -66.0,
+        -52.0,
+        17.7
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        -135.0
+      ],
+      "quaternion_wxyz": [
+        0.382683,
+        0.0,
+        0.0,
+        -0.92388
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        -0.92388,
+        0.382683
+      ],
+      "explode_dir_mm": [
+        -33.941,
+        -33.941,
+        18.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into threaded aluminum horn",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "RR",
+      "servo_id": 16
+    },
+    {
+      "instance_id": "horn_coxa_bot_RR",
+      "part_id": "sts3215_horn",
+      "label": "RR Coxa Rear Idler Horn (ID 16)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 8,
+      "position_mm": [
+        -66.0,
+        -52.0,
+        -16.5
+      ],
+      "rotation_rpy_deg": [
+        180.0,
+        0.0,
+        -135.0
+      ],
+      "quaternion_wxyz": [
+        0.0,
+        0.382683,
+        -0.92388,
+        -0.0
+      ],
+      "quaternion_xyzw": [
+        0.382683,
+        -0.92388,
+        -0.0,
+        0.0
+      ],
+      "explode_dir_mm": [
+        -33.941,
+        -33.941,
+        -18.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into threaded aluminum horn",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "RR",
+      "servo_id": 16
+    },
+    {
+      "instance_id": "chassis_standoff_0",
+      "part_id": "chassis_standoff_column",
+      "label": "Chassis Standoff Column #1",
+      "mesh_path": "stl/chassis_standoff_column_x6.stl",
+      "category": "printed",
+      "color_hex": "#64748b",
+      "assembly_step": 4,
+      "position_mm": [
+        73.0,
+        0.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "explode_dir_mm": [
+        18.25,
+        0.0,
+        18.0
+      ],
+      "fasteners": "1x M3x50 through-bolt + 1 mm M3 flat washer (head in top pocket) + 1x M3 captive hex nut (bottom deck)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 2.769,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "chassis_standoff_1",
+      "part_id": "chassis_standoff_column",
+      "label": "Chassis Standoff Column #2",
+      "mesh_path": "stl/chassis_standoff_column_x6.stl",
+      "category": "printed",
+      "color_hex": "#64748b",
+      "assembly_step": 4,
+      "position_mm": [
+        -77.0,
+        0.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "explode_dir_mm": [
+        -19.25,
+        0.0,
+        18.0
+      ],
+      "fasteners": "1x M3x50 through-bolt + 1 mm M3 flat washer (head in top pocket) + 1x M3 captive hex nut (bottom deck)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 2.769,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "chassis_standoff_2",
+      "part_id": "chassis_standoff_column",
+      "label": "Chassis Standoff Column #3",
+      "mesh_path": "stl/chassis_standoff_column_x6.stl",
+      "category": "printed",
+      "color_hex": "#64748b",
+      "assembly_step": 4,
+      "position_mm": [
+        28.0,
+        56.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "explode_dir_mm": [
+        7.0,
+        14.0,
+        18.0
+      ],
+      "fasteners": "1x M3x50 through-bolt + 1 mm M3 flat washer (head in top pocket) + 1x M3 captive hex nut (bottom deck)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 2.769,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "chassis_standoff_3",
+      "part_id": "chassis_standoff_column",
+      "label": "Chassis Standoff Column #4",
+      "mesh_path": "stl/chassis_standoff_column_x6.stl",
+      "category": "printed",
+      "color_hex": "#64748b",
+      "assembly_step": 4,
+      "position_mm": [
+        28.0,
+        -56.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "explode_dir_mm": [
+        7.0,
+        -14.0,
+        18.0
+      ],
+      "fasteners": "1x M3x50 through-bolt + 1 mm M3 flat washer (head in top pocket) + 1x M3 captive hex nut (bottom deck)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 2.769,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "chassis_standoff_4",
+      "part_id": "chassis_standoff_column",
+      "label": "Chassis Standoff Column #5",
+      "mesh_path": "stl/chassis_standoff_column_x6.stl",
+      "category": "printed",
+      "color_hex": "#64748b",
+      "assembly_step": 4,
+      "position_mm": [
+        -28.0,
+        56.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "explode_dir_mm": [
+        -7.0,
+        14.0,
+        18.0
+      ],
+      "fasteners": "1x M3x50 through-bolt + 1 mm M3 flat washer (head in top pocket) + 1x M3 captive hex nut (bottom deck)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 2.769,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "chassis_standoff_5",
+      "part_id": "chassis_standoff_column",
+      "label": "Chassis Standoff Column #6",
+      "mesh_path": "stl/chassis_standoff_column_x6.stl",
+      "category": "printed",
+      "color_hex": "#64748b",
+      "assembly_step": 4,
+      "position_mm": [
+        -28.0,
+        -56.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "explode_dir_mm": [
+        -7.0,
+        -14.0,
+        18.0
+      ],
+      "fasteners": "1x M3x50 through-bolt + 1 mm M3 flat washer (head in top pocket) + 1x M3 captive hex nut (bottom deck)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 2.769,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "chassis_top_deck_0",
+      "part_id": "chassis_top_deck",
+      "label": "Chassis Top Deck",
+      "mesh_path": "stl/chassis_top_deck_x1.stl",
+      "category": "printed",
+      "color_hex": "#334155",
+      "assembly_step": 4,
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "explode_dir_mm": [
+        0.0,
+        0.0,
+        48.0
+      ],
+      "fasteners": "6x M3x50 standoff bolts + 24x top coxa M2x6/8 screws (bolt bare deck first, then top-down electronics)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 79.588,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "rpi5_0",
+      "part_id": "rpi5",
+      "label": "Raspberry Pi 5 (with Active Cooler)",
+      "mesh_path": "hardware_stl/rpi5.stl",
+      "category": "hardware",
+      "color_hex": "#15803d",
+      "assembly_step": 5,
+      "position_mm": [
+        41.0,
+        -10.0,
+        44.5
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        -90.0
+      ],
+      "quaternion_wxyz": [
+        0.707107,
+        0.0,
+        0.0,
+        -0.707107
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        -0.707107,
+        0.707107
+      ],
+      "explode_dir_mm": [
+        25.0,
+        -5.0,
+        95.0
+      ],
+      "fasteners": "4x M2.5x6 top screws into blind M2.5 heat-set inserts at (+16.5/+65.5, +/-29.0); USB-C 5V port at (+13.0, +21.3) facing -X corridor",
+      "material": "Hardware",
+      "mass_g": 72.0,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "waveshare_adapter_0",
+      "part_id": "waveshare_adapter",
+      "label": "Waveshare Bus Servo Adapter (A)",
+      "mesh_path": "hardware_stl/waveshare_adapter.stl",
+      "category": "hardware",
+      "color_hex": "#1d4ed8",
+      "assembly_step": 5,
+      "position_mm": [
+        -30.0,
+        31.0,
+        38.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "quaternion_wxyz": [
+        0.707107,
+        0.0,
+        0.0,
+        0.707107
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.707107,
+        0.707107
+      ],
+      "explode_dir_mm": [
+        -20.0,
+        22.0,
+        90.0
+      ],
+      "fasteners": "4x M2.5 top screws into Waveshare brass standoffs pressed into SO-ARM101 \u00d85.00 mm blind teardrops; USB-C faces +Y, 12V faces -Y",
+      "material": "Hardware",
+      "mass_g": 15.0,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "lekiwi_buck_0",
+      "part_id": "lekiwi_buck",
+      "label": "KLUNOXJ 12V->5V Potted Buck Converter",
+      "mesh_path": "hardware_stl/lekiwi_buck.stl",
+      "category": "hardware",
+      "color_hex": "#111827",
+      "assembly_step": 5,
+      "position_mm": [
+        -24.0,
+        -15.0,
+        37.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "explode_dir_mm": [
+        -15.0,
+        -15.0,
+        90.0
+      ],
+      "fasteners": "2x M3x6/8 top screws into blind M3 heat-set inserts at (-52.0/-15.0) & (+4.0/-15.0) on +2 mm raised bed; ~39 mm USB-C run to Pi 5",
+      "material": "Hardware",
+      "mass_g": 45.0,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "wago_221_pos",
+      "part_id": "wago_221",
+      "label": "WAGO 221-413 (+12V Distribution)",
+      "mesh_path": "hardware_stl/wago_221.stl",
+      "category": "hardware",
+      "color_hex": "#ea580c",
+      "assembly_step": 5,
+      "position_mm": [
+        -70.0,
+        21.0,
+        30.25
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "explode_dir_mm": [
+        -40.0,
+        18.0,
+        82.0
+      ],
+      "fasteners": "Snap-in flexing side-retention cradle (zero zip ties, 100% open top orange levers); splits KBT +12V to Waveshare & Buck",
+      "material": "Hardware",
+      "mass_g": 5.0,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "wago_221_gnd",
+      "part_id": "wago_221",
+      "label": "WAGO 221-413 (GND Distribution)",
+      "mesh_path": "hardware_stl/wago_221.stl",
+      "category": "hardware",
+      "color_hex": "#ea580c",
+      "assembly_step": 5,
+      "position_mm": [
+        -70.0,
+        -21.0,
+        30.25
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "explode_dir_mm": [
+        -40.0,
+        -18.0,
+        82.0
+      ],
+      "fasteners": "Snap-in flexing side-retention cradle (zero zip ties, 100% open top orange levers); common GND for KBT, Waveshare & Buck",
+      "material": "Hardware",
+      "mass_g": 5.0,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "camera_mount_32x32_0",
+      "part_id": "camera_mount_32x32",
+      "label": "Front 32x32mm Camera Mount",
+      "mesh_path": "stl/camera_mount_32x32_x1.stl",
+      "category": "printed",
+      "color_hex": "#0f766e",
+      "assembly_step": 6,
+      "position_mm": [
+        80.0,
+        0.0,
+        26.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "explode_dir_mm": [
+        65.0,
+        0.0,
+        22.0
+      ],
+      "fasteners": "2x M3x10 screws + captive M3 nuts into front top deck",
+      "material": "PETG (or PLA+)",
+      "mass_g": 6.721,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "uvc_camera_32x32_0",
+      "part_id": "uvc_camera_32x32",
+      "label": "720P 120 deg DFOV USB Camera",
+      "mesh_path": "hardware_stl/uvc_camera_32x32.stl",
+      "category": "hardware",
+      "color_hex": "#0f172a",
+      "assembly_step": 6,
+      "position_mm": [
+        90.0,
+        0.0,
+        51.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        10.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        0.996195,
+        0.0,
+        0.087156,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.087156,
+        0.0,
+        0.996195
+      ],
+      "explode_dir_mm": [
+        95.0,
+        0.0,
+        12.0
+      ],
+      "fasteners": "4x M2x8 screws + 4x M2 captive hex nuts (-10 deg downward tilt)",
+      "material": "Hardware",
+      "mass_g": 20.0,
+      "leg": null,
+      "servo_id": null
+    },
+    {
+      "instance_id": "coxa_clevis_FL",
+      "part_id": "coxa_clevis_bracket",
+      "label": "FL Coxa Clevis Bracket",
+      "mesh_path": "stl/coxa_clevis_bracket_x6.stl",
+      "category": "printed",
+      "color_hex": "#0284c7",
+      "assembly_step": 8,
+      "position_mm": [
+        66.0,
+        52.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        45.0
+      ],
+      "quaternion_wxyz": [
+        0.92388,
+        0.0,
+        0.0,
+        0.382683
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.382683,
+        0.92388
+      ],
+      "explode_dir_mm": [
+        45.962,
+        45.962,
+        0.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 15.93,
+      "leg": "FL",
+      "servo_id": null
+    },
+    {
+      "instance_id": "servo_femur_FL",
+      "part_id": "sts3215_servo",
+      "label": "FL Femur Servo (ID 2)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 7,
+      "position_mm": [
+        98.527,
+        84.527,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        -135.0,
+        90.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        -0.270598,
+        0.653281,
+        -0.270598,
+        -0.653281
+      ],
+      "quaternion_xyzw": [
+        0.653281,
+        -0.270598,
+        -0.653281,
+        -0.270598
+      ],
+      "explode_dir_mm": [
+        48.083,
+        48.083,
+        22.0
+      ],
+      "fasteners": "6x M2x6/8 body screws (asymmetric SO-101 open-top drop-in: 4x +Y sticker + 2x -Y lower-front wire side)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "FL",
+      "servo_id": 2
+    },
+    {
+      "instance_id": "horn_femur_front_FL",
+      "part_id": "sts3215_horn",
+      "label": "FL Femur 25T Horn (ID 2)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 9,
+      "position_mm": [
+        86.011,
+        97.043,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        -0.0,
+        45.0
+      ],
+      "quaternion_wxyz": [
+        0.653281,
+        -0.653281,
+        -0.270598,
+        0.270598
+      ],
+      "quaternion_xyzw": [
+        -0.653281,
+        -0.270598,
+        0.270598,
+        0.653281
+      ],
+      "explode_dir_mm": [
+        65.054,
+        65.054,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into femur link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "FL",
+      "servo_id": 2
+    },
+    {
+      "instance_id": "horn_femur_rear_FL",
+      "part_id": "sts3215_horn",
+      "label": "FL Femur Rear Idler (ID 2)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 9,
+      "position_mm": [
+        110.194,
+        72.86,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        90.0,
+        0.0,
+        45.0
+      ],
+      "quaternion_wxyz": [
+        0.653281,
+        0.653281,
+        0.270598,
+        0.270598
+      ],
+      "quaternion_xyzw": [
+        0.653281,
+        0.270598,
+        0.270598,
+        0.653281
+      ],
+      "explode_dir_mm": [
+        65.054,
+        65.054,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into femur link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "FL",
+      "servo_id": 2
+    },
+    {
+      "instance_id": "femur_link_FL",
+      "part_id": "femur_link",
+      "label": "FL Femur Link",
+      "mesh_path": "stl/femur_link_x6.stl",
+      "category": "printed",
+      "color_hex": "#38bdf8",
+      "assembly_step": 9,
+      "position_mm": [
+        98.527,
+        84.527,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        -0.0,
+        -20.0,
+        45.0
+      ],
+      "quaternion_wxyz": [
+        0.909844,
+        0.066452,
+        -0.16043,
+        0.37687
+      ],
+      "quaternion_xyzw": [
+        0.066452,
+        -0.16043,
+        0.37687,
+        0.909844
+      ],
+      "explode_dir_mm": [
+        74.246,
+        74.246,
+        12.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 9.902,
+      "leg": "FL",
+      "servo_id": null
+    },
+    {
+      "instance_id": "servo_tibia_FL",
+      "part_id": "sts3215_servo",
+      "label": "FL Tibia Servo (ID 3)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 9,
+      "position_mm": [
+        150.355,
+        136.355,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        -20.0,
+        45.0
+      ],
+      "quaternion_wxyz": [
+        0.690346,
+        -0.596368,
+        -0.379928,
+        0.153046
+      ],
+      "quaternion_xyzw": [
+        -0.596368,
+        -0.379928,
+        0.153046,
+        0.690346
+      ],
+      "explode_dir_mm": [
+        81.317,
+        81.317,
+        18.0
+      ],
+      "fasteners": "6x M2x6/8 body screws (asymmetric SO-101 open-front slide-in: 4x +Y sticker + 2x -Y rear wire side)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "FL",
+      "servo_id": 3
+    },
+    {
+      "instance_id": "horn_tibia_front_FL",
+      "part_id": "sts3215_horn",
+      "label": "FL Tibia 25T Horn (ID 3)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 10,
+      "position_mm": [
+        137.839,
+        148.871,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        -20.0,
+        45.0
+      ],
+      "quaternion_wxyz": [
+        0.690346,
+        -0.596368,
+        -0.379928,
+        0.153046
+      ],
+      "quaternion_xyzw": [
+        -0.596368,
+        -0.379928,
+        0.153046,
+        0.690346
+      ],
+      "explode_dir_mm": [
+        95.459,
+        95.459,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into tibia link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "FL",
+      "servo_id": 3
+    },
+    {
+      "instance_id": "horn_tibia_rear_FL",
+      "part_id": "sts3215_horn",
+      "label": "FL Tibia Rear Idler (ID 3)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 10,
+      "position_mm": [
+        162.022,
+        124.688,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        90.0,
+        -20.0,
+        45.0
+      ],
+      "quaternion_wxyz": [
+        0.596368,
+        0.690346,
+        0.153046,
+        0.379928
+      ],
+      "quaternion_xyzw": [
+        0.690346,
+        0.153046,
+        0.379928,
+        0.596368
+      ],
+      "explode_dir_mm": [
+        95.459,
+        95.459,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into tibia link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "FL",
+      "servo_id": 3
+    },
+    {
+      "instance_id": "tibia_link_FL",
+      "part_id": "tibia_link",
+      "label": "FL Tibia Link",
+      "mesh_path": "stl/tibia_link_x6.stl",
+      "category": "printed",
+      "color_hex": "#0ea5e9",
+      "assembly_step": 10,
+      "position_mm": [
+        150.355,
+        136.355,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        -0.0,
+        85.0,
+        45.0
+      ],
+      "quaternion_wxyz": [
+        0.681155,
+        -0.258537,
+        0.624164,
+        0.282144
+      ],
+      "quaternion_xyzw": [
+        -0.258537,
+        0.624164,
+        0.282144,
+        0.681155
+      ],
+      "explode_dir_mm": [
+        102.53,
+        102.53,
+        -18.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 19.854,
+      "leg": "FL",
+      "servo_id": null
+    },
+    {
+      "instance_id": "coxa_clevis_ML",
+      "part_id": "coxa_clevis_bracket",
+      "label": "ML Coxa Clevis Bracket",
+      "mesh_path": "stl/coxa_clevis_bracket_x6.stl",
+      "category": "printed",
+      "color_hex": "#0284c7",
+      "assembly_step": 8,
+      "position_mm": [
+        0.0,
+        66.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "quaternion_wxyz": [
+        0.707107,
+        0.0,
+        0.0,
+        0.707107
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.707107,
+        0.707107
+      ],
+      "explode_dir_mm": [
+        0.0,
+        65.0,
+        0.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 15.93,
+      "leg": "ML",
+      "servo_id": null
+    },
+    {
+      "instance_id": "servo_femur_ML",
+      "part_id": "sts3215_servo",
+      "label": "ML Femur Servo (ID 5)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 7,
+      "position_mm": [
+        0.0,
+        112.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        -180.0,
+        90.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        -0.0,
+        0.707107,
+        -0.0,
+        -0.707107
+      ],
+      "quaternion_xyzw": [
+        0.707107,
+        -0.0,
+        -0.707107,
+        -0.0
+      ],
+      "explode_dir_mm": [
+        0.0,
+        68.0,
+        22.0
+      ],
+      "fasteners": "6x M2x6/8 body screws (asymmetric SO-101 open-top drop-in: 4x +Y sticker + 2x -Y lower-front wire side)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "ML",
+      "servo_id": 5
+    },
+    {
+      "instance_id": "horn_femur_front_ML",
+      "part_id": "sts3215_horn",
+      "label": "ML Femur 25T Horn (ID 5)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 9,
+      "position_mm": [
+        -17.7,
+        112.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        0.0,
+        90.0
+      ],
+      "quaternion_wxyz": [
+        0.5,
+        -0.5,
+        -0.5,
+        0.5
+      ],
+      "quaternion_xyzw": [
+        -0.5,
+        -0.5,
+        0.5,
+        0.5
+      ],
+      "explode_dir_mm": [
+        0.0,
+        92.0,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into femur link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "ML",
+      "servo_id": 5
+    },
+    {
+      "instance_id": "horn_femur_rear_ML",
+      "part_id": "sts3215_horn",
+      "label": "ML Femur Rear Idler (ID 5)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 9,
+      "position_mm": [
+        16.5,
+        112.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        90.0,
+        0.0,
+        90.0
+      ],
+      "quaternion_wxyz": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "quaternion_xyzw": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "explode_dir_mm": [
+        0.0,
+        92.0,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into femur link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "ML",
+      "servo_id": 5
+    },
+    {
+      "instance_id": "femur_link_ML",
+      "part_id": "femur_link",
+      "label": "ML Femur Link",
+      "mesh_path": "stl/femur_link_x6.stl",
+      "category": "printed",
+      "color_hex": "#38bdf8",
+      "assembly_step": 9,
+      "position_mm": [
+        0.0,
+        112.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        -20.0,
+        90.0
+      ],
+      "quaternion_wxyz": [
+        0.696364,
+        0.122788,
+        -0.122788,
+        0.696364
+      ],
+      "quaternion_xyzw": [
+        0.122788,
+        -0.122788,
+        0.696364,
+        0.696364
+      ],
+      "explode_dir_mm": [
+        0.0,
+        105.0,
+        12.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 9.902,
+      "leg": "ML",
+      "servo_id": null
+    },
+    {
+      "instance_id": "servo_tibia_ML",
+      "part_id": "sts3215_servo",
+      "label": "ML Tibia Servo (ID 6)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 9,
+      "position_mm": [
+        0.0,
+        185.296,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        -20.0,
+        90.0
+      ],
+      "quaternion_wxyz": [
+        0.579228,
+        -0.40558,
+        -0.579228,
+        0.40558
+      ],
+      "quaternion_xyzw": [
+        -0.40558,
+        -0.579228,
+        0.40558,
+        0.579228
+      ],
+      "explode_dir_mm": [
+        0.0,
+        115.0,
+        18.0
+      ],
+      "fasteners": "6x M2x6/8 body screws (asymmetric SO-101 open-front slide-in: 4x +Y sticker + 2x -Y rear wire side)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "ML",
+      "servo_id": 6
+    },
+    {
+      "instance_id": "horn_tibia_front_ML",
+      "part_id": "sts3215_horn",
+      "label": "ML Tibia 25T Horn (ID 6)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 10,
+      "position_mm": [
+        -17.7,
+        185.296,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        -20.0,
+        90.0
+      ],
+      "quaternion_wxyz": [
+        0.579228,
+        -0.40558,
+        -0.579228,
+        0.40558
+      ],
+      "quaternion_xyzw": [
+        -0.40558,
+        -0.579228,
+        0.40558,
+        0.579228
+      ],
+      "explode_dir_mm": [
+        0.0,
+        135.0,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into tibia link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "ML",
+      "servo_id": 6
+    },
+    {
+      "instance_id": "horn_tibia_rear_ML",
+      "part_id": "sts3215_horn",
+      "label": "ML Tibia Rear Idler (ID 6)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 10,
+      "position_mm": [
+        16.5,
+        185.296,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        90.0,
+        -20.0,
+        90.0
+      ],
+      "quaternion_wxyz": [
+        0.40558,
+        0.579228,
+        0.40558,
+        0.579228
+      ],
+      "quaternion_xyzw": [
+        0.579228,
+        0.40558,
+        0.579228,
+        0.40558
+      ],
+      "explode_dir_mm": [
+        0.0,
+        135.0,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into tibia link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "ML",
+      "servo_id": 6
+    },
+    {
+      "instance_id": "tibia_link_ML",
+      "part_id": "tibia_link",
+      "label": "ML Tibia Link",
+      "mesh_path": "stl/tibia_link_x6.stl",
+      "category": "printed",
+      "color_hex": "#0ea5e9",
+      "assembly_step": 10,
+      "position_mm": [
+        0.0,
+        185.296,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        -0.0,
+        85.0,
+        90.0
+      ],
+      "quaternion_wxyz": [
+        0.521334,
+        -0.477714,
+        0.477714,
+        0.521334
+      ],
+      "quaternion_xyzw": [
+        -0.477714,
+        0.477714,
+        0.521334,
+        0.521334
+      ],
+      "explode_dir_mm": [
+        0.0,
+        145.0,
+        -18.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 19.854,
+      "leg": "ML",
+      "servo_id": null
+    },
+    {
+      "instance_id": "coxa_clevis_RL",
+      "part_id": "coxa_clevis_bracket",
+      "label": "RL Coxa Clevis Bracket",
+      "mesh_path": "stl/coxa_clevis_bracket_x6.stl",
+      "category": "printed",
+      "color_hex": "#0284c7",
+      "assembly_step": 8,
+      "position_mm": [
+        -66.0,
+        52.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        135.0
+      ],
+      "quaternion_wxyz": [
+        0.382683,
+        0.0,
+        0.0,
+        0.92388
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.92388,
+        0.382683
+      ],
+      "explode_dir_mm": [
+        -45.962,
+        45.962,
+        0.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 15.93,
+      "leg": "RL",
+      "servo_id": null
+    },
+    {
+      "instance_id": "servo_femur_RL",
+      "part_id": "sts3215_servo",
+      "label": "RL Femur Servo (ID 8)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 7,
+      "position_mm": [
+        -98.527,
+        84.527,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        135.0,
+        90.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        0.270598,
+        0.653281,
+        0.270598,
+        -0.653281
+      ],
+      "quaternion_xyzw": [
+        0.653281,
+        0.270598,
+        -0.653281,
+        0.270598
+      ],
+      "explode_dir_mm": [
+        -48.083,
+        48.083,
+        22.0
+      ],
+      "fasteners": "6x M2x6/8 body screws (asymmetric SO-101 open-top drop-in: 4x +Y sticker + 2x -Y lower-front wire side)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "RL",
+      "servo_id": 8
+    },
+    {
+      "instance_id": "horn_femur_front_RL",
+      "part_id": "sts3215_horn",
+      "label": "RL Femur 25T Horn (ID 8)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 9,
+      "position_mm": [
+        -111.043,
+        72.011,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        0.0,
+        135.0
+      ],
+      "quaternion_wxyz": [
+        0.270598,
+        -0.270598,
+        -0.653281,
+        0.653281
+      ],
+      "quaternion_xyzw": [
+        -0.270598,
+        -0.653281,
+        0.653281,
+        0.270598
+      ],
+      "explode_dir_mm": [
+        -65.054,
+        65.054,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into femur link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "RL",
+      "servo_id": 8
+    },
+    {
+      "instance_id": "horn_femur_rear_RL",
+      "part_id": "sts3215_horn",
+      "label": "RL Femur Rear Idler (ID 8)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 9,
+      "position_mm": [
+        -86.86,
+        96.194,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        90.0,
+        0.0,
+        135.0
+      ],
+      "quaternion_wxyz": [
+        0.270598,
+        0.270598,
+        0.653281,
+        0.653281
+      ],
+      "quaternion_xyzw": [
+        0.270598,
+        0.653281,
+        0.653281,
+        0.270598
+      ],
+      "explode_dir_mm": [
+        -65.054,
+        65.054,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into femur link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "RL",
+      "servo_id": 8
+    },
+    {
+      "instance_id": "femur_link_RL",
+      "part_id": "femur_link",
+      "label": "RL Femur Link",
+      "mesh_path": "stl/femur_link_x6.stl",
+      "category": "printed",
+      "color_hex": "#38bdf8",
+      "assembly_step": 9,
+      "position_mm": [
+        -98.527,
+        84.527,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        -20.0,
+        135.0
+      ],
+      "quaternion_wxyz": [
+        0.37687,
+        0.16043,
+        -0.066452,
+        0.909844
+      ],
+      "quaternion_xyzw": [
+        0.16043,
+        -0.066452,
+        0.909844,
+        0.37687
+      ],
+      "explode_dir_mm": [
+        -74.246,
+        74.246,
+        12.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 9.902,
+      "leg": "RL",
+      "servo_id": null
+    },
+    {
+      "instance_id": "servo_tibia_RL",
+      "part_id": "sts3215_servo",
+      "label": "RL Tibia Servo (ID 9)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 9,
+      "position_mm": [
+        -150.355,
+        136.355,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        -20.0,
+        135.0
+      ],
+      "quaternion_wxyz": [
+        0.379928,
+        -0.153046,
+        -0.690346,
+        0.596368
+      ],
+      "quaternion_xyzw": [
+        -0.153046,
+        -0.690346,
+        0.596368,
+        0.379928
+      ],
+      "explode_dir_mm": [
+        -81.317,
+        81.317,
+        18.0
+      ],
+      "fasteners": "6x M2x6/8 body screws (asymmetric SO-101 open-front slide-in: 4x +Y sticker + 2x -Y rear wire side)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "RL",
+      "servo_id": 9
+    },
+    {
+      "instance_id": "horn_tibia_front_RL",
+      "part_id": "sts3215_horn",
+      "label": "RL Tibia 25T Horn (ID 9)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 10,
+      "position_mm": [
+        -162.871,
+        123.839,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        -20.0,
+        135.0
+      ],
+      "quaternion_wxyz": [
+        0.379928,
+        -0.153046,
+        -0.690346,
+        0.596368
+      ],
+      "quaternion_xyzw": [
+        -0.153046,
+        -0.690346,
+        0.596368,
+        0.379928
+      ],
+      "explode_dir_mm": [
+        -95.459,
+        95.459,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into tibia link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "RL",
+      "servo_id": 9
+    },
+    {
+      "instance_id": "horn_tibia_rear_RL",
+      "part_id": "sts3215_horn",
+      "label": "RL Tibia Rear Idler (ID 9)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 10,
+      "position_mm": [
+        -138.688,
+        148.022,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        90.0,
+        -20.0,
+        135.0
+      ],
+      "quaternion_wxyz": [
+        0.153046,
+        0.379928,
+        0.596368,
+        0.690346
+      ],
+      "quaternion_xyzw": [
+        0.379928,
+        0.596368,
+        0.690346,
+        0.153046
+      ],
+      "explode_dir_mm": [
+        -95.459,
+        95.459,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into tibia link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "RL",
+      "servo_id": 9
+    },
+    {
+      "instance_id": "tibia_link_RL",
+      "part_id": "tibia_link",
+      "label": "RL Tibia Link",
+      "mesh_path": "stl/tibia_link_x6.stl",
+      "category": "printed",
+      "color_hex": "#0ea5e9",
+      "assembly_step": 10,
+      "position_mm": [
+        -150.355,
+        136.355,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        85.0,
+        135.0
+      ],
+      "quaternion_wxyz": [
+        0.282144,
+        -0.624164,
+        0.258537,
+        0.681155
+      ],
+      "quaternion_xyzw": [
+        -0.624164,
+        0.258537,
+        0.681155,
+        0.282144
+      ],
+      "explode_dir_mm": [
+        -102.53,
+        102.53,
+        -18.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 19.854,
+      "leg": "RL",
+      "servo_id": null
+    },
+    {
+      "instance_id": "coxa_clevis_FR",
+      "part_id": "coxa_clevis_bracket",
+      "label": "FR Coxa Clevis Bracket",
+      "mesh_path": "stl/coxa_clevis_bracket_x6.stl",
+      "category": "printed",
+      "color_hex": "#0284c7",
+      "assembly_step": 8,
+      "position_mm": [
+        66.0,
+        -52.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        -45.0
+      ],
+      "quaternion_wxyz": [
+        0.92388,
+        0.0,
+        0.0,
+        -0.382683
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        -0.382683,
+        0.92388
+      ],
+      "explode_dir_mm": [
+        45.962,
+        -45.962,
+        0.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 15.93,
+      "leg": "FR",
+      "servo_id": null
+    },
+    {
+      "instance_id": "servo_femur_FR",
+      "part_id": "sts3215_servo",
+      "label": "FR Femur Servo (ID 11)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 7,
+      "position_mm": [
+        98.527,
+        -84.527,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        -45.0,
+        90.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        -0.653281,
+        0.270598,
+        -0.653281,
+        -0.270598
+      ],
+      "quaternion_xyzw": [
+        0.270598,
+        -0.653281,
+        -0.270598,
+        -0.653281
+      ],
+      "explode_dir_mm": [
+        48.083,
+        -48.083,
+        22.0
+      ],
+      "fasteners": "6x M2x6/8 body screws (asymmetric SO-101 open-top drop-in: 4x +Y sticker + 2x -Y lower-front wire side)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "FR",
+      "servo_id": 11
+    },
+    {
+      "instance_id": "horn_femur_front_FR",
+      "part_id": "sts3215_horn",
+      "label": "FR Femur 25T Horn (ID 11)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 9,
+      "position_mm": [
+        111.043,
+        -72.011,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        0.0,
+        -45.0
+      ],
+      "quaternion_wxyz": [
+        0.653281,
+        -0.653281,
+        0.270598,
+        -0.270598
+      ],
+      "quaternion_xyzw": [
+        -0.653281,
+        0.270598,
+        -0.270598,
+        0.653281
+      ],
+      "explode_dir_mm": [
+        65.054,
+        -65.054,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into femur link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "FR",
+      "servo_id": 11
+    },
+    {
+      "instance_id": "horn_femur_rear_FR",
+      "part_id": "sts3215_horn",
+      "label": "FR Femur Rear Idler (ID 11)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 9,
+      "position_mm": [
+        86.86,
+        -96.194,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        90.0,
+        -0.0,
+        -45.0
+      ],
+      "quaternion_wxyz": [
+        0.653281,
+        0.653281,
+        -0.270598,
+        -0.270598
+      ],
+      "quaternion_xyzw": [
+        0.653281,
+        -0.270598,
+        -0.270598,
+        0.653281
+      ],
+      "explode_dir_mm": [
+        65.054,
+        -65.054,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into femur link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "FR",
+      "servo_id": 11
+    },
+    {
+      "instance_id": "femur_link_FR",
+      "part_id": "femur_link",
+      "label": "FR Femur Link",
+      "mesh_path": "stl/femur_link_x6.stl",
+      "category": "printed",
+      "color_hex": "#38bdf8",
+      "assembly_step": 9,
+      "position_mm": [
+        98.527,
+        -84.527,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        -20.0,
+        -45.0
+      ],
+      "quaternion_wxyz": [
+        0.909844,
+        -0.066452,
+        -0.16043,
+        -0.37687
+      ],
+      "quaternion_xyzw": [
+        -0.066452,
+        -0.16043,
+        -0.37687,
+        0.909844
+      ],
+      "explode_dir_mm": [
+        74.246,
+        -74.246,
+        12.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 9.902,
+      "leg": "FR",
+      "servo_id": null
+    },
+    {
+      "instance_id": "servo_tibia_FR",
+      "part_id": "sts3215_servo",
+      "label": "FR Tibia Servo (ID 12)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 9,
+      "position_mm": [
+        150.355,
+        -136.355,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        -20.0,
+        -45.0
+      ],
+      "quaternion_wxyz": [
+        0.596368,
+        -0.690346,
+        0.153046,
+        -0.379928
+      ],
+      "quaternion_xyzw": [
+        -0.690346,
+        0.153046,
+        -0.379928,
+        0.596368
+      ],
+      "explode_dir_mm": [
+        81.317,
+        -81.317,
+        18.0
+      ],
+      "fasteners": "6x M2x6/8 body screws (asymmetric SO-101 open-front slide-in: 4x +Y sticker + 2x -Y rear wire side)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "FR",
+      "servo_id": 12
+    },
+    {
+      "instance_id": "horn_tibia_front_FR",
+      "part_id": "sts3215_horn",
+      "label": "FR Tibia 25T Horn (ID 12)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 10,
+      "position_mm": [
+        162.871,
+        -123.839,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        -20.0,
+        -45.0
+      ],
+      "quaternion_wxyz": [
+        0.596368,
+        -0.690346,
+        0.153046,
+        -0.379928
+      ],
+      "quaternion_xyzw": [
+        -0.690346,
+        0.153046,
+        -0.379928,
+        0.596368
+      ],
+      "explode_dir_mm": [
+        95.459,
+        -95.459,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into tibia link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "FR",
+      "servo_id": 12
+    },
+    {
+      "instance_id": "horn_tibia_rear_FR",
+      "part_id": "sts3215_horn",
+      "label": "FR Tibia Rear Idler (ID 12)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 10,
+      "position_mm": [
+        138.688,
+        -148.022,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        90.0,
+        -20.0,
+        -45.0
+      ],
+      "quaternion_wxyz": [
+        0.690346,
+        0.596368,
+        -0.379928,
+        -0.153046
+      ],
+      "quaternion_xyzw": [
+        0.596368,
+        -0.379928,
+        -0.153046,
+        0.690346
+      ],
+      "explode_dir_mm": [
+        95.459,
+        -95.459,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into tibia link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "FR",
+      "servo_id": 12
+    },
+    {
+      "instance_id": "tibia_link_FR",
+      "part_id": "tibia_link",
+      "label": "FR Tibia Link",
+      "mesh_path": "stl/tibia_link_x6.stl",
+      "category": "printed",
+      "color_hex": "#0ea5e9",
+      "assembly_step": 10,
+      "position_mm": [
+        150.355,
+        -136.355,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        85.0,
+        -45.0
+      ],
+      "quaternion_wxyz": [
+        0.681155,
+        0.258537,
+        0.624164,
+        -0.282144
+      ],
+      "quaternion_xyzw": [
+        0.258537,
+        0.624164,
+        -0.282144,
+        0.681155
+      ],
+      "explode_dir_mm": [
+        102.53,
+        -102.53,
+        -18.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 19.854,
+      "leg": "FR",
+      "servo_id": null
+    },
+    {
+      "instance_id": "coxa_clevis_MR",
+      "part_id": "coxa_clevis_bracket",
+      "label": "MR Coxa Clevis Bracket",
+      "mesh_path": "stl/coxa_clevis_bracket_x6.stl",
+      "category": "printed",
+      "color_hex": "#0284c7",
+      "assembly_step": 8,
+      "position_mm": [
+        0.0,
+        -66.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        -90.0
+      ],
+      "quaternion_wxyz": [
+        0.707107,
+        0.0,
+        0.0,
+        -0.707107
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        -0.707107,
+        0.707107
+      ],
+      "explode_dir_mm": [
+        0.0,
+        -65.0,
+        0.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 15.93,
+      "leg": "MR",
+      "servo_id": null
+    },
+    {
+      "instance_id": "servo_femur_MR",
+      "part_id": "sts3215_servo",
+      "label": "MR Femur Servo (ID 14)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 7,
+      "position_mm": [
+        0.0,
+        -112.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        -0.707107,
+        0.0,
+        -0.707107,
+        -0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        -0.707107,
+        -0.0,
+        -0.707107
+      ],
+      "explode_dir_mm": [
+        0.0,
+        -68.0,
+        22.0
+      ],
+      "fasteners": "6x M2x6/8 body screws (asymmetric SO-101 open-top drop-in: 4x +Y sticker + 2x -Y lower-front wire side)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "MR",
+      "servo_id": 14
+    },
+    {
+      "instance_id": "horn_femur_front_MR",
+      "part_id": "sts3215_horn",
+      "label": "MR Femur 25T Horn (ID 14)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 9,
+      "position_mm": [
+        17.7,
+        -112.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        0.0,
+        -90.0
+      ],
+      "quaternion_wxyz": [
+        0.5,
+        -0.5,
+        0.5,
+        -0.5
+      ],
+      "quaternion_xyzw": [
+        -0.5,
+        0.5,
+        -0.5,
+        0.5
+      ],
+      "explode_dir_mm": [
+        0.0,
+        -92.0,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into femur link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "MR",
+      "servo_id": 14
+    },
+    {
+      "instance_id": "horn_femur_rear_MR",
+      "part_id": "sts3215_horn",
+      "label": "MR Femur Rear Idler (ID 14)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 9,
+      "position_mm": [
+        -16.5,
+        -112.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        90.0,
+        0.0,
+        -90.0
+      ],
+      "quaternion_wxyz": [
+        0.5,
+        0.5,
+        -0.5,
+        -0.5
+      ],
+      "quaternion_xyzw": [
+        0.5,
+        -0.5,
+        -0.5,
+        0.5
+      ],
+      "explode_dir_mm": [
+        0.0,
+        -92.0,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into femur link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "MR",
+      "servo_id": 14
+    },
+    {
+      "instance_id": "femur_link_MR",
+      "part_id": "femur_link",
+      "label": "MR Femur Link",
+      "mesh_path": "stl/femur_link_x6.stl",
+      "category": "printed",
+      "color_hex": "#38bdf8",
+      "assembly_step": 9,
+      "position_mm": [
+        0.0,
+        -112.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        -20.0,
+        -90.0
+      ],
+      "quaternion_wxyz": [
+        0.696364,
+        -0.122788,
+        -0.122788,
+        -0.696364
+      ],
+      "quaternion_xyzw": [
+        -0.122788,
+        -0.122788,
+        -0.696364,
+        0.696364
+      ],
+      "explode_dir_mm": [
+        0.0,
+        -105.0,
+        12.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 9.902,
+      "leg": "MR",
+      "servo_id": null
+    },
+    {
+      "instance_id": "servo_tibia_MR",
+      "part_id": "sts3215_servo",
+      "label": "MR Tibia Servo (ID 15)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 9,
+      "position_mm": [
+        0.0,
+        -185.296,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        -20.0,
+        -90.0
+      ],
+      "quaternion_wxyz": [
+        0.40558,
+        -0.579228,
+        0.40558,
+        -0.579228
+      ],
+      "quaternion_xyzw": [
+        -0.579228,
+        0.40558,
+        -0.579228,
+        0.40558
+      ],
+      "explode_dir_mm": [
+        0.0,
+        -115.0,
+        18.0
+      ],
+      "fasteners": "6x M2x6/8 body screws (asymmetric SO-101 open-front slide-in: 4x +Y sticker + 2x -Y rear wire side)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "MR",
+      "servo_id": 15
+    },
+    {
+      "instance_id": "horn_tibia_front_MR",
+      "part_id": "sts3215_horn",
+      "label": "MR Tibia 25T Horn (ID 15)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 10,
+      "position_mm": [
+        17.7,
+        -185.296,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        -20.0,
+        -90.0
+      ],
+      "quaternion_wxyz": [
+        0.40558,
+        -0.579228,
+        0.40558,
+        -0.579228
+      ],
+      "quaternion_xyzw": [
+        -0.579228,
+        0.40558,
+        -0.579228,
+        0.40558
+      ],
+      "explode_dir_mm": [
+        0.0,
+        -135.0,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into tibia link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "MR",
+      "servo_id": 15
+    },
+    {
+      "instance_id": "horn_tibia_rear_MR",
+      "part_id": "sts3215_horn",
+      "label": "MR Tibia Rear Idler (ID 15)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 10,
+      "position_mm": [
+        -16.5,
+        -185.296,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        90.0,
+        -20.0,
+        -90.0
+      ],
+      "quaternion_wxyz": [
+        0.579228,
+        0.40558,
+        -0.579228,
+        -0.40558
+      ],
+      "quaternion_xyzw": [
+        0.40558,
+        -0.579228,
+        -0.40558,
+        0.579228
+      ],
+      "explode_dir_mm": [
+        0.0,
+        -135.0,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into tibia link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "MR",
+      "servo_id": 15
+    },
+    {
+      "instance_id": "tibia_link_MR",
+      "part_id": "tibia_link",
+      "label": "MR Tibia Link",
+      "mesh_path": "stl/tibia_link_x6.stl",
+      "category": "printed",
+      "color_hex": "#0ea5e9",
+      "assembly_step": 10,
+      "position_mm": [
+        0.0,
+        -185.296,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        85.0,
+        -90.0
+      ],
+      "quaternion_wxyz": [
+        0.521334,
+        0.477714,
+        0.477714,
+        -0.521334
+      ],
+      "quaternion_xyzw": [
+        0.477714,
+        0.477714,
+        -0.521334,
+        0.521334
+      ],
+      "explode_dir_mm": [
+        0.0,
+        -145.0,
+        -18.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 19.854,
+      "leg": "MR",
+      "servo_id": null
+    },
+    {
+      "instance_id": "coxa_clevis_RR",
+      "part_id": "coxa_clevis_bracket",
+      "label": "RR Coxa Clevis Bracket",
+      "mesh_path": "stl/coxa_clevis_bracket_x6.stl",
+      "category": "printed",
+      "color_hex": "#0284c7",
+      "assembly_step": 8,
+      "position_mm": [
+        -66.0,
+        -52.0,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        0.0,
+        -135.0
+      ],
+      "quaternion_wxyz": [
+        0.382683,
+        0.0,
+        0.0,
+        -0.92388
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        -0.92388,
+        0.382683
+      ],
+      "explode_dir_mm": [
+        -45.962,
+        -45.962,
+        0.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 15.93,
+      "leg": "RR",
+      "servo_id": null
+    },
+    {
+      "instance_id": "servo_femur_RR",
+      "part_id": "sts3215_servo",
+      "label": "RR Femur Servo (ID 17)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 7,
+      "position_mm": [
+        -98.527,
+        -84.527,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        45.0,
+        90.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        -0.653281,
+        -0.270598,
+        -0.653281,
+        0.270598
+      ],
+      "quaternion_xyzw": [
+        -0.270598,
+        -0.653281,
+        0.270598,
+        -0.653281
+      ],
+      "explode_dir_mm": [
+        -48.083,
+        -48.083,
+        22.0
+      ],
+      "fasteners": "6x M2x6/8 body screws (asymmetric SO-101 open-top drop-in: 4x +Y sticker + 2x -Y lower-front wire side)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "RR",
+      "servo_id": 17
+    },
+    {
+      "instance_id": "horn_femur_front_RR",
+      "part_id": "sts3215_horn",
+      "label": "RR Femur 25T Horn (ID 17)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 9,
+      "position_mm": [
+        -86.011,
+        -97.043,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        0.0,
+        -135.0
+      ],
+      "quaternion_wxyz": [
+        0.270598,
+        -0.270598,
+        0.653281,
+        -0.653281
+      ],
+      "quaternion_xyzw": [
+        -0.270598,
+        0.653281,
+        -0.653281,
+        0.270598
+      ],
+      "explode_dir_mm": [
+        -65.054,
+        -65.054,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into femur link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "RR",
+      "servo_id": 17
+    },
+    {
+      "instance_id": "horn_femur_rear_RR",
+      "part_id": "sts3215_horn",
+      "label": "RR Femur Rear Idler (ID 17)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 9,
+      "position_mm": [
+        -110.194,
+        -72.86,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        90.0,
+        0.0,
+        -135.0
+      ],
+      "quaternion_wxyz": [
+        0.270598,
+        0.270598,
+        -0.653281,
+        -0.653281
+      ],
+      "quaternion_xyzw": [
+        0.270598,
+        -0.653281,
+        -0.653281,
+        0.270598
+      ],
+      "explode_dir_mm": [
+        -65.054,
+        -65.054,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into femur link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "RR",
+      "servo_id": 17
+    },
+    {
+      "instance_id": "femur_link_RR",
+      "part_id": "femur_link",
+      "label": "RR Femur Link",
+      "mesh_path": "stl/femur_link_x6.stl",
+      "category": "printed",
+      "color_hex": "#38bdf8",
+      "assembly_step": 9,
+      "position_mm": [
+        -98.527,
+        -84.527,
+        0.0
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        -20.0,
+        -135.0
+      ],
+      "quaternion_wxyz": [
+        0.37687,
+        -0.16043,
+        -0.066452,
+        -0.909844
+      ],
+      "quaternion_xyzw": [
+        -0.16043,
+        -0.066452,
+        -0.909844,
+        0.37687
+      ],
+      "explode_dir_mm": [
+        -74.246,
+        -74.246,
+        12.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 9.902,
+      "leg": "RR",
+      "servo_id": null
+    },
+    {
+      "instance_id": "servo_tibia_RR",
+      "part_id": "sts3215_servo",
+      "label": "RR Tibia Servo (ID 18)",
+      "mesh_path": "hardware_stl/sts3215_servo.stl",
+      "category": "hardware",
+      "color_hex": "#18181b",
+      "assembly_step": 9,
+      "position_mm": [
+        -150.355,
+        -136.355,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        -20.0,
+        -135.0
+      ],
+      "quaternion_wxyz": [
+        0.153046,
+        -0.379928,
+        0.596368,
+        -0.690346
+      ],
+      "quaternion_xyzw": [
+        -0.379928,
+        0.596368,
+        -0.690346,
+        0.153046
+      ],
+      "explode_dir_mm": [
+        -81.317,
+        -81.317,
+        18.0
+      ],
+      "fasteners": "6x M2x6/8 body screws (asymmetric SO-101 open-front slide-in: 4x +Y sticker + 2x -Y rear wire side)",
+      "material": "Hardware",
+      "mass_g": 55.0,
+      "leg": "RR",
+      "servo_id": 18
+    },
+    {
+      "instance_id": "horn_tibia_front_RR",
+      "part_id": "sts3215_horn",
+      "label": "RR Tibia 25T Horn (ID 18)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 10,
+      "position_mm": [
+        -137.839,
+        -148.871,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        -90.0,
+        -20.0,
+        -135.0
+      ],
+      "quaternion_wxyz": [
+        0.153046,
+        -0.379928,
+        0.596368,
+        -0.690346
+      ],
+      "quaternion_xyzw": [
+        -0.379928,
+        0.596368,
+        -0.690346,
+        0.153046
+      ],
+      "explode_dir_mm": [
+        -95.459,
+        -95.459,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center shaft screw + 4x M3x6 horn bolts into tibia link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "RR",
+      "servo_id": 18
+    },
+    {
+      "instance_id": "horn_tibia_rear_RR",
+      "part_id": "sts3215_horn",
+      "label": "RR Tibia Rear Idler (ID 18)",
+      "mesh_path": "hardware_stl/sts3215_horn.stl",
+      "category": "hardware",
+      "color_hex": "#cbd5e1",
+      "assembly_step": 10,
+      "position_mm": [
+        -162.022,
+        -124.688,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        90.0,
+        -20.0,
+        -135.0
+      ],
+      "quaternion_wxyz": [
+        0.379928,
+        0.153046,
+        -0.690346,
+        -0.596368
+      ],
+      "quaternion_xyzw": [
+        0.153046,
+        -0.690346,
+        -0.596368,
+        0.379928
+      ],
+      "explode_dir_mm": [
+        -95.459,
+        -95.459,
+        0.0
+      ],
+      "fasteners": "1x M3x6 center idler screw + 4x M3x6 horn bolts into tibia link",
+      "material": "Hardware",
+      "mass_g": 4.5,
+      "leg": "RR",
+      "servo_id": 18
+    },
+    {
+      "instance_id": "tibia_link_RR",
+      "part_id": "tibia_link",
+      "label": "RR Tibia Link",
+      "mesh_path": "stl/tibia_link_x6.stl",
+      "category": "printed",
+      "color_hex": "#0ea5e9",
+      "assembly_step": 10,
+      "position_mm": [
+        -150.355,
+        -136.355,
+        26.678
+      ],
+      "rotation_rpy_deg": [
+        -0.0,
+        85.0,
+        -135.0
+      ],
+      "quaternion_wxyz": [
+        0.282144,
+        0.624164,
+        0.258537,
+        -0.681155
+      ],
+      "quaternion_xyzw": [
+        0.624164,
+        0.258537,
+        -0.681155,
+        0.282144
+      ],
+      "explode_dir_mm": [
+        -102.53,
+        -102.53,
+        -18.0
+      ],
+      "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+      "material": "PETG (or PLA+)",
+      "mass_g": 19.854,
+      "leg": "RR",
+      "servo_id": null
+    }
+  ]
+}

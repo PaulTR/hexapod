@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STS3215 18-DOF Hexapod | Interactive 3D Assembly Guide</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark">HX</div>
+      <div>
+        <h1 class="brand-title">STS3215 18-DOF Hexapod</h1>
+        <p class="brand-subtitle">Raspberry Pi 5 + Active Cooler &middot; Interactive 3D Assembly Guide &amp; STL Catalog</p>
+      </div>
+    </div>
+
+    <div class="header-stats" id="header-stats">
+      <span class="stat-pill"><strong>18</strong> Servos (IDs 1–18)</span>
+      <span class="stat-pill"><strong id="stat-mass">2.15 kg</strong> Total</span>
+      <span class="stat-pill"><strong id="stat-parts">8 STLs / 28 pcs</strong></span>
+      <span class="stat-pill"><strong>120&times; M2</strong> Body &middot; <strong>144&times; M3</strong> Horn</span>
+      <span class="stat-pill safe">Pi 5 USB-C &middot; KBT 5A BMS Safe</span>
+    </div>
+
+    <nav class="nav-tabs" role="tablist" aria-label="Guide Views">
+      <button class="nav-tab active" data-tab="assembly" role="tab" aria-selected="true">3D Assembly</button>
+      <button class="nav-tab" data-tab="stls" role="tab" aria-selected="false">Printable STLs (8)</button>
+      <button class="nav-tab" data-tab="reference" role="tab" aria-selected="false">Mass &amp; Servo Map</button>
+    </nav>
+  </header>
+
+  <main class="app-body">
+    <!-- ======================== TAB 1: 3D ASSEMBLY ======================== -->
+    <section class="tab-panel active" id="tab-assembly" role="tabpanel">
+      <div class="assembly-layout">
+        <!-- Left Instructions Sidebar -->
+        <aside class="sidebar">
+          <div class="playback-bar">
+            <div class="playback-controls">
+              <button class="btn" id="btn-prev" title="Previous Step (Left Arrow)">&larr; Prev</button>
+              <button class="btn btn-primary" id="btn-play" title="Auto-Walkthrough (Space)">&#9654; Play</button>
+              <button class="btn" id="btn-next" title="Next Step (Right Arrow)">Next &rarr;</button>
+            </div>
+            <span class="step-counter" id="step-counter">STEP 1 / 12</span>
+          </div>
+
+          <div class="step-dots" id="step-dots" aria-label="Assembly Step Selector"></div>
+
+          <div class="sidebar-scroll" id="step-content">
+            <div class="step-badge-row">
+              <span class="step-badge" id="step-badge">Step 1 of 12</span>
+              <span class="step-time" id="step-time">~15 min</span>
+            </div>
+            <h2 class="step-title" id="step-title">Loading assembly manifest...</h2>
+            <p class="step-subtitle" id="step-subtitle"></p>
+
+            <div id="step-callout-container"></div>
+
+            <div class="section-label">Tools &amp; Prep</div>
+            <div class="tools-row" id="step-tools"></div>
+
+            <div class="section-label">Step-by-Step Procedure</div>
+            <ol class="checklist" id="step-checklist"></ol>
+
+            <div id="step-commands-container"></div>
+
+            <div class="section-label" id="step-parts-heading">Parts Installed in This Step</div>
+            <div class="step-parts-list" id="step-parts-list"></div>
+          </div>
+        </aside>
+
+        <!-- Right 3D Viewport -->
+        <div class="viewport-wrap" id="viewport-wrap">
+          <canvas id="viewport-canvas"></canvas>
+
+          <!-- Camera Presets HUD -->
+          <div class="hud-top-left" id="camera-presets">
+            <button class="cam-btn active" data-cam="iso">Isometric</button>
+            <button class="cam-btn" data-cam="top">Top</button>
+            <button class="cam-btn" data-cam="front">Front</button>
+            <button class="cam-btn" data-cam="underside">Underside (Battery)</button>
+            <button class="cam-btn" data-cam="leg">Leg Close-Up</button>
+            <button class="cam-btn" data-cam="electronics">Electronics Deck</button>
+          </div>
+
+          <!-- Part Inspector Card -->
+          <div class="inspector-card" id="inspector-card">
+            <div class="inspector-header">
+              <span class="inspector-kicker" id="inspector-kicker">Part Inspector</span>
+              <button class="inspector-close" id="inspector-clear" title="Clear selection">&times;</button>
+            </div>
+            <h3 class="inspector-title" id="inspector-title">Click or hover any part</h3>
+            <div class="inspector-grid" id="inspector-grid">
+              <span class="inspector-key">Tip</span>
+              <span class="inspector-val">Orbit with left-drag, pan with right-drag, zoom with scroll. Click any part to inspect fasteners &amp; weight.</span>
+            </div>
+            <div class="inspector-actions" id="inspector-actions"></div>
+          </div>
+
+          <!-- Hover Tooltip -->
+          <div class="hover-tooltip" id="hover-tooltip"></div>
+
+          <!-- Bottom Explode & Toggles HUD -->
+          <div class="hud-bottom">
+            <div class="hud-card">
+              <div class="slider-group">
+                <label for="explode-slider">Explode View</label>
+                <input type="range" id="explode-slider" min="0" max="100" value="0" />
+                <span class="slider-value" id="explode-value">0%</span>
+              </div>
+              <label class="toggle-label" title="Show future assembly parts as translucent wireframe ghosts (G)">
+                <input type="checkbox" id="toggle-ghost" />
+                Ghost Future Parts
+              </label>
+              <label class="toggle-label" title="Smoothly transition camera to each step's recommended angle">
+                <input type="checkbox" id="toggle-autocam" checked />
+                Auto-Camera
+              </label>
+            </div>
+
+            <div class="hud-card axis-legend" title="CAD Right-Handed Frame (+X Forward, +Y Left, +Z Up)">
+              <span><span class="axis-x">+X</span> Front</span>
+              <span><span class="axis-y">+Y</span> Left</span>
+              <span><span class="axis-z">+Z</span> Up</span>
+            </div>
+          </div>
+
+          <!-- Loading / Error Overlay -->
+          <div class="viewport-overlay" id="viewport-overlay">
+            <div id="overlay-loading">
+              <div style="font-weight: 700; font-size: 15px; margin-bottom: 8px;">Loading 18 CAD &amp; Hardware STL Meshes...</div>
+              <div class="progress-track"><div class="progress-fill" id="load-progress"></div></div>
+              <div class="mono" id="load-status" style="margin-top: 8px; color: var(--text-secondary);">Fetching parts_manifest.json...</div>
+            </div>
+            <div class="error-box" id="overlay-error" style="display: none;">
+              <h3>3D Viewport Unavailable</h3>
+              <p id="overlay-error-msg">Could not initialize WebGL or load Three.js from CDN.</p>
+              <p style="margin-bottom: 0;">All 12 step instructions, STL download links, mass budget, and servo ID tables remain 100% functional.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== TAB 2: PRINTABLE STLs ======================== -->
+    <section class="tab-panel" id="tab-stls" role="tabpanel">
+      <div class="page-scroll">
+        <div class="page-inner">
+          <div class="page-header">
+            <div>
+              <h2>Printable STL Catalog &amp; Print Checklist</h2>
+              <p>All 8 watertight binary STL files (&le; 175 mm max XY footprint — fits Bambu A1 Mini / Prusa Mini; top deck uses 4&times; M2.5 + 2&times; M3 blind heat-set inserts &amp; 4&times; Waveshare SO-ARM101 press-in brass standoffs).</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn" id="btn-copy-checklist">Copy Print Checklist</button>
+              <button class="btn btn-primary" id="btn-download-checklist">Download Print Checklist (.txt)</button>
+            </div>
+          </div>
+
+          <div class="summary-cards" id="stl-summary-cards"></div>
+
+          <div class="data-table-wrap">
+            <table class="data-table" id="stl-table">
+              <thead>
+                <tr>
+                  <th>Done</th>
+                  <th>Part &amp; STL File</th>
+                  <th>Qty</th>
+                  <th>Dimensions (mm)</th>
+                  <th>Unit / Total Weight</th>
+                  <th>Material &amp; Infill</th>
+                  <th>Orientation &amp; Supports</th>
+                  <th>Download</th>
+                </tr>
+              </thead>
+              <tbody id="stl-table-body"></tbody>
+            </table>
+          </div>
+
+          <div class="callout info">
+            <div class="callout-title">Recommended Slicer Profile (0.4 mm Nozzle, 0.20 mm Layer Height)</div>
+            Use <strong>4 perimeters / walls</strong> and <strong>40% Gyroid infill</strong> in PETG (or PLA+) for all 8 structural parts so captive hex-nut traps stay crisp under bolt preload. Use small zip ties to route servo bus cables neatly along the legs, and optional peel-and-stick rubber pads on the tibia ankle tips if walking on slick tile.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== TAB 3: MASS & SERVO MAP ======================== -->
+    <section class="tab-panel" id="tab-reference" role="tabpanel">
+      <div class="page-scroll">
+        <div class="page-inner">
+          <div class="page-header">
+            <div>
+              <h2>Engineering Mass Budget, Servo ID Map &amp; Power Safety</h2>
+              <p>Single-source-of-truth parameters synchronized directly with <code>hexapod/spec.py</code> and <code>dist/parts_manifest.json</code>.</p>
+            </div>
+          </div>
+
+          <div class="summary-cards" id="ref-summary-cards"></div>
+
+          <div class="two-col-grid">
+            <div class="card-panel">
+              <h3>Component Mass Budget</h3>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Subsystem</th>
+                    <th>Mass (g)</th>
+                    <th>Share</th>
+                  </tr>
+                </thead>
+                <tbody id="mass-table-body"></tbody>
+              </table>
+            </div>
+
+            <div class="card-panel">
+              <h3>Raspberry Pi 5 USB-C Power, Non-PD Config &amp; KBT 5A BMS Rules</h3>
+              <div class="callout warning">
+                <div class="callout-title">PI 5 STRAIGHT USB-C POWER &amp; MANDATORY OS CONFIG</div>
+                The KLUNOXJ / LeKiwi 12V&rarr;5V 5A buck plugs directly into the <strong>Raspberry Pi 5 native USB-C port</strong> at <code>(+13.0, +21.3 mm)</code> facing <code>-X</code> into a <strong>26.5 mm open corridor</strong> (short <strong>~39 mm</strong> straight USB-C run, full native PMIC protection, open-deck clearance for the 23 mm Active Cooler). Because the buck is non-PD, add <code>usb_max_current_enable=1</code> to <code>/boot/firmware/config.txt</code> and set <code>POWER_OFF_ON_HALT=1</code> in EEPROM!
+              </div>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Connection / Setting</th>
+                    <th>Specification</th>
+                    <th>Engineering Purpose</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td class="mono">USB-C 5V/5A Power</td><td><strong>KLUNOXJ / LeKiwi 12V&rarr;5V Buck</strong> (straight USB-C cable)</td><td>Short ~39 mm run across central corridor into front-center Pi 5 native USB-C port (PMIC protected)</td></tr>
+                  <tr><td class="mono">usb_max_current_enable=1</td><td><code>/boot/firmware/config.txt</code></td><td>Unlocks 1.6 A USB peripheral budget for 720P cam + Waveshare on non-PD buck</td></tr>
+                  <tr><td class="mono">POWER_OFF_ON_HALT=1</td><td><code>sudo rpi-eeprom-config --edit</code></td><td>Drops Pi 5 halted draw from ~1.4 W to ~0.01 W (prevents KBT battery drain)</td></tr>
+                  <tr><td class="mono">Logic + Camera Load</td><td><strong>~8.0 W</strong> nominal (~0.76 A @ 12V via 88% buck)</td><td>Pi 5 + Active Cooler + 720P UVC camera inside KBT 5A cont / 10A peak BMS</td></tr>
+                  <tr><td class="mono">USB-A &rarr; USB-C Data</td><td>15 cm shielded cable (Waveshare <strong>Jumper B</strong>)</td><td>1 Mbps TTL serial bus (Port 1: IDs 1&ndash;9, Port 2: IDs 10&ndash;18)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card-panel" style="margin-top: 20px;">
+            <h3>18-DOF STS3215 Servo ID Table &amp; 2-Branch Bus Topology</h3>
+            <p style="color: var(--text-secondary); margin: 0 0 12px; font-size: 13px;">
+              All 18 servos are Feetech STS3215 (1:345, 30 kg&middot;cm @ 12V), centered to <strong>2048 (0&deg;)</strong> and torque-capped to <strong>60% (1.76 N&middot;m)</strong> to keep walking current safely within the KBT 12V 5200mAh 5A continuous / 10A peak BMS envelope.
+            </p>
+            <div class="data-table-wrap" style="margin-bottom: 0;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Leg</th>
+                    <th>Bus Port</th>
+                    <th>Hip XY (mm)</th>
+                    <th>Mount Yaw</th>
+                    <th>Coxa ID (Yaw &plusmn;45&deg;)</th>
+                    <th>Femur ID (Pitch &minus;65&deg;/+75&deg;)</th>
+                    <th>Tibia ID (Pitch &minus;135&deg;/&minus;25&deg;)</th>
+                    <th>Tripod Group</th>
+                  </tr>
+                </thead>
+                <tbody id="servo-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card-panel" style="margin-top: 20px;">
+            <h3>Motor Positioning, Mechanical Indexing &amp; Sim-to-Real Zeroing (For Walking Policies)</h3>
+            <p style="color: var(--text-secondary); margin: 0 0 12px; font-size: 13px;">
+              A 25T servo spline has <strong>14.4&deg; per tooth</strong>, so mechanical horn assembly only gets you within &plusmn;7.2&deg;. Sim-to-real walking policies use a 2-stage zeroing flow: (1) coarse horn alignment at <code>2048</code> ticks during Steps 8&ndash;10, followed by (2) software calibration (<code>uv run hexapod-setup-servos --calibrate</code> &rarr; <code>calibration.json</code>) in Step 12 to record each joint&rsquo;s exact <code>zero_tick</code> down to <strong>0.09&deg;</strong>.
+            </p>
+            <div class="data-table-wrap" style="margin-bottom: 12px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Joint</th>
+                    <th>25T Spline Faces</th>
+                    <th>Horn Indexing Pose at 2048 Ticks (q<sub>cal</sub>)</th>
+                    <th>MuJoCo +q Direction</th>
+                    <th>STS3215 Sign (dir_sign)</th>
+                    <th>Neutral Stand Target</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Coxa</strong> (1,4,7,10,13,16)</td>
+                    <td><strong>+Z (UP)</strong> sticker side into top deck (<code>15.0 mm</code> pocket); wire side (&minus;Z) DOWN onto bottom deck (<code>19.3 mm</code> block + <code>20.4 mm</code> 3-pin window); <code>8&times; M2</code></td>
+                    <td>Straight radially outward along chassis pocket (<strong>0&deg;</strong>)</td>
+                    <td>CCW from top (+Z)</td>
+                    <td class="mono"><strong>&minus;1</strong> (+ticks = CW)</td>
+                    <td class="mono">0&deg; &rarr; ~2048 ticks</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Femur</strong> (2,5,8,11,14,17)</td>
+                    <td><strong>+Y<sub>leg</sub> (LEFT</strong> looking outward): drop straight <strong>DOWN from +Z open top</strong>, sticker +Y (<code>4&times; M2</code>), open wire &minus;Y (<code>2&times;</code> lower M2 + unobstructed 3-pin ports)</td>
+                    <td>Straight horizontal, level with chassis decks (<strong>0&deg;</strong>)</td>
+                    <td>Pitches leg UP (&minus;Y<sub>leg</sub>)</td>
+                    <td class="mono"><strong>+1</strong> (+ticks = UP)</td>
+                    <td class="mono">+20&deg; &rarr; ~2276 ticks</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Tibia</strong> (3,6,9,12,15,18)</td>
+                    <td><strong>+Y<sub>leg</sub> (LEFT</strong>, same side as femur): slide straight <strong>IN from +X open front</strong> (SO-ARM101 style), sticker +Y (<code>4&times; M2</code>), open wire &minus;Y (<code>2&times;</code> rear M2 + unobstructed 3-pin ports)</td>
+                    <td><strong>90&deg; straight vertical DOWN</strong> (L-shape, <strong>&minus;90&deg;</strong>)</td>
+                    <td>Extends UP (&minus;Y<sub>leg</sub>)</td>
+                    <td class="mono"><strong>+1</strong> (&minus;ticks = DOWN)</td>
+                    <td class="mono">&minus;105&deg; &rarr; ~1877 ticks</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="callout info" style="margin-bottom: 0;">
+              <div class="callout-title">Exact Sim-to-Real Policy Mapping Formula (4096 ticks / 2&pi; rad &approx; 651.90 ticks/rad)</div>
+              <code>ticks = round(zero_tick + dir_sign * (q_sim_rad - radians(q_cal_deg)) * 4096 / (2*pi))</code><br />
+              <code>q_sim_rad = radians(q_cal_deg) + dir_sign * (ticks - zero_tick) * (2*pi) / 4096</code>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

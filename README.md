@@ -1,0 +1,159 @@
+# STS3215 18-DOF Hexapod Robot
+
+A complete, real-world-buildable **18-DOF hexapod robot** designed around 18× Feetech STS3215 (1:345) serial bus servos, **Raspberry Pi 5 (+ Official Active Cooler)**, Waveshare Bus Servo Adapter (A), a front 32×32 mm 120° DFOV USB camera, and a **LeKiwi 12V→5V straight USB-C power harness** powered by a KBT 12V 5200mAh Li-ion battery.
+
+The repository delivers one single source of truth (`hexapod/spec.py`) driving:
+1. **Parametric 3D-Printable CAD (`dist/stl/*_x#.stl`)** — 8 watertight binary STLs (`28` pieces, `457.0 g`, all `<= 175 mm` XY footprint, **SO-ARM101 / LeKiwi style asymmetric `ST3215.dxf` slide-in `120 × M2` screw-mounted brackets** (`8 × M2` coxa + `6 × M2` femur/tibia), `4+4 × M3×6` dual-horn double-shear joints, full-depth Ø21.2 mm top-deck coxa horn cutouts, **serviceable top-down electronics deck** with `4× M2.5` + `2× M3` blind heat-set inserts, `4×` SO-ARM101 `Ø5.00 mm` teardrop press-in sockets for Waveshare's included brass standoffs, twin rear WAGO 221-413 snap-in cradles with open top levers, zero zip ties on electronics, `10` open-airspace cable pass-through bays + `6` flush harness zip-tie anchors, and top-mounted `-10°` 32×32 mm USB nose camera clearing the front standoff).
+2. **Physics-Accurate MuJoCo Simulation & RL Environment (`models/hexapod.xml`, `hexapod/env.py`)** — Built directly from the CAD STLs, exact computed mesh inertias (incl. Raspberry Pi 5 + Active Cooler), and STS3215 actuator/current dynamics respecting the KBT 5A continuous / 10A peak BMS envelope with Pi 5's `8.0 W` logic/camera load.
+3. **Interactive MuJoCo Console App (`hexapod-sim`)** — Live 3D MuJoCo viewer (auto-delegates to `mjpython` on macOS), analytical 3-DOF IK, tripod/wave/ripple/pose gaits, live torque & battery-current telemetry, and headless MP4/PNG capture.
+4. **Interactive 3D Step-by-Step Assembly Guide (`hexapod-guide`)** — Modern dark-mode Three.js 3D viewer walking through all 12 assembly steps with animated fly-in, 0–100% explode slider, 6 camera presets, part hover/click inspector, Pi 5 OS/power commands, servo ID table, and direct STL downloads.
+5. **Self-Contained Raspberry Pi 5 Walking Runtime (`pi/`) & Beginner Walk Guide ([PI_SETUP_AND_WALK_GUIDE.md](PI_SETUP_AND_WALK_GUIDE.md))** — Drop-in pure-Python Pi 5 runtime (`pyserial` + `evdev` only, zero heavy dependencies) with Xbox Series X Bluetooth/USB-C control, one-command `setup_pi.sh`, and a step-by-step laptop-first setup guide.
+
+> **New to building & walking the hexapod?** Follow **[PI_SETUP_AND_WALK_GUIDE.md](PI_SETUP_AND_WALK_GUIDE.md)** — it walks you step-by-step from flashing servos & calibrating `pi/calibration.json` on your laptop to copying `pi/` onto your Raspberry Pi 5 (`scp -r pi <user>@hexapod.local:~/Documents/`) and driving with an Xbox Series X controller.
+
+---
+
+## Quickstart
+
+Requires Python 3.12 and [`uv`](https://docs.astral.sh/uv/).
+
+```bash
+# 1. Install dependencies & CLI entry points
+uv sync
+
+# 2. Build all 8 printable STLs, 8 hardware reference STLs (incl. rpi5.stl), parts_manifest.json, and models/hexapod.xml
+uv run hexapod-build
+
+# 3. Launch the interactive 3D step-by-step assembly guide (http://127.0.0.1:8765/assembly_guide/)
+uv run hexapod-guide
+# (Optional flags: --port 8765 --no-open)
+
+# 3b. Flash STS3215 servo IDs 1..18 & 60% BMS torque cap (one motor at a time)
+uv run hexapod-setup-servos --port /dev/tty.usbmodemXXXX
+# Zero-calibrate each motor independently (bolt horns at any angle, position by hand & hit Enter -> pi/calibration.json):
+uv run python pi/calibrate.py   # Works on Mac OR Raspberry Pi 5 (supports --leg FL, --id 7, --software-only)
+
+# 3c. Copy the self-contained Pi 5 walking runtime (incl. pi/calibration.json) to your Raspberry Pi 5
+# Full beginner walkthrough: PI_SETUP_AND_WALK_GUIDE.md
+scp -r pi <user>@hexapod.local:~/Documents/
+# Then on the Pi 5: bash ~/Documents/pi/setup_pi.sh && sudo reboot && ~/Documents/pi/run.sh
+
+# 4. Launch the interactive MuJoCo simulator (auto-uses mjpython on macOS)
+uv run hexapod-sim
+
+# Or run headless walking demo with video & multi-angle PNG capture:
+uv run hexapod-sim --headless --gait tripod --duration 6 \
+  --save-video dist/sim_demo.mp4 --save-frames dist/sim_renders/
+
+# 5. Run the automated verification suite (90 tests: STL freeze, blind inserts/WAGO clips, clearances, IK, physics/BMS, guide server)
+uv run pytest -v
+```
+
+---
+
+## Key Hardware & Mechanical Highlights
+
+| Parameter | Specification |
+|---|---|
+| **Compute & Cooling** | **Raspberry Pi 5 + Official Active Cooler** (`72 g`, `23 mm` open-deck profile, `usb_max_current_enable=1` & `POWER_OFF_ON_HALT=1`) |
+| **Actuators** | 18× Feetech STS3215 (1:345, `2.94 N·m` stall @ 12V), capped at **60% (`1.76 N·m`)** |
+| **Leg Kinematics** | `L_coxa = 46 mm`, `L_femur = 78 mm`, `L_tibia = 94 mm` (integrated Ø14.8 mm rounded tibia tips) |
+| **Joint & Motor Mounting** | Positive asymmetric **`ST3215.dxf` slide-in `120 × M2` (`PA2.0`) factory body screw mounts** (`8 × M2` on 6 deck-mounted coxa servos + `6 × M2` open-wire-side slide-in on 12 femur/tibia servos, exact SO-ARM101 style) + exact **`36.50 mm` SO-ARM101 flat double-shear clevises** bolted directly to front 25T & rear idler M3-threaded aluminum horns (`4+4 × M3×6` = `144 × M3×6`, zero nuts on horns) |
+| **Total Mass / CoM** | **~2.15 kg** (`2,151 g`: `457 g` printed + `990 g` servos + `295 g` KBT battery + `162 g` electronics + `247 g` horns/fasteners/wiring), CoM `[+1.47, -0.67, +5.72] mm` |
+| **Top-Deck Layout** | **100% top-down serviceable**: Pi 5 front-center `(+41, -10)` on `4× M2.5` blind heat-sets (`USB-C` at `(+13.0, +21.3)` facing `-X` across `26.5 mm` corridor, `~39 mm` buck run), Waveshare rear-left `(-30, +31)` on `4×` SO-ARM101 `Ø5.00 mm` teardrop press-in sockets (for included brass standoffs), KLUNOXJ buck rear-mid `(-24, -15)` on coplanar `+2 mm` bed (`2× M3` blind heat-sets @ `56 mm` pitch), 2× WAGO 221-413 rear snap-in cradles `(-70, ±21)` (open top levers, zero zip ties on electronics) |
+| **Power & Safety** | KBT 12V 5200mAh (`5A` cont / `10A` peak BMS) → 2× WAGO 221-413 snap-in cradles → Waveshare 12V (Jumper B) + KLUNOXJ / LeKiwi 12V→5V 5A buck → **short `~39 mm` straight USB-C into Pi 5 native USB-C port** (`~8.0 W` Pi 5 + camera draw modeled) |
+| **Bus Topology** | Split 2-branch TTL serial: **Port 1 (Left)** `FL (1–3) → ML (4–6) → RL (7–9)`, **Port 2 (Right)** `FR (10–12) → MR (13–15) → RR (16–18)` |
+| **Vision** | 720P 120° DFOV `32×32 mm` USB UVC camera top-mounted above front nose deck (`(80, ±14)` M3 holes, `Z = +51 mm`), pitched `-10°` downward with unobstructed rear USB cable routing |
+
+See **[BOM_AND_PRINT_GUIDE.md](BOM_AND_PRINT_GUIDE.md)** for the full slicer profile, clickable STL table, audited screw/nut BOM, Pi 5 USB-C power & OS setup (`usb_max_current_enable=1`, `POWER_OFF_ON_HALT=1`, `udev` rules), wiring diagrams, KBT BMS current budget, and real-world troubleshooting contingencies.
+
+---
+
+## Repository Architecture
+
+```text
+.
+├── pyproject.toml                  # uv project & CLI scripts (hexapod-build, hexapod-sim, hexapod-guide, hexapod-setup-servos)
+├── PI_SETUP_AND_WALK_GUIDE.md      # Beginner laptop-first guide: servo setup, calibration, SSH copy of pi/, Xbox controller & first walk
+├── BOM_AND_PRINT_GUIDE.md          # Exhaustive print guide, audited fastener BOM, Pi 5 USB-C wiring, BMS budget & troubleshooting
+├── pi/                             # Self-contained pure-Python Pi 5 walking runtime (scp -r pi <user>@hexapod.local:~/Documents/)
+│   ├── setup_pi.sh                 # One-command Pi 5 setup (usb_max_current_enable=1, udev, Xbox BLE fixes, .venv)
+│   ├── run.sh                      # Foolproof launcher for walk.py
+│   ├── requirements.txt            # Minimal Pi deps (pyserial, evdev)
+│   ├── README.md                   # Quick-reference card that travels onto the Pi
+│   ├── walk.py                     # 50 Hz walking loop, soft-start arming, BMS safety & Xbox/keyboard control
+│   ├── test_controller.py          # Interactive Xbox Series X stick & button diagnostic
+│   └── calibration.example.json    # Example 18-joint zero calibration schema
+├── hexapod/
+│   ├── spec.py                     # Single-source-of-truth dimensions, masses, Pi 5 power spec, kinematics & electrical model
+│   ├── cad_generator.py            # Parametric manifold3d/trimesh CAD exporter (8 printable STLs + 8 hardware STLs) & manifest generator
+│   ├── cli.py                      # `hexapod-build` CLI entry point
+│   ├── setup_servos.py             # `hexapod-setup-servos` ID flasher, 60% torque cap, --scan & sim-to-real --calibrate tool
+│   ├── mjcf_builder.py             # Builds physics-accurate models/hexapod.xml from STLs & manifest
+│   ├── ik.py                       # Closed-form analytical 3-DOF leg inverse & forward kinematics
+│   ├── gait.py                     # Smooth cycloidal tripod, wave, ripple, stand & pose gait planner (Pi 5 BMS-safe defaults)
+│   ├── env.py                      # RL-ready HexapodEnv with domain randomization & Pi 5 + KBT BMS current tracking
+│   ├── sim_app.py                  # `hexapod-sim` interactive MuJoCo viewer & headless recorder
+│   └── guide_server.py             # `hexapod-guide` local HTTP server serving dist/
+├── models/
+│   └── hexapod.xml                 # Generated MuJoCo MJCF model (sts3215_hexapod_18dof)
+├── dist/
+│   ├── parts_manifest.json         # Exact STL volumes, inertias, print specs & 107 assembly transforms
+│   ├── stl/                        # 8 watertight printable STLs (<= 175 mm XY) + PRINT_LIST.txt
+│   ├── hardware_stl/               # 8 visual hardware reference STLs (incl. rpi5.stl with Active Cooler)
+│   └── assembly_guide/             # Self-contained Three.js 3D interactive assembly guide
+└── tests/                          # Automated pytest suite (STL freeze, clearances, IK, physics/BMS, setup_servos, guide)
+```
+
+---
+
+## RL Training Example (`HexapodEnv`)
+
+`HexapodEnv` provides a fast, zero-boilerplate Gymnasium-style interface (`obs_dim = 73`, `action_dim = 18`) with hardware-aligned observations (IMU quaternion/gyro/accel, 18 joint positions/velocities, 6 foot contacts, velocity command, previous action), KBT 5A BMS current-aware rewards (accounting for Raspberry Pi 5 + camera `8.0 W` draw), and built-in dynamics randomization:
+
+```python
+import numpy as np
+from hexapod.env import DomainRandomizationConfig, HexapodEnv
+
+env = HexapodEnv(
+    control_dt=0.02,                      # 50 Hz policy rate
+    max_steps=1000,
+    vel_cmd=(0.18, 0.0, 0.0),             # Target forward speed (m/s)
+    torque_limit_ratio=0.60,              # Match 60% (1.76 N*m) hardware cap
+    domain_randomization=DomainRandomizationConfig(
+        enabled=True,
+        mass_scale_range=(0.90, 1.10),
+        friction_scale_range=(0.75, 1.25),
+        motor_strength_range=(0.90, 1.10),
+    ),
+)
+
+obs, info = env.reset(seed=42)
+total_reward = 0.0
+
+for step in range(250):
+    # Replace with your PPO / SAC policy: action in [-1, 1]^18 around neutral stance
+    action = np.zeros(env.action_dim, dtype=np.float32)
+    obs, reward, terminated, truncated, info = env.step(action)
+    total_reward += reward
+    if terminated or truncated:
+        break
+
+print(
+    f"Steps: {step + 1} | Return: {total_reward:.2f} | "
+    f"Peak Torque: {info['peak_torque_nm']:.2f} N*m | "
+    f"12V Current: {info['battery_current_a']:.2f} A (BMS OK: {info['bms_ok']})"
+)
+env.close()
+```
+
+You can also render the exact front 120° DFOV nose camera (`front_cam`) inside RL episodes via `env.render(camera="front_cam", width=320, height=180)` for vision-based locomotion training.
+
+---
+
+## On-Device Raspberry Pi 5 Hexapod Runtime
+
+The hexapod's hardware, calibration, and simulation stack run completely standalone on the Raspberry Pi 5 using pure Python (`pyserial` + `pi/` runtime — zero LeRobot dependency required):
+- **Canonical Spec (`hexapod/spec.py`)**: Single source of truth for leg frame conventions, 18 servo IDs (`1–18`), joint limits, 60% torque caps, and Pi 5 (`8.0 W`) + KBT 5A BMS electrical constraints.
+- **Standalone Servo ID & Zeroing (`hexapod-setup-servos`)**: Find your USB port (`--find-port`), assign IDs `1..18` and zero/center each motor (`--id <N>`, or `--zero` for raw tick `0`), scan all 18 motors (`--scan`), and calibrate into `calibration.json` (`pi/calibrate.py` or `--calibrate`) without installing LeRobot.
+- **On-Device Policy & Walking Execution (`pi/walk.py` & `HexapodEnv` → Pi 5)**: The 50 Hz observation/action contract and `front_cam` (`120°` DFOV) camera geometry in `HexapodEnv` mirror the physical Pi 5 + Waveshare + UVC camera setup, running live walking right on the Pi 5 (`pi/walk.py`) and supporting ONNX/PyTorch policy export.

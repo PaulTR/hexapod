@@ -1,0 +1,177 @@
+"""Local HTTP server for the STS3215 18-DOF Hexapod Interactive 3D Assembly Guide.
+
+Serves the ``dist/`` directory cleanly (including ``dist/assembly_guide/``,
+``dist/stl/``, ``dist/hardware_stl/``, and ``dist/parts_manifest.json``) with
+accurate MIME types and automatic redirection from ``/`` to ``/assembly_guide/``.
+
+Usage:
+    uv run hexapod-guide
+    uv run hexapod-guide --port 8765 --no-open
+"""
+
+from __future__ import annotations
+
+import argparse
+import functools
+import mimetypes
+import sys
+import threading
+import webbrowser
+from http import HTTPStatus
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Optional
+
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8765
+
+
+def default_dist_dir() -> Path:
+    """Return the workspace ``dist/`` directory."""
+    return Path(__file__).resolve().parent.parent / "dist"
+
+
+class HexapodGuideHandler(SimpleHTTPRequestHandler):
+    """HTTP request handler serving ``dist/`` with clean STL/JS MIME types."""
+
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".html": "text/html; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".js": "application/javascript; charset=utf-8",
+        ".mjs": "application/javascript; charset=utf-8",
+        ".json": "application/json; charset=utf-8",
+        ".stl": "application/octet-stream",
+        ".svg": "image/svg+xml",
+        ".png": "image/png",
+        ".mp4": "video/mp4",
+    }
+
+    def end_headers(self) -> None:
+        self.send_header("Cache-Control", "no-cache, must-revalidate")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        super().end_headers()
+
+    def do_GET(self) -> None:  # noqa: N802
+        if self.path in ("/", "", "/index.html"):
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", "/assembly_guide/")
+            self.end_headers()
+            return
+        if self.path == "/assembly_guide":
+            self.send_response(HTTPStatus.MOVED_PERMANENTLY)
+            self.send_header("Location", "/assembly_guide/")
+            self.end_headers()
+            return
+        super().do_GET()
+
+    def do_HEAD(self) -> None:  # noqa: N802
+        if self.path in ("/", "", "/index.html"):
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", "/assembly_guide/")
+            self.end_headers()
+            return
+        if self.path == "/assembly_guide":
+            self.send_response(HTTPStatus.MOVED_PERMANENTLY)
+            self.send_header("Location", "/assembly_guide/")
+            self.end_headers()
+            return
+        super().do_HEAD()
+
+    def log_message(self, format: str, *args) -> None:  # noqa: A002
+        if getattr(self.server, "quiet", False):
+            return
+        super().log_message(format, *args)
+
+
+def create_server(
+    dist_dir: Optional[Path] = None,
+    host: str = DEFAULT_HOST,
+    port: int = DEFAULT_PORT,
+    quiet: bool = False,
+) -> ThreadingHTTPServer:
+    """Create a configured ``ThreadingHTTPServer`` serving ``dist_dir``."""
+    root = (dist_dir or default_dist_dir()).resolve()
+    if not root.exists():
+        raise FileNotFoundError(
+            f"Distribution directory not found: {root}. Run `uv run hexapod-build` first."
+        )
+
+    mimetypes.add_type("application/javascript", ".js")
+    mimetypes.add_type("application/octet-stream", ".stl")
+
+    handler_cls = functools.partial(HexapodGuideHandler, directory=str(root))
+    ThreadingHTTPServer.allow_reuse_address = True
+    server = ThreadingHTTPServer((host, port), handler_cls)
+    server.quiet = quiet  # type: ignore[attr-defined]
+    return server
+
+
+def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog="hexapod-guide",
+        description="Serve the interactive 3D step-by-step assembly guide for the 18-DOF STS3215 hexapod.",
+    )
+    parser.add_argument(
+        "--host",
+        default=DEFAULT_HOST,
+        help=f"Bind address (default: {DEFAULT_HOST})",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=DEFAULT_PORT,
+        help=f"TCP port to listen on (default: {DEFAULT_PORT}, use 0 for ephemeral)",
+    )
+    parser.add_argument(
+        "--no-open",
+        action="store_true",
+        help="Do not automatically open the guide in a web browser",
+    )
+    parser.add_argument(
+        "--dist-dir",
+        type=Path,
+        default=None,
+        help="Override path to dist/ directory",
+    )
+    parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="Suppress per-request HTTP access logs",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    args = parse_args(argv)
+    try:
+        server = create_server(
+            dist_dir=args.dist_dir,
+            host=args.host,
+            port=args.port,
+            quiet=args.quiet,
+        )
+    except (FileNotFoundError, OSError) as exc:
+        print(f"[hexapod-guide] Error: {exc}", file=sys.stderr)
+        return 1
+
+    actual_host, actual_port = server.server_address[:2]
+    url = f"http://{actual_host}:{actual_port}/assembly_guide/"
+    print(f"[hexapod-guide] Serving {args.dist_dir or default_dist_dir()}")
+    print(f"[hexapod-guide] Open in browser: {url}")
+    print("[hexapod-guide] Press Ctrl+C to stop.")
+
+    if not args.no_open:
+        threading.Timer(0.35, lambda: webbrowser.open(url)).start()
+
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n[hexapod-guide] Shutting down.")
+    finally:
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
