@@ -361,6 +361,40 @@ class STS3215Bus:
         """Read current magnetic encoder ticks (0..4095) from each servo."""
         return {int(sid): self.read_u16(int(sid), REG_PRESENT_POSITION) for sid in servo_ids}
 
+    def read_present_positions_fast(
+        self,
+        servo_ids: Sequence[int] = range(1, 19),
+        fallback_ticks: Optional[Mapping[int, int]] = None,
+        per_servo_timeout: float = 0.006,
+    ) -> Dict[int, int]:
+        """Fast 50 Hz encoder read with tight per-servo timeout and fallback substitution.
+
+        Temporarily tightens ``serial.timeout`` to ``per_servo_timeout`` seconds and
+        restores the original timeout in ``finally`` so a single dropped reply never
+        stalls the real-time control loop.
+        """
+        prev_timeout = None
+        has_timeout = self._ser is not None and hasattr(self._ser, "timeout")
+        if has_timeout:
+            prev_timeout = self._ser.timeout
+            self._ser.timeout = max(0.001, float(per_servo_timeout))
+
+        out: Dict[int, int] = {}
+        try:
+            for sid_raw in servo_ids:
+                sid = int(sid_raw)
+                val = self.read_u16(sid, REG_PRESENT_POSITION)
+                if val is not None:
+                    out[sid] = int(val)
+                elif fallback_ticks is not None and fallback_ticks.get(sid) is not None:
+                    out[sid] = int(fallback_ticks[sid])
+                else:
+                    out[sid] = STS_CENTER_TICKS
+        finally:
+            if has_timeout:
+                self._ser.timeout = prev_timeout
+        return out
+
     def read_telemetry_one(self, servo_id: int) -> Tuple[Optional[float], Optional[float]]:
         """Read ``(voltage_v, temp_c)`` for one servo in a single 2-byte read (regs 62..63).
 
@@ -491,6 +525,25 @@ class VirtualServoBus:
             int(sid): self.positions.get(int(sid)) if int(sid) in self.online_ids else None
             for sid in servo_ids
         }
+
+    def read_present_positions_fast(
+        self,
+        servo_ids: Sequence[int] = range(1, 19),
+        fallback_ticks: Optional[Mapping[int, int]] = None,
+        per_servo_timeout: float = 0.006,
+    ) -> Dict[int, int]:
+        """Drop-in fast encoder read matching ``STS3215Bus.read_present_positions_fast``."""
+        del per_servo_timeout
+        out: Dict[int, int] = {}
+        for sid_raw in servo_ids:
+            sid = int(sid_raw)
+            if sid in self.online_ids and self.positions.get(sid) is not None:
+                out[sid] = int(self.positions[sid])
+            elif fallback_ticks is not None and fallback_ticks.get(sid) is not None:
+                out[sid] = int(fallback_ticks[sid])
+            else:
+                out[sid] = STS_CENTER_TICKS
+        return out
 
     def read_telemetry_one(self, servo_id: int) -> Tuple[Optional[float], Optional[float]]:
         if int(servo_id) not in self.online_ids:

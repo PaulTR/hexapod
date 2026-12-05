@@ -9,7 +9,7 @@ Supports five modes:
 
 Uses velocity-matched rigid-plane stance motion with cycloidal mid-air swing
 transitions so stance feet never fight each other on high-friction floors.
-Tuned for the hexapod's Raspberry Pi 5 + Active Cooler + 720P camera (8.0 W = 0.76 A @ 12V)
+Tuned for the hexapod's Raspberry Pi 5 + 720P camera (8.0 W = 0.76 A @ 12V)
 to keep steady tripod walking <= 4.80 A mean and < 6.0 A peak inside the KBT 12V
 5200 mAh 5.0 A continuous / 10.0 A peak BMS envelope.
 """

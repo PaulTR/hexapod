@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hexapod — Foolproof Launcher for walk.py
+# Hexapod — Foolproof Launcher for walk.py (analytical IK or --policy <model.onnx>)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

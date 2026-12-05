@@ -673,7 +673,7 @@ def build_camera_mount_32x32() -> m3d.Manifold:
         (6.0, 0.0),
         (11.5, 4.0),
         (11.5, 8.5),
-        (13.15, 28.50),
+        (12.85, 28.55),
         (8.76, 29.28),
         (7.70, 23.37),
         (-4.0, 4.5),
@@ -685,24 +685,24 @@ def build_camera_mount_32x32() -> m3d.Manifold:
     # Lower front cross-brace strictly forward of X = +3.0 so (0, +/-14.0) M3 bolts stay 100% open
     cross_brace = box_bounds(3.5, 11.5, -20.5, 20.5, 4.0, 8.5)
 
-    # Tilted 38x38 mm faceplate (41.0 mm wide along Y to flush-mate both arms, 4.5 mm thick,
-    # centered at x_cam = +0.27 -> x_cam in [-1.98, +2.52], 0.000000 mm^3 overlap with PCB at [-4.0, -2.0]
-    # even after float32 binary STL quantization)
-    face_plate = box(4.5, 41.0, 38.0, center=(0.27, 0.0, 0.0))
+    # Exact SO-ARM101 wrist-camera faceplate (41.0 mm wide along Y to flush-mate both arms, 38.0 mm tall,
+    # 4.2 mm thick matching official SO-ARM101_camera_wrist_mount.stl: x_cam in [-1.98, +2.22],
+    # 0.000000 mm^3 overlap with PCB at [-4.0, -2.0], dead-flat rear PCB seating face, zero M2 hex nuts!)
+    face_plate = box(4.2, 41.0, 38.0, center=(0.12, 0.0, 0.0))
 
-    # Cutouts in camera faceplate (in tilted frame before rotating +10 deg around +Y)
+    # Exact SO-ARM101 '+' central lens-turret + horizontal mounting-ear cutout & 4x M2 (PA2.0) pilot holes
     head_cutters: List[m3d.Manifold] = [
-        # Ø16.5 mm central lens clearance bore
-        cyl((CAMERA.lens_clearance_d_mm + 0.5) * 0.5, 14.0, center=(0.27, 0.0, 0.0), segments=32, axis="x"),
+        # Central 16.0 x 16.0 mm square cutout clearing the square lens holder turret
+        box(14.0, CAMERA.lens_square_cutout_mm, CAMERA.lens_square_cutout_mm, center=(0.12, 0.0, 0.0)),
+        # Horizontal 27.0 x 6.5 mm wing slot clearing the lens holder's side screw ears
+        box(14.0, CAMERA.lens_ear_slot_w_mm, CAMERA.lens_ear_slot_h_mm, center=(0.12, 0.0, 0.0)),
     ]
-    # 28x28 mm 4x M2 holes + rear captive M2 hex-nut traps (open out rear face x_cam = -1.98)
+    # 27.0 x 27.0 mm 4x self-tapping M2 (PA2.0 motor screw) pilot holes (Ø1.95 mm, zero rear nut traps)
     hp = CAMERA.mount_pitch_mm * 0.5
+    pilot_r = CAMERA.m2_pilot_d_mm * 0.5
     for dy in (-hp, hp):
         for dz in (-hp, hp):
-            head_cutters.append(cyl(PRINT.m2_hole_d_mm * 0.5, 14.0, center=(0.27, dy, dz), segments=18, axis="x"))
-            head_cutters.append(
-                hex_prism(PRINT.m2_nut_af_mm + PRINT.fdm_clearance_mm, PRINT.m2_nut_h_mm + 0.4, center=(-1.08, dy, dz), axis="x")
-            )
+            head_cutters.append(cyl(pilot_r, 14.0, center=(0.12, dy, dz), segments=20, axis="x"))
 
     cam_head = subtract_all(face_plate, head_cutters)
     cam_head = cam_head.rotate([0.0, CAMERA.tilt_down_deg, 0.0]).translate([10.0, 0.0, 25.0])
@@ -1067,57 +1067,32 @@ def build_hw_sts3215_horn() -> m3d.Manifold:
 
 
 def build_hw_rpi5() -> m3d.Manifold:
-    """Visual Raspberry Pi 5 with official Active Cooler (85 x 56 x 23 mm), centered at origin.
+    """Visual bare Raspberry Pi 5 (85 x 56 x 16 mm, no active cooler), centered at origin.
 
     Local frame: +X = Ethernet/USB end, -X = microSD/PCIe/power button end, +Y = 40-pin GPIO header edge.
-    PCB sits at Z = -11.5..-9.9 mm (1.6 mm thick); Active Cooler heatsink & radial blower rise to Z = +11.5 mm.
+    PCB sits at Z = -8.0..-6.4 mm (1.6 mm thick); stacked USB-A ports rise to Z = +8.0 mm.
     """
-    pcb = rounded_rect_extrude(RPI5.length_mm, RPI5.width_mm, 3.0, -11.5, -9.9)
+    pcb = rounded_rect_extrude(RPI5.length_mm, RPI5.width_mm, 3.0, -8.0, -6.4)
     # +X I/O edge: Pi 5 layout has RJ45 Ethernet on -Y, dual-stacked USB 3.0 center, dual-stacked USB 2.0 on +Y
-    eth = box_bounds(23.0, 44.0, -25.5, -10.0, -10.3, 3.6)
-    usb3 = box_bounds(26.0, 44.0, -6.5, 6.5, -10.3, 5.6)
-    usb2 = box_bounds(26.0, 44.0, 11.5, 24.5, -10.3, 5.6)
+    eth = box_bounds(23.0, 44.0, -25.5, -10.0, -6.8, 7.1)
+    usb3 = box_bounds(26.0, 44.0, -6.5, 6.5, -6.8, 8.0)
+    usb2 = box_bounds(26.0, 44.0, 11.5, 24.5, -6.8, 8.0)
     # 40-pin GPIO header along +Y edge
-    gpio = box_bounds(-35.5, 15.5, 21.9, 27.1, -10.3, -1.4)
+    gpio = box_bounds(-35.5, 15.5, 21.9, 27.1, -6.8, 2.1)
     # -Y edge: USB-C 5V/5A power port at x=-31.3, y=-28.0 + dual micro-HDMI + MIPI DSI/CSI connectors
-    usb_c = box_bounds(-35.8, -26.8, -28.0, -21.0, -10.3, -6.5)
-    hdmi0 = box_bounds(-20.0, -13.4, -28.0, -21.5, -10.3, -6.8)
-    hdmi1 = box_bounds(-6.5, 0.1, -28.0, -21.5, -10.3, -6.8)
-    mipi = box_bounds(5.5, 13.5, -23.0, -8.0, -10.3, -4.5)
+    usb_c = box_bounds(-35.8, -26.8, -28.0, -21.0, -6.8, -3.0)
+    hdmi0 = box_bounds(-20.0, -13.4, -28.0, -21.5, -6.8, -3.3)
+    hdmi1 = box_bounds(-6.5, 0.1, -28.0, -21.5, -6.8, -3.3)
+    mipi = box_bounds(5.5, 13.5, -23.0, -8.0, -6.8, -1.0)
     # -X edge: tactile power button at x=-42.0, y=-21.0, PCIe FFC connector, and microSD card slot
-    pwr_btn = box_bounds(-42.5, -39.5, -22.8, -19.2, -10.3, -7.2)
-    pcie_ffc = box_bounds(-41.0, -35.0, -12.5, 3.5, -10.3, -5.6)
-    sd_slot = box_bounds(-43.0, -33.0, -6.0, 6.0, -11.5, -10.1)
-
-    # Official Raspberry Pi 5 Active Cooler (anodized aluminum finned heatsink + round 30 mm blower fan)
-    # Anchored cleanly into the PCB via BCM2712/RP1 thermal pedestals and spring-pin standoffs
-    pedestal_soc = box_bounds(-22.0, -4.0, -11.0, 7.0, -10.3, -6.4)
-    pedestal_rp1 = box_bounds(2.0, 16.0, -13.0, 6.0, -10.3, -6.4)
-    pin_1 = cyl(2.2, 4.5, center=(-29.0, 12.0, -8.5), segments=16)
-    pin_2 = cyl(2.2, 4.5, center=(19.5, -12.0, -8.5), segments=16)
-    cooler_base = box_bounds(-30.0, 21.0, -19.0, 19.0, -6.8, -3.0)
-
-    # Longitudinal aluminum heatsink fins across the -X half of the Active Cooler
-    fins = [
-        box_bounds(-30.0, -4.0, -18.4 + i * 3.5, -16.6 + i * 3.5, -3.4, 11.0)
-        for i in range(11)
-    ]
-    fin_bridge = box_bounds(-30.0, -27.2, -18.4, 18.4, 9.2, 11.5)
-
-    # Integrated 30 mm radial blower shroud + recessed intake + impeller hub & blades rising to Z = +11.5 mm
-    blower_outer = union_all([
-        cyl(15.5, 15.0, center=(5.5, 0.0, 4.0), segments=36),
-        box_bounds(-8.0, 5.5, -15.5, 15.5, -3.5, 11.5),
-    ])
-    blower_intake = cyl(11.8, 8.0, center=(5.5, 0.0, 8.5), segments=32)
-    blower_shroud = blower_outer - blower_intake
-    blower_hub = cyl(4.8, 13.5, center=(5.5, 0.0, 3.3), segments=24)
-    blower_blades = [
-        box(8.0, 1.4, 5.2, center=(7.0, 0.0, 0.0))
-        .rotate([0.0, 0.0, k * (360.0 / 7.0)])
-        .translate([5.5, 0.0, 7.0])
-        for k in range(7)
-    ]
+    pwr_btn = box_bounds(-42.5, -39.5, -22.8, -19.2, -6.8, -3.7)
+    pcie_ffc = box_bounds(-41.0, -35.0, -12.5, 3.5, -6.8, -2.1)
+    sd_slot = box_bounds(-43.0, -33.0, -6.0, 6.0, -8.0, -6.6)
+    # Bare surface-mount silicon packages (BCM2712 SoC, RP1 southbridge, LPDDR4X RAM, Wi-Fi/BT shield)
+    soc_ic = box_bounds(-20.0, -4.0, -9.0, 7.0, -6.8, -4.6)
+    rp1_ic = box_bounds(3.0, 15.0, -10.0, 2.0, -6.8, -5.0)
+    ram_ic = box_bounds(-17.0, -5.0, 9.0, 17.5, -6.8, -5.1)
+    wifi_shield = box_bounds(-37.0, -24.5, 4.0, 16.5, -6.8, -4.3)
 
     return union_all([
         pcb,
@@ -1132,16 +1107,10 @@ def build_hw_rpi5() -> m3d.Manifold:
         pwr_btn,
         pcie_ffc,
         sd_slot,
-        pedestal_soc,
-        pedestal_rp1,
-        pin_1,
-        pin_2,
-        cooler_base,
-        *fins,
-        fin_bridge,
-        blower_shroud,
-        blower_hub,
-        *blower_blades,
+        soc_ic,
+        rp1_ic,
+        ram_ic,
+        wifi_shield,
     ])
 
 
@@ -1191,13 +1160,14 @@ def build_hw_wago_221() -> m3d.Manifold:
 
 
 def build_hw_uvc_camera() -> m3d.Manifold:
-    """Visual 720P 120 deg DFOV 32x32mm USB UVC camera module, lens pointing along +X."""
+    """Visual 720P 120 deg DFOV 32x32mm USB UVC camera module (SO-ARM101 style turret + side ears), lens along +X."""
     pcb = box(2.0, CAMERA.board_width_mm, CAMERA.board_height_mm, center=(-3.0, 0.0, 0.0))
-    holder = box(7.0, 16.0, 16.0, center=(1.5, 0.0, 0.0))
-    barrel = cyl(7.2, 12.0, center=(10.0, 0.0, 0.0), segments=28, axis="x")
-    lens_rim = cyl(7.8, 3.0, center=(16.5, 0.0, 0.0), segments=28, axis="x")
+    holder = box(7.0, 15.0, 15.0, center=(1.5, 0.0, 0.0))
+    ears = box(4.0, 24.0, 5.2, center=(0.0, 0.0, 0.0))
+    barrel = cyl(7.0, 12.0, center=(10.0, 0.0, 0.0), segments=28, axis="x")
+    lens_rim = cyl(7.6, 3.0, center=(16.5, 0.0, 0.0), segments=28, axis="x")
     jst_port = box(4.5, 9.0, 5.0, center=(-6.2, 0.0, -9.0))
-    return union_all([pcb, holder, barrel, lens_rim, jst_port])
+    return union_all([pcb, holder, ears, barrel, lens_rim, jst_port])
 
 
 # ---------------------------------------------------------------------------
@@ -1284,7 +1254,7 @@ PRINTABLE_PART_DEFS: Tuple[PrintablePartDef, ...] = (
         "Mounting flange down on build plate",
         "Organic / Tree (tilted bezel & brace)",
         "#0f766e",
-        "Top-mounted front nose bracket on (80, +/-14) M3 holes holding 32x32mm 120 deg DFOV UVC camera at -10 deg tilt (Z=+51 mm) with wide-open rear USB path clearing front standoff, Ø16.5mm lens bore, and M2 captive nuts.",
+        "Top-mounted front nose bracket on (80, +/-14) M3 holes with exact SO-ARM101 wrist-camera faceplate (16x16 mm lens turret + 27x6.5 mm ear wing cutout, 4x Ø1.95 mm self-tapping PA2.0/M2 motor-screw pilot holes at 27x27 mm pitch, zero M2 nuts) tilted -10 deg at Z=+51 mm with wide-open rear USB path clearing front standoff.",
     ),
     PrintablePartDef(
         "coxa_clevis_bracket",
@@ -1330,7 +1300,7 @@ PRINTABLE_PART_DEFS: Tuple[PrintablePartDef, ...] = (
 HARDWARE_PART_DEFS: Tuple[Tuple[str, str, Any, float, str], ...] = (
     ("sts3215_servo", "Feetech STS3215 (1:345) Servo", build_hw_sts3215_servo, SERVO.mass_g, "#18181b"),
     ("sts3215_horn", "STS3215 Ø20mm Aluminum Disc Horn", build_hw_sts3215_horn, 4.5, "#cbd5e1"),
-    ("rpi5", "Raspberry Pi 5 (with Active Cooler)", build_hw_rpi5, RPI5.mass_g, "#15803d"),
+    ("rpi5", "Raspberry Pi 5", build_hw_rpi5, RPI5.mass_g, "#15803d"),
     ("waveshare_adapter", "Waveshare Bus Servo Adapter (A)", build_hw_waveshare_adapter, WAVESHARE.mass_g, "#1d4ed8"),
     ("kbt_battery", "KBT 12V 5200mAh Li-ion Battery", build_hw_kbt_battery, BATTERY.mass_g, "#2563eb"),
     ("lekiwi_buck", "LeKiwi 12V->5V Potted Buck Converter", build_hw_lekiwi_buck, BUCK.mass_g, "#111827"),
@@ -1607,11 +1577,11 @@ def _build_assembly_instances(
         "6x M3x50 standoff bolts + 24x top coxa M2x6/8 screws (bolt bare deck first, then top-down electronics)",
     )
 
-    # Step 5: Pi 5 + Active Cooler, Waveshare Bus Servo Adapter, KLUNOXJ 12V->5V Buck, 2x WAGO 221-413
+    # Step 5: Raspberry Pi 5, Waveshare Bus Servo Adapter, KLUNOXJ 12V->5V Buck, 2x WAGO 221-413
     add_inst(
         "rpi5_0",
         "rpi5",
-        "Raspberry Pi 5 (with Active Cooler)",
+        "Raspberry Pi 5",
         "hardware",
         5,
         RPI5.center_mm,
@@ -1685,7 +1655,7 @@ def _build_assembly_instances(
         CAMERA.center_mm,
         Rotation.from_euler("y", CAMERA.tilt_down_deg, degrees=True),
         (95.0, 0.0, 12.0),
-        "4x M2x8 screws + 4x M2 captive hex nuts (-10 deg downward tilt)",
+        "4x M2 (PA2.0) motor screws into SO-ARM101 Ø1.95 mm pilot holes (27x27 mm, zero M2 nuts; -10 deg tilt)",
     )
 
     # Steps 7-11: All 6 Articulated Legs in Neutral Standing Pose (q_c=0, q_f=+20, q_t=-105 deg)

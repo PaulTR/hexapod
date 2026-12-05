@@ -81,7 +81,7 @@
       <geom type="mesh" mesh="chassis_standoff_column" material="mat_chassis_standoff_column" class="visual" name="vis_chassis_standoff_column_8" pos="-0.028000 0.056000 0.000000" />
       <geom type="mesh" mesh="chassis_standoff_column" material="mat_chassis_standoff_column" class="visual" name="vis_chassis_standoff_column_9" pos="-0.028000 -0.056000 0.000000" />
       <geom type="mesh" mesh="kbt_battery" material="mat_kbt_battery" class="visual" name="vis_kbt_battery_0" pos="0.000000 0.000000 -0.024000" />
-      <geom type="mesh" mesh="rpi5" material="mat_rpi5" class="visual" name="vis_rpi5_1" pos="0.041000 -0.010000 0.044500" quat="0.707107 0.000000 0.000000 -0.707107" />
+      <geom type="mesh" mesh="rpi5" material="mat_rpi5" class="visual" name="vis_rpi5_1" pos="0.041000 -0.010000 0.041000" quat="0.707107 0.000000 0.000000 -0.707107" />
       <geom type="mesh" mesh="waveshare_adapter" material="mat_waveshare_adapter" class="visual" name="vis_waveshare_adapter_2" pos="-0.030000 0.031000 0.038000" quat="0.707107 0.000000 0.000000 0.707107" />
       <geom type="mesh" mesh="lekiwi_buck" material="mat_lekiwi_buck" class="visual" name="vis_lekiwi_buck_3" pos="-0.024000 -0.015000 0.037000" />
       <geom type="mesh" mesh="wago_221" material="mat_wago_221" class="visual" name="vis_wago_221_4" pos="-0.070000 0.021000 0.030250" />
@@ -93,10 +93,10 @@
       <geom type="mesh" mesh="sts3215_servo" material="mat_sts3215_servo" class="visual" name="vis_servo_coxa_FR" pos="0.066000 -0.052000 0.000000" quat="0.923880 0.000000 0.000000 -0.382683" />
       <geom type="mesh" mesh="sts3215_servo" material="mat_sts3215_servo" class="visual" name="vis_servo_coxa_MR" pos="0.000000 -0.066000 0.000000" quat="0.707107 0.000000 0.000000 -0.707107" />
       <geom type="mesh" mesh="sts3215_servo" material="mat_sts3215_servo" class="visual" name="vis_servo_coxa_RR" pos="-0.066000 -0.052000 0.000000" quat="0.382683 0.000000 0.000000 -0.923880" />
-      <inertial pos="0.002878 -0.001304 0.000271" quat="0.996106 -0.038053 -0.068398 -0.040585" mass="1.054891" diaginertia="0.00183898 0.00239804 0.00301932" />
+      <inertial pos="0.001877 -0.001350 -0.000963" quat="0.997274 -0.037751 -0.046539 -0.043045" mass="1.028411" diaginertia="0.00179120 0.00229204 0.00296721" />
       <geom name="col_trunk_main" type="box" size="0.080 0.068 0.026" pos="0 0 0" class="collision" />
       <geom name="col_trunk_battery" type="box" size="0.044 0.030 0.012" pos="0 0 -0.0345" class="collision" />
-      <geom name="col_trunk_elec" type="box" size="0.064 0.044 0.0135" pos="-0.005 0 0.040" class="collision" />
+      <geom name="col_trunk_elec" type="box" size="0.064 0.044 0.0115" pos="-0.005 0 0.0375" class="collision" />
       <body name="coxa_FL" pos="0.066000 0.052000 0.000000" quat="0.923880 0.000000 0.000000 0.382683">
         <joint name="joint_FL_coxa" type="hinge" axis="0 0 1" range="-0.785398 0.785398" />
         <geom type="mesh" mesh="coxa_clevis_bracket" material="mat_coxa_clevis_bracket" class="visual" name="vis_coxa_FL" />

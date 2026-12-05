@@ -45,12 +45,12 @@ EXPECTED_PRINTABLE_STLS: Tuple[str, ...] = (
     "tibia_link_x6.stl",
 )
 
-# All 7 untouched printable STLs guaranteed 0.0000 drift in the serviceable top-deck re-layout (keep existing prints/slices!)
+# All 7 untouched printable STLs guaranteed 0.0000 drift (only camera_mount_32x32_x1.stl changed for SO-ARM101 faceplate!)
 UNTOUCHED_FROZEN_STLS: Tuple[str, ...] = (
     "chassis_bottom_deck_x1.stl",
+    "chassis_top_deck_x1.stl",
     "chassis_standoff_column_x6.stl",
     "battery_cradle_hatch_x1.stl",
-    "camera_mount_32x32_x1.stl",
     "coxa_clevis_bracket_x6.stl",
     "femur_link_x6.stl",
     "tibia_link_x6.stl",
@@ -62,7 +62,7 @@ FROZEN_PRINTABLE_STL_BASELINES: Dict[str, Tuple[float, Tuple[float, float, float
     "chassis_top_deck_x1.stl": (117.040681, (170.000000, 148.000000, 16.600000)),
     "chassis_standoff_column_x6.stl": (4.072319, (14.4, 14.4, 40.0)),
     "battery_cradle_hatch_x1.stl": (27.694874, (92.0, 62.6, 20.5)),
-    "camera_mount_32x32_x1.stl": (9.883583, (23.781031, 41.0, 44.055172)),
+    "camera_mount_32x32_x1.stl": (9.178165, (23.485589, 41.0, 44.055172)),
     "coxa_clevis_bracket_x6.stl": (23.426845, (73.21, 35.9, 56.71)),
     "femur_link_x6.stl": (14.561697, (88.0, 47.2, 30.82)),
     "tibia_link_x6.stl": (29.196779, (105.8, 44.1, 23.6)),
@@ -635,8 +635,8 @@ def test_stale_rpi3b_hardware_stl_removed() -> None:
     stale = HW_STL_DIR / "rpi3b.stl"
     assert not stale.exists(), f"Stale Pi 3B hardware STL must not exist: {stale}"
     assert PROJECT_NAME == "Hexapod"
-    assert RPI5.height_mm == pytest.approx(23.0)
-    assert RPI5.mass_g == pytest.approx(72.0)
+    assert RPI5.height_mm == pytest.approx(16.0)
+    assert RPI5.mass_g == pytest.approx(46.0)
     assert RPI5.total_logic_power_w == pytest.approx(8.0)
 
 
@@ -823,7 +823,7 @@ def test_3d_interference_coxa_servos_and_battery() -> None:
 
 
 def test_3d_interference_top_deck_electronics_and_camera() -> None:
-    # Exact envelopes on top deck from spec.py (including 23 mm tall Raspberry Pi 5 + Active Cooler)
+    # Exact envelopes on top deck from spec.py (including bare 16 mm tall Raspberry Pi 5)
     electronics: Dict[str, Tuple[np.ndarray, np.ndarray, np.ndarray]] = {
         "rpi5": (
             np.array(RPI5.center_mm, dtype=float),
@@ -865,7 +865,7 @@ def test_3d_interference_top_deck_electronics_and_camera() -> None:
                 f"Top-deck components '{names[i]}' and '{names[j]}' overlap or lack clearance: gap={gap:.2f} mm"
             )
 
-    # Verify 23 mm tall Pi 5 + Active Cooler also clears all 6 coxa servos below the top deck
+    # Verify bare 16 mm tall Pi 5 also clears all 6 coxa servos below the top deck
     for leg in LEG_CONFIGS:
         coxa_obb = _coxa_servo_obb(leg.hip_x_mm, leg.hip_y_mm, leg.mount_yaw_deg)
         gap = _obb_signed_distance_mm(*electronics["rpi5"], *coxa_obb)
@@ -1288,7 +1288,7 @@ def test_top_mounted_camera_clearances_and_bolt_access() -> None:
     for label, obstacle in (
         ("chassis_top_deck_x1.stl", top_deck),
         ("front chassis_standoff_column at (73, 0)", front_standoff),
-        ("Raspberry Pi 5 (+Active Cooler) at front", rpi5),
+        ("Raspberry Pi 5 at front", rpi5),
         ("Waveshare Bus Servo Adapter", waveshare),
         ("KLUNOXJ buck converter", lekiwi_buck),
         ("32x32x2 mm camera PCB (+10 deg)", cam_pcb),
@@ -1330,6 +1330,32 @@ def test_top_mounted_camera_clearances_and_bolt_access() -> None:
             height=4.0,
             label=f"camera_mount_32x32 M3 flange hole (0, {y_bolt})",
         )
+
+    # 5. Exact SO-ARM101 faceplate: '+' central lens-turret (16x16) + horizontal ear slot (27x6.5) clears 15.5x15.5 turret + 25x5.5 ears,
+    #    and all 4x self-tapping PA2.0/M2 pilot holes (Ø1.95 mm @ 27x27 mm pitch) are open & 100% backed (zero M2 nut traps!)
+    assert CAMERA.mount_pitch_mm == pytest.approx(27.0)
+    assert CAMERA.m2_pilot_d_mm == pytest.approx(1.95)
+    lens_and_ears = (
+        box(10.0, 15.5, 15.5, center=(1.0, 0.0, 0.0)) + box(8.0, 25.0, 5.5, center=(0.0, 0.0, 0.0))
+    ).rotate([0.0, CAMERA.tilt_down_deg, 0.0]).translate(list(CAMERA.center_mm))
+    assert (cam_mount_world ^ lens_and_ears).volume() < 1e-6, (
+        "camera_mount_32x32_x1.stl SO-ARM101 '+' cutout interferes with 15.5x15.5 lens turret or 25x5.5 side ears!"
+    )
+
+    cam_unrot = cam_mount_local.translate([-10.0, 0.0, -25.0]).rotate([0.0, -CAMERA.tilt_down_deg, 0.0])
+    hp = CAMERA.mount_pitch_mm * 0.5  # 13.5 mm
+    for dy in (-hp, hp):
+        for dz in (-hp, hp):
+            _assert_hole_open_and_backed(
+                cam_unrot,
+                center=(0.12, dy, dz),
+                axis="x",
+                inner_r=0.80,
+                ring_r_in=1.20,
+                ring_r_out=1.80,
+                height=3.8,
+                label=f"camera_mount_32x32 SO-ARM101 M2 pilot ({dy:+.1f}, {dz:+.1f})",
+            )
 
 
 

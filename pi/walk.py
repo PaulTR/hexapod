@@ -4,10 +4,11 @@
 Self-contained pure-Python runtime (zero NumPy/SciPy/MuJoCo/Rich).
 
 Usage:
-    python3 walk.py                    # Normal Xbox controller walking mode
-    python3 walk.py --scan             # Scan all 18 STS3215 servos & exit
-    python3 walk.py --keyboard         # Walk over SSH using keyboard fallback
-    python3 walk.py --dry-run --scan   # Bench-test without hardware serial port
+    python3 walk.py                              # Normal Xbox controller walking mode
+    python3 walk.py --policy policies/stand.onnx # Run trained ONNX RL policy
+    python3 walk.py --scan                       # Scan all 18 STS3215 servos & exit
+    python3 walk.py --keyboard                   # Walk over SSH using keyboard fallback
+    python3 walk.py --dry-run --scan             # Bench-test without hardware serial port
 """
 
 from __future__ import annotations
@@ -52,6 +53,7 @@ if not __package__:
     )
     from gait import GaitController, GaitParams
     from kinematics import solve_all_legs
+    from policy_runner import OnnxPolicyRunner
     from servo_bus import CalibrationMap, STS3215Bus, VirtualServoBus
     from xbox_controller import ControllerState, KeyboardControllerReader, XboxControllerReader
 else:
@@ -84,6 +86,7 @@ else:
     )
     from .gait import GaitController, GaitParams
     from .kinematics import solve_all_legs
+    from .policy_runner import OnnxPolicyRunner
     from .servo_bus import CalibrationMap, STS3215Bus, VirtualServoBus
     from .xbox_controller import ControllerState, KeyboardControllerReader, XboxControllerReader
 
@@ -131,6 +134,7 @@ class WalkRuntime:
         arm_ramp_s: float = ARM_RAMP_DURATION_S,
         telemetry_poll_interval: int = TELEMETRY_POLL_INTERVAL_TICKS,
         output_fn: Callable[[str], None] = print,
+        policy: Optional[OnnxPolicyRunner] = None,
     ) -> None:
         self.bus = bus
         self.controller = controller
@@ -143,6 +147,7 @@ class WalkRuntime:
         self.arm_ramp_s: float = max(0.05, float(arm_ramp_s))
         self.telemetry_poll_interval: int = max(1, int(telemetry_poll_interval))
         self._output = output_fn
+        self.policy: Optional[OnnxPolicyRunner] = policy
 
         self.state: str = STATE_DISARMED
         self.speed_presets = SPEED_PRESETS
@@ -164,10 +169,11 @@ class WalkRuntime:
         self.vy_cmd: float = 0.0
         self.wz_cmd: float = 0.0
 
-        # Arming ramp state
+        # Arming ramp & encoder tracking state
         self._arm_elapsed: float = 0.0
         self._arm_start_ticks: Dict[int, int] = {}
         self._arm_target_ticks: Dict[int, int] = {}
+        self._last_measured_ticks: Dict[int, int] = {}
 
         # Telemetry & safety tracking
         self._tick_count: int = 0
@@ -217,21 +223,25 @@ class WalkRuntime:
             )
             for slot in SERVO_SLOTS
         }
+        self._last_measured_ticks = dict(self._arm_start_ticks)
 
-        # Prepare GaitController cleanly at configured standing height with zero jump
-        self.gait.reset()
-        self.gait._posture_blend = 1.0
-        for leg in LEG_CONFIGS:
-            base = self.gait._base_targets[leg.name]
-            self.gait._foot_xy[leg.name] = (base[0], base[1])
-            self.gait._swing_start_xy[leg.name] = (base[0], base[1])
-            self.gait._in_swing[leg.name] = False
+        if self.policy is not None:
+            self._arm_target_ticks = self.calibration.angles_rad_to_ticks(self.policy.neutral_q_rad)
+        else:
+            # Prepare GaitController cleanly at configured standing height with zero jump
+            self.gait.reset()
+            self.gait._posture_blend = 1.0
+            for leg in LEG_CONFIGS:
+                base = self.gait._base_targets[leg.name]
+                self.gait._foot_xy[leg.name] = (base[0], base[1])
+                self.gait._swing_start_xy[leg.name] = (base[0], base[1])
+                self.gait._in_swing[leg.name] = False
 
-        stand_targets = {
-            leg.name: self.gait._base_targets[leg.name] for leg in LEG_CONFIGS
-        }
-        q_stand = solve_all_legs(stand_targets, clamp=True)
-        self._arm_target_ticks = self.calibration.angles_rad_to_ticks(q_stand)
+            stand_targets = {
+                leg.name: self.gait._base_targets[leg.name] for leg in LEG_CONFIGS
+            }
+            q_stand = solve_all_legs(stand_targets, clamp=True)
+            self._arm_target_ticks = self.calibration.angles_rad_to_ticks(q_stand)
 
         # Hold measured positions BEFORE enabling torque so servos never snap on engage
         self.bus.sync_write_positions(self._arm_start_ticks)
@@ -366,10 +376,35 @@ class WalkRuntime:
                 end_t = self._arm_target_ticks[sid]
                 interp[sid] = int(round((1.0 - smooth) * start_t + smooth * end_t))
             self.bus.sync_write_positions(interp)
+            self._last_measured_ticks = dict(interp)
 
             if alpha >= 1.0:
-                self.state = STATE_ARMED
-                self._output("\n[ARMED] Standing ready — move sticks gently to walk (B = E-Stop)")
+                if self.policy is not None:
+                    if hasattr(self.bus, "read_present_positions_fast"):
+                        measured_ticks = self.bus.read_present_positions_fast(
+                            fallback_ticks=self._last_measured_ticks
+                        )
+                    else:
+                        raw = self.bus.read_present_positions()
+                        measured_ticks = {
+                            slot.servo_id: (
+                                int(raw[slot.servo_id])
+                                if raw.get(slot.servo_id) is not None
+                                else self._last_measured_ticks[slot.servo_id]
+                            )
+                            for slot in SERVO_SLOTS
+                        }
+                    self._last_measured_ticks = dict(measured_ticks)
+                    q_measured = self.calibration.ticks_to_angles_rad(measured_ticks)
+                    self.policy.reset(q_measured)
+                    self.state = STATE_ARMED
+                    self._output(
+                        f"\n[ARMED] Policy active ({self.policy.task}/{self.policy.backend_short}) "
+                        "— move sticks gently (B = E-Stop)"
+                    )
+                else:
+                    self.state = STATE_ARMED
+                    self._output("\n[ARMED] Standing ready — move sticks gently to walk (B = E-Stop)")
 
         elif self.state == STATE_ARMED:
             if not ctrl_state.connected:
@@ -393,10 +428,24 @@ class WalkRuntime:
                 self.vy_cmd = _slew_limit(self.vy_cmd, vy_des, LINEAR_SLEW_M_S2 * dt)
                 self.wz_cmd = _slew_limit(self.wz_cmd, wz_des, YAW_SLEW_RAD_S2 * dt)
 
-            self.gait.set_command(vx=self.vx_cmd, vy=self.vy_cmd, wz=self.wz_cmd)
-            q18 = self.gait.step(dt)
-            ticks = self.calibration.angles_rad_to_ticks(q18)
-            self.bus.sync_write_positions(ticks)
+            if self.policy is not None:
+                measured_ticks = self.bus.read_present_positions_fast(
+                    fallback_ticks=self._last_measured_ticks
+                )
+                self._last_measured_ticks = dict(measured_ticks)
+                q_measured = self.calibration.ticks_to_angles_rad(measured_ticks)
+                q18 = self.policy.step(
+                    q_measured,
+                    (self.vx_cmd, self.vy_cmd, self.wz_cmd),
+                    dt=dt,
+                )
+                ticks = self.calibration.angles_rad_to_ticks(q18)
+                self.bus.sync_write_positions(ticks)
+            else:
+                self.gait.set_command(vx=self.vx_cmd, vy=self.vy_cmd, wz=self.wz_cmd)
+                q18 = self.gait.step(dt)
+                ticks = self.calibration.angles_rad_to_ticks(q18)
+                self.bus.sync_write_positions(ticks)
 
         self._tick_count += 1
         return self.state
@@ -410,6 +459,16 @@ class WalkRuntime:
             if self._last_ctrl_state.connected
             else "NO CTRL"
         )
+        if self.policy is not None:
+            mode_str = f"Policy:{self.policy.task}/{self.policy.backend_short}"
+            return (
+                f"[{self.state:<8}] "
+                f"{mode_str:<17} "
+                f"Spd:{int(round(self.speed_scale * 100)):>3}% "
+                f"v=({self.vx_cmd:+.2f},{self.vy_cmd:+.2f},{self.wz_cmd:+.2f}) "
+                f"Batt:{v_str} MaxT:{t_str} "
+                f"Ctrl:{ctrl_str}"
+            )
         return (
             f"[{self.state:<8}] "
             f"Gait:{self.gait.params.mode:<6} "
@@ -427,6 +486,7 @@ def print_banner(
     torque_pct: int,
     keyboard_mode: bool,
     dry_run: bool,
+    policy: Optional[OnnxPolicyRunner] = None,
 ) -> None:
     mode_tag = "DRY-RUN (Virtual Bus)" if dry_run else f"HARDWARE ({port})"
     cal_tag = (
@@ -440,6 +500,8 @@ def print_banner(
     print(f"  Bus         : {mode_tag}")
     print(f"  Torque Cap  : {torque_pct}% (KBT 12V 5A/10A BMS-safe)")
     print(f"  Calibration : {cal_tag}")
+    if policy is not None:
+        print(f"  Policy      : {policy.policy_path} (task={policy.task}, backend={policy.backend})")
     for w in calibration.warnings:
         print(f"  WARNING     : {w}")
     print("-------------------------------------------------------------------------")
@@ -542,6 +604,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Use non-blocking SSH keyboard controls instead of Xbox gamepad",
     )
+    parser.add_argument(
+        "--policy",
+        default=None,
+        help="Path to trained RL policy (.onnx or .policy.json); omit for analytical IK gait",
+    )
     return parser
 
 
@@ -561,12 +628,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return run_scan(bus)
 
         calibration = CalibrationMap.from_file(args.calibration)
+        policy = OnnxPolicyRunner(args.policy) if args.policy else None
         print_banner(
             port=bus.port,
             calibration=calibration,
             torque_pct=args.torque_pct,
             keyboard_mode=args.keyboard,
             dry_run=args.dry_run,
+            policy=policy,
         )
 
         controller = KeyboardControllerReader() if args.keyboard else XboxControllerReader()
@@ -576,6 +645,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             calibration=calibration,
             torque_pct=args.torque_pct,
             rate_hz=args.rate,
+            policy=policy,
         )
         runtime.initialize_safe_state()
 

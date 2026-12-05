@@ -573,7 +573,7 @@ def build_mjcf(
     ET.SubElement(
         trunk,
         "geom",
-        {"name": "col_trunk_elec", "type": "box", "size": "0.064 0.044 0.0135", "pos": "-0.005 0 0.040", "class": "collision"},
+        {"name": "col_trunk_elec", "type": "box", "size": "0.064 0.044 0.0115", "pos": "-0.005 0 0.0375", "class": "collision"},
     )
 
     # Local servo & horn rotations (exact parity with cad_generator.py)

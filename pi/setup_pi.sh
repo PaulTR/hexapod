@@ -5,30 +5,35 @@
 # Usage:
 #   bash ~/Documents/pi/setup_pi.sh
 #   bash ~/Documents/pi/setup_pi.sh --skip-xpadneo
+#   bash ~/Documents/pi/setup_pi.sh --skip-onnx
 
 set -euo pipefail
 
 SKIP_XPADNEO=0
+SKIP_ONNX=0
 for arg in "$@"; do
     case "$arg" in
         --skip-xpadneo)
             SKIP_XPADNEO=1
             ;;
+        --skip-onnx)
+            SKIP_ONNX=1
+            ;;
         -h|--help)
-            echo "Usage: bash setup_pi.sh [--skip-xpadneo]"
+            echo "Usage: bash setup_pi.sh [--skip-xpadneo] [--skip-onnx]"
             echo ""
             echo "Configures a Raspberry Pi 5 for the 18-DOF STS3215 Hexapod:"
             echo "  [1/6] Full USB power on non-PD 5V buck (usb_max_current_enable=1)"
             echo "  [2/6] Stable /dev/hexapod_servos & /dev/hexapod_cam udev rules + user groups"
             echo "  [3/6] Minimal apt packages (python3-venv, bluez, git, evtest)"
             echo "  [4/6] Xbox Series X Bluetooth Low Energy fixes (+ optional xpadneo)"
-            echo "  [5/6] Local Python virtualenv (.venv) with pyserial + evdev"
+            echo "  [5/6] Local Python virtualenv (.venv) with pyserial + evdev (+ optional onnxruntime)"
             echo "  [6/6] Next-step summary (reboot + optional EEPROM battery saver)"
             exit 0
             ;;
         *)
             echo "Error: Unknown option '$arg'" >&2
-            echo "Usage: bash setup_pi.sh [--skip-xpadneo]" >&2
+            echo "Usage: bash setup_pi.sh [--skip-xpadneo] [--skip-onnx]" >&2
             exit 1
             ;;
     esac
@@ -246,7 +251,18 @@ fi
 
 run_as_target_user "$SCRIPT_DIR/.venv/bin/pip" install --upgrade pip >/dev/null 2>&1 || true
 run_as_target_user "$SCRIPT_DIR/.venv/bin/pip" install -r "$SCRIPT_DIR/requirements.txt"
-echo "  Installed Python dependencies (pyserial, evdev) into $SCRIPT_DIR/.venv."
+echo "  Installed core Python dependencies (pyserial, evdev) into $SCRIPT_DIR/.venv."
+
+if [[ "$SKIP_ONNX" -eq 1 ]]; then
+    echo "  Note: ONNX Runtime skipped (--skip-onnx); analytical IK and pure-Python policy fallback still work."
+elif [[ -f "$SCRIPT_DIR/requirements-policy.txt" ]]; then
+    echo "  Installing optional ONNX policy runtime (requirements-policy.txt)..."
+    if run_as_target_user "$SCRIPT_DIR/.venv/bin/pip" install -r "$SCRIPT_DIR/requirements-policy.txt"; then
+        echo "  Installed ONNX policy runtime (onnxruntime, numpy) into $SCRIPT_DIR/.venv."
+    else
+        echo "  Warning: Could not install onnxruntime on this architecture (non-fatal; pure-Python policy fallback & analytical IK still work!)."
+    fi
+fi
 echo ""
 
 # ---------------------------------------------------------------------------
@@ -268,5 +284,7 @@ echo ""
 echo "  3. After reconnecting over SSH, test your hardware:"
 echo "     ~/Documents/pi/.venv/bin/python ~/Documents/pi/test_controller.py"
 echo "     ~/Documents/pi/run.sh --scan"
+echo "     ~/Documents/pi/stand.sh"
 echo "     ~/Documents/pi/run.sh"
+echo "     ~/Documents/pi/run.sh --policy ~/Documents/pi/policies/stand_policy.onnx"
 echo "============================================================"

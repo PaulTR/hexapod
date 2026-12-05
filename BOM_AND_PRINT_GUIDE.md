@@ -1,6 +1,6 @@
 # STS3215 18-DOF Hexapod — Bill of Materials, Print Guide & Wiring Reference
 
-Complete real-world build guide for the **18-DOF compact hexapod robot** (`~2.15 kg` / `2,151 g` total mass, CoM `[+1.47, -0.67, +5.72] mm`, `~385 mm` standing diameter, **Raspberry Pi 5 + Official Active Cooler**, **LeKiwi 12V→5V straight USB-C power harness**, **SO-ARM101 / LeKiwi style asymmetric `ST3215.dxf` `120 × M2` (`PA2.0`) screw-mounted slide-in motor brackets** (`8 × M2` on 6 deck-mounted coxa servos + `6 × M2` on 12 femur/tibia servos), **`4+4 × M3×6` dual-horn double-shear joints (`36.50 mm` exact SO-ARM101 flat clevis span)**, **serviceable top-down electronics deck (`4× M2.5` + `2× M3` blind heat-set brass inserts, `4×` SO-ARM101 teardrop push-in sockets for Waveshare's included brass standoffs, and twin WAGO 221-413 snap-in cradles with zero zip ties on electronics)**, **top-mounted `-10°` 32×32 mm USB nose camera**, `8` printable STLs, `28` printed pieces).
+Complete real-world build guide for the **18-DOF compact hexapod robot** (`~2.12 kg` / `2,124 g` total mass, CoM `[+0.95, -0.68, +5.17] mm`, `~385 mm` standing diameter, **bare Raspberry Pi 5**, **LeKiwi 12V→5V straight USB-C power harness**, **SO-ARM101 / LeKiwi style asymmetric `ST3215.dxf` `120 × M2` (`PA2.0`) screw-mounted slide-in motor brackets** (`8 × M2` on 6 deck-mounted coxa servos + `6 × M2` on 12 femur/tibia servos), **`4+4 × M3×6` dual-horn double-shear joints (`36.50 mm` exact SO-ARM101 flat clevis span)**, **serviceable top-down electronics deck (`4× M2.5` + `2× M3` blind heat-set brass inserts, `4×` SO-ARM101 teardrop push-in sockets for Waveshare's included brass standoffs, and twin WAGO 221-413 snap-in cradles with zero zip ties on electronics)**, **top-mounted `-10°` 32×32 mm USB nose camera**, `8` printable STLs, `28` printed pieces).
 
 > **Interactive 3D Guide:** Run `uv run hexapod-guide` and open `http://127.0.0.1:8765/assembly_guide/` to step through all 12 assembly stages in 3D, explode/collapse every part, inspect fasteners, and download each STL directly.
 
@@ -37,7 +37,7 @@ All 8 printable STLs are watertight 2-manifold binary STL files exported in mill
 | 2 | Chassis Top Deck | [chassis_top_deck_x1.stl](dist/stl/chassis_top_deck_x1.stl) | **Updated (Serviceable Top-Down)** | 1 | `170.0 × 148.0 × 16.6` | 79.6 g / **79.6 g** | PETG / PLA+ | 40% Gyroid, 4 walls | Flat top-up on build plate | **Organic / Tree** (underside seats) |
 | 3 | Chassis Standoff Column | [chassis_standoff_column_x6.stl](dist/stl/chassis_standoff_column_x6.stl) | Unchanged | 6 | `14.4 × 14.4 × 40.0` | 2.8 g / **16.6 g** | PETG / PLA+ | 40% Gyroid, 4 walls | Upright on flange end | **Organic / Tree** (top flange lip) |
 | 4 | Battery Cradle Hatch | [battery_cradle_hatch_x1.stl](dist/stl/battery_cradle_hatch_x1.stl) | Unchanged | 1 | `92.0 × 62.6 × 20.5` | 18.8 g / **18.8 g** | PETG / PLA+ | 40% Gyroid, 4 walls | Flat base down on build plate | **Organic / Tree** (mounting ears & slots) |
-| 5 | Front 32×32mm USB Camera Mount | [camera_mount_32x32_x1.stl](dist/stl/camera_mount_32x32_x1.stl) | Unchanged | 1 | `23.8 × 41.0 × 44.1` | 6.7 g / **6.7 g** | PETG / PLA+ | 40% Gyroid, 4 walls | Mounting flange down on build plate | **Organic / Tree** (tilted bezel & brace) |
+| 5 | Front 32×32mm USB Camera Mount (SO-ARM101 Faceplate) | [camera_mount_32x32_x1.stl](dist/stl/camera_mount_32x32_x1.stl) | **Updated** | 1 | `23.5 × 41.0 × 44.1` | 6.2 g / **6.2 g** | PETG / PLA+ | 40% Gyroid, 4 walls | Mounting flange down on build plate | **Organic / Tree** (tilted bezel & brace) |
 | 6 | Coxa Dual-Axis Clevis Bracket | [coxa_clevis_bracket_x6.stl](dist/stl/coxa_clevis_bracket_x6.stl) | Unchanged | 6 | `73.2 × 35.9 × 56.7` | 15.9 g / **95.6 g** | PETG / PLA+ | 40% Gyroid, 4 walls | Flat spine or side down | **Organic / Tree** (dual clevis & side plates) |
 | 7 | Femur Link (78 mm) | [femur_link_x6.stl](dist/stl/femur_link_x6.stl) | Unchanged | 6 | `88.0 × 47.2 × 30.8` | 9.9 g / **59.4 g** | PETG / PLA+ | 40% Gyroid, 4 walls | Side arm flat on build plate | **Organic / Tree** (upper clevis & side plates) |
 | 8 | Tibia Link (94 mm reach) | [tibia_link_x6.stl](dist/stl/tibia_link_x6.stl) | Unchanged | 6 | `105.8 × 44.1 × 23.6` | 19.9 g / **119.1 g** | PETG / PLA+ | 40% Gyroid, 4 walls | Flat side down on build plate | **Organic / Tree** (upper clevis & taper) |
@@ -55,12 +55,12 @@ All 8 printable STLs are watertight 2-manifold binary STL files exported in mill
 |---|---:|---|---:|---|
 | **Feetech STS3215 (1:345) Bus Servos** | 18 | 30 kg·cm (`2.94 N·m`) @ 12V, `45.22×24.72×35.0 mm` | 990 g | Includes 18× Ø20 mm 25T M3-threaded aluminum horns, 18× M3-threaded rear idler horns, `M2` (`PA2.0`) body screws, `M3×6` center shaft & `PA3.0×5` idler screws, and 18× 3-pin TTL bus cables |
 | **KBT 12V 5200mAh Li-ion Pack** | 1 | Bare leads, `70×55×38 mm`, **5A cont / 10A peak BMS** | 295 g | Mounts in lower central `battery_cradle_hatch` at lowest CG (`Z = -24 mm`) |
-| **Raspberry Pi 5 (+ Official Active Cooler & microSD)** | 1 | `85×56×23 mm` (incl. cooler), `58×49 mm` M2.5 pattern | 72 g | Mounted front-center `(+41, -10)`, rotated `-90°` on `4× M2.5` blind heat-set bosses (`Z = +33 mm` PCB): 40-pin GPIO faces `+X`, Ethernet/USB-A face `-Y`, microSD + power button face `+Y`, USB-C power at `(+13.0, +21.3 mm)` facing `-X` into a `26.5 mm` open corridor toward the buck (`~39 mm` run) |
+| **Raspberry Pi 5 (+ microSD)** | 1 | `85×56×16 mm` (bare board), `58×49 mm` M2.5 pattern | 46 g | Mounted front-center `(+41, -10)`, rotated `-90°` on `4× M2.5` blind heat-set bosses (`Z = +33 mm` PCB): 40-pin GPIO faces `+X`, Ethernet/USB-A face `-Y`, microSD + power button face `+Y`, USB-C power at `(+13.0, +21.3 mm)` facing `-X` into a `26.5 mm` open corridor toward the buck (`~39 mm` run) |
 | **Waveshare Bus Servo Adapter (A)** | 1 | `42×33×14 mm`, `37×28 mm` M2.5 pattern, dual TTL ports | 15 g | Mounted rear-left `(-30, +31)` (`yaw = +90°`) on its **4× included M2.5 brass hex standoffs** pressed into SO-ARM101 `Ø5.00 mm` blind teardrop sockets; set mode jumper to **Position B (USB-to-Serial)**; USB-C faces `+Y` open air, 12V terminal faces `-Y`, Port 1 = Left legs (IDs 1–9), Port 2 = Right legs (IDs 10–18) |
 | **KLUNOXJ 12V→5V 5A Potted Buck Converter (Straight USB-C)** | 1 | `46×32×18 mm` body + `56.0 mm` short-side mounting ears, `5.0–5.15V` regulated | 45 g | Mounted rear-mid `(-24, -15)` (`yaw = 0°`) on a coplanar `+2.0 mm` raised bed (`Z = +28 mm`) with 4 low corner alignment L-bumpers (`22 mm` wide-open `±X` ear/wire ends) and bolted directly from above into **`2× M3` blind heat-set brass inserts** at `(-52, -15)` & `(+4, -15)` (zero zip ties!) |
 | **WAGO 221-413 3-Port Lever Connectors** | 2 | `19×19×8.5 mm` each, 32A rated | 10 g | Snap directly into rear symmetric side-retention cradles at `(-70, +21)` (`+12V` left) and `(-70, -21)` (`GND` right) with **100% open top orange levers** and **zero zip ties** |
 | **5.5×2.1 mm DC Barrel Pigtail** (LeKiwi) | 1 | 18–20 AWG bare-to-barrel (or direct screw terminals) | ~15 g | Feeds 12V from WAGO blocks to Waveshare Bus Servo Adapter |
-| **720P 120° DFOV USB 2.0 UVC Camera** | 1 | `32×32×22 mm` board (`28×28 mm` M2 pitch), Ø16 mm lens | 20 g | Top-mounted above front top deck in `camera_mount_32x32` at `-10°` downward tilt (`Z = +51 mm`, clearing front standoff & rear USB cord) |
+| **720P 120° DFOV USB 2.0 UVC Camera** | 1 | `32×32×22 mm` board (SO-ARM101 `27×27 mm` pitch, `16×16` turret + `27×6.5` ear cutout) | 20 g | Top-mounted above front top deck in `camera_mount_32x32` at `-10°` downward tilt (`Z = +51 mm`, clearing front standoff & rear USB cord) |
 | **Short USB-A → USB-C Data Cable** | 1 | 15 cm shielded | ~15 g | Connects Raspberry Pi 5 USB-A to Waveshare Bus Servo Adapter USB-C |
 
 ### B. Fasteners, Nuts & Bench Consumables (Audited ST3215.dxf Stackups)
@@ -71,8 +71,7 @@ All 8 printable STLs are watertight 2-manifold binary STL files exported in mill
 |---|---|---:|---:|---|
 | **M2 (`PA2.0`) Body Screws** | `M2 × 6 mm` (`PA2.0`) Pan / Socket Head Screw | 72 | 100 pcs *(incl. with STS3215)* | **12 leg servos × 6**: `36×` femur servos in `coxa_clevis_bracket` (`4×` on `+Y` sticker side + `2×` lower-front on open `-Y` wire side) + `36×` tibia servos in `femur_link` (`4×` on `+Y` sticker side + `2×` rear on open `-Y` wire side) — exact SO-ARM101 open wire-side slide-in |
 | **M2 (`PA2.0`) Body Screws** | `M2 × 8 mm` (`PA2.0`) Pan / Socket Head Screw *(or `M2×6`)* | 48 | 48+ pcs *(incl. with STS3215)* | **6 coxa servos × 8**: `24×` from underneath `chassis_bottom_deck` (`24.45×20.50 mm` pitch) + `24×` from above `chassis_top_deck` (`20.70×20.50 mm` pitch, `24/24` unobstructed vertical bores recessed flush below `Z=+26 mm` in Step 4 before electronics!) — **`120 pcs` M2 (`PA2.0`) body screws total** |
-| **M2 Camera Screws** | `M2 × 8 mm` Socket Head Cap Screw | 4 | 10 pcs | `32×32 mm` USB camera PCB to `camera_mount_32x32` |
-| **M2 Nuts** | `M2` Hex Nut (`4.0 mm` AF) | 4 | 10 pcs | Captive pockets behind `camera_mount_32x32` |
+| **M2 Camera Screws** | `PA2.0 / M2 × 6 mm` Self-Tapping Servo Screws *(same small screws as STS3215 motors!)* | 4 | *(included w/ servos)* | `32×32 mm` USB camera PCB directly into SO-ARM101 `Ø1.95 mm` pilot holes on `camera_mount_32x32` (zero M2 nuts needed) |
 | **M2.5 Heat-Set Inserts** | `M2.5 × 4 mm` (`OD 3.5–3.6 mm`) Heat-Set Brass Insert | 4 | 10 pcs | Pressed top-down into the `4×` blind Pi 5 bosses (`Ø3.60 × 5.5 mm`, `7.5 mm` solid floor beneath) on `chassis_top_deck_x1.stl` |
 | **M2.5 Screws (Pi 5)** | `M2.5 × 6 mm` (or `M2.5 × 8 mm`) Socket / Pan Head Screw | 4 | 10 pcs | Bolts Raspberry Pi 5 (`1.6 mm` PCB) top-down directly into the `4× M2.5` blind heat-set brass inserts |
 | **Waveshare Brass Standoffs & M2.5 Screws** | `4× M2.5` Brass Hex Standoffs + `4× M2.5` Screws | 4 sets | *(included with Waveshare)* | Waveshare's included brass hex standoffs press straight into the `4×` SO-ARM101 `Ø5.00 mm` blind teardrop sockets (`4.5 mm` deep, `6.5 mm` solid floor); Waveshare PCB bolts top-down with its included M2.5 screws |
@@ -103,7 +102,7 @@ flowchart LR
     CAP["Optional 2200 uF 16V\nLow-ESR Capacitor\n(Across 12V Terminals)"]
     WS["Waveshare Bus Servo Adapter (A)\nJumper: Position B (USB-to-Serial)\n5.5x2.1mm DC Barrel / 12V Screw In"]
     BUCK["KLUNOXJ 12V -> 5V 5A\nPotted Buck Converter\n(Straight USB-C Output Lead)"]
-    PI["Raspberry Pi 5 (+ Active Cooler)\nNative USB-C 5V/5A Power Port\nFront-Center (+13.0, +21.3 mm) | PMIC Protected"]
+    PI["Raspberry Pi 5\nNative USB-C 5V/5A Power Port\nFront-Center (+13.0, +21.3 mm) | PMIC Protected"]
     CAM["720P 120° USB Camera\n(32x32mm, Top-Mounted Front Nose)"]
 
     BAT -- "+12V Red" --> WPOS
@@ -120,7 +119,7 @@ flowchart LR
 
 ### B. Raspberry Pi 5 Power, Mandatory OS Setup & Persistent `udev` Ports
 
-Powering the Raspberry Pi 5 through its **native USB-C power port** preserves the full onboard PMIC, over-voltage, and reverse-polarity protections — zero bare GPIO power wiring is required. The Pi 5 mounts front-center at `(+41.0, -10.0)` (`yaw = -90°`) on `7.0 mm` blind `M2.5` heat-set bosses (`PCB Z = +33.0 mm`) with open top-deck clearance for the official **Active Cooler (`23 mm` tall)**:
+Powering the Raspberry Pi 5 through its **native USB-C power port** preserves the full onboard PMIC, over-voltage, and reverse-polarity protections — zero bare GPIO power wiring is required. The bare Pi 5 (`16 mm` tall) mounts front-center at `(+41.0, -10.0)` (`yaw = -90°`) on `7.0 mm` blind `M2.5` heat-set bosses (`PCB Z = +33.0 mm`) with unobstructed open-air passive airflow across the top deck:
 - **Direct straight USB-C power port**: sits at deck coordinates `(+13.0, +21.3 mm)` facing `-X` into a **`26.5 mm` wide open central corridor** directly facing the KLUNOXJ 12V→5V buck converter (`(-24, -15)`) — giving a clean, short **`~39 mm` straight USB-C run** with zero sharp bends.
 - **Port accessibility**: 40-pin GPIO faces `+X` (front), Ethernet + 4× USB-A face `-Y` (right open air), and microSD + Pi 5 tactile power button face `+Y` (left open air).
 
@@ -259,11 +258,11 @@ uv run hexapod-setup-servos --port /dev/ttyACM0 --scan
 
 ## 4. KBT 12V 5200mAh BMS Current Budget & Charging Safety
 
-### Real-World Current Budget (`2.15 kg` Total Mass, Raspberry Pi 5 + Active Cooler + Camera)
+### Real-World Current Budget (`2.12 kg` Total Mass, Raspberry Pi 5 + Camera)
 
-The KBT 12V 5200mAh Li-ion pack (`3S` internal Li-ion with BMS) is rated for **5.0 A continuous discharge / ~10.0 A peak overcurrent cutoff**. With **Raspberry Pi 5 + Active Cooler + 720P USB Camera** drawing **`~8.0 W` nominal (`~0.76 A @ 12V` through the 88%-efficient LeKiwi buck)**, our compact leg geometry (`L_coxa = 46 mm`, `L_femur = 78 mm`, `L_tibia = 108 mm`), tuned tripod stance radius, and **60% firmware torque cap (`1.76 N·m`)** keep the hexapod inside the BMS envelope:
+The KBT 12V 5200mAh Li-ion pack (`3S` internal Li-ion with BMS) is rated for **5.0 A continuous discharge / ~10.0 A peak overcurrent cutoff**. With **Raspberry Pi 5 + 720P USB Camera** drawing **`~8.0 W` nominal (`~0.76 A @ 12V` through the 88%-efficient LeKiwi buck)**, our compact leg geometry (`L_coxa = 46 mm`, `L_femur = 78 mm`, `L_tibia = 108 mm`), tuned tripod stance radius, and **60% firmware torque cap (`1.76 N·m`)** keep the hexapod inside the BMS envelope:
 
-| Operating Regime | 18× STS3215 Servo Draw | Pi 5 + Cooler + Cam (`8.0 W @ 88%`) | Total 12V Battery Draw | KBT 5A BMS Status |
+| Operating Regime | 18× STS3215 Servo Draw | Pi 5 + Cam (`8.0 W @ 88%`) | Total 12V Battery Draw | KBT 5A BMS Status |
 |---|---:|---:|---:|---|
 | Idle (torque off, Pi 5 + cam active) | ~0.90 A | ~0.76 A | **~1.66 A** | Safe (33% cont) |
 | Static Neutral Stance (6 feet grounded) | ~1.80 A | ~0.76 A | **~2.56 A** | Safe (51% cont) |
@@ -301,7 +300,7 @@ If future on-device vision inference + fast RL gaits outgrow the KBT pack's 5A c
 Check power and thermal health on the Raspberry Pi 5 during walking tests:
 ```bash
 vcgencmd get_throttled   # 0x0 = zero undervoltage or thermal throttling!
-vcgencmd measure_temp    # Active Cooler typically keeps Pi 5 around 45–60 °C under load
+vcgencmd measure_temp    # Watch SoC temp under sustained inference (passive open-deck airflow; throttles at 80 °C)
 ```
 If `get_throttled` reports bit `0x1` or `0x10000` (undervoltage detected):
 1. Confirm `usb_max_current_enable=1` is present in `/boot/firmware/config.txt`.

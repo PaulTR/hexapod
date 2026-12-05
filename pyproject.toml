@@ -21,14 +21,25 @@ dependencies = [
     "pyserial>=3.5",
 ]
 
+[project.optional-dependencies]
+rl = [
+    "torch>=2.3.0",
+    "onnx>=1.16.0",
+    "onnxruntime>=1.19.0",
+    "onnxscript>=0.1.0",
+]
+
 [project.scripts]
 hexapod-build = "hexapod.cli:main"
 hexapod-sim = "hexapod.sim_app:main"
 hexapod-guide = "hexapod.guide_server:main"
 hexapod-setup-servos = "hexapod.setup_servos:main"
+hexapod-train = "rl.train_ppo:main"
+hexapod-eval = "rl.eval_policy:main"
+hexapod-export-onnx = "rl.export_onnx:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["hexapod"]
+packages = ["hexapod", "rl"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -171,20 +171,20 @@ class BatterySpec:
 
 @dataclass(frozen=True)
 class Pi5Spec:
-    """Raspberry Pi 5 (with official Active Cooler) powered via native USB-C 5V/5A port."""
+    """Bare Raspberry Pi 5 (no active cooler) powered via native USB-C 5V/5A port."""
 
-    model_name: str = "Raspberry Pi 5 (with Active Cooler)"
+    model_name: str = "Raspberry Pi 5"
     length_mm: float = 85.0
     width_mm: float = 56.0
-    height_mm: float = 23.0  # 1.6 mm PCB + Active Cooler finned heatsink & blower housing
+    height_mm: float = 16.0  # 1.6 mm PCB + 14.4 mm stacked USB-A / Ethernet ports (bare board, no cooler)
     mount_pitch_x_mm: float = 58.0
     mount_pitch_y_mm: float = 49.0
-    mass_g: float = 72.0  # ~46 g board + ~26 g official Active Cooler
+    mass_g: float = 46.0  # Bare Raspberry Pi 5 board (no active cooler)
     # Mounted front-center, rotated -90 deg around Z on top deck: 56 mm along X, 85 mm along Y.
-    # 4x M2.5 blind heat-set bosses symmetric at (+16.5/+65.5, +/-29.0); PCB bottom Z = +33.0 mm -> center Z = +44.5 mm.
+    # 4x M2.5 blind heat-set bosses symmetric at (+16.5/+65.5, +/-29.0); PCB bottom Z = +33.0 mm -> center Z = +41.0 mm.
     # USB-C 5V power port at (+13.0, +21.3 mm) faces -X into a 26.5 mm open corridor toward KLUNOXJ buck;
     # 4x USB-A + Ethernet face -Y open air; microSD + power button face +Y open air; 40-pin GPIO faces +X.
-    center_mm: Tuple[float, float, float] = (41.0, -10.0, 44.5)
+    center_mm: Tuple[float, float, float] = (41.0, -10.0, 41.0)
     yaw_deg: float = -90.0
     standoff_z_mm: float = 7.0
     power_input: str = "USB-C 5V/5A (KLUNOXJ 12V->5V Buck, straight plug at deck (+13.0, +21.3 mm) facing -X corridor)"
@@ -252,14 +252,20 @@ class WagoSpec:
 
 @dataclass(frozen=True)
 class CameraSpec:
-    """720P USB 2.0 UVC Camera Module (32x32mm, 120 deg DFOV) on front nose bracket."""
+    """720P USB 2.0 UVC Camera Module (32x32mm, 120 deg DFOV) on SO-ARM101-style front nose bracket."""
 
     model_name: str = "720P USB 2.0 UVC Camera (120 deg DFOV)"
     board_width_mm: float = 32.0
     board_height_mm: float = 32.0
     depth_mm: float = 22.0
-    mount_pitch_mm: float = 28.0
+    # Exact SO-ARM101 wrist-camera faceplate pattern (measured from official SO-ARM101 STLs):
+    # 27.0 x 27.0 mm 4x self-tapping M2 (PA2.0) pilot holes (Ø1.95 mm, zero nuts) + '+' lens/ear cutout
+    mount_pitch_mm: float = 27.0
+    m2_pilot_d_mm: float = 1.95
     lens_clearance_d_mm: float = 16.0
+    lens_square_cutout_mm: float = 16.0
+    lens_ear_slot_w_mm: float = 27.0
+    lens_ear_slot_h_mm: float = 6.5
     mass_g: float = 20.0
     dfov_deg: float = 120.0
     fovy_deg: float = 78.0  # Vertical FOV for 16:9 720p sensor with 120 deg diagonal FOV
@@ -426,7 +432,7 @@ def estimate_battery_current_a(
     joint_torques_nm,
     pi_camera_power_w: float = RPI5.total_logic_power_w,
 ) -> float:
-    """Estimate total 12V KBT battery draw (A) across 18 servos + Pi 5 (Active Cooler) & camera via LeKiwi buck."""
+    """Estimate total 12V KBT battery draw (A) across 18 servos + Pi 5 & camera via LeKiwi buck."""
     servo_current = sum(estimate_servo_current_a(float(t)) for t in joint_torques_nm)
     logic_current_12v = pi_camera_power_w / (BATTERY.nominal_voltage_v * BUCK.efficiency)
     return servo_current + logic_current_12v

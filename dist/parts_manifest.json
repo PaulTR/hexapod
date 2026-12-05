@@ -45,19 +45,19 @@
     "min_standoff_gap_mm": 8.853
   },
   "mass_budget": {
-    "printed_parts_g": 457.01,
+    "printed_parts_g": 456.53,
     "printed_pieces_count": 28,
     "servos_18x_g": 990.0,
     "horns_and_fasteners_g": 162.0,
     "battery_g": 295.0,
-    "electronics_g": 162.0,
+    "electronics_g": 136.0,
     "wiring_and_misc_g": 85.0,
-    "total_robot_mass_g": 2151.01,
-    "total_robot_mass_kg": 2.151,
+    "total_robot_mass_g": 2124.53,
+    "total_robot_mass_kg": 2.1245,
     "assembled_com_mm": [
-      1.47,
-      -0.67,
-      5.72
+      0.95,
+      -0.68,
+      5.17
     ]
   },
   "printable_parts": {
@@ -305,42 +305,42 @@
         0.0
       ],
       "bbox_max_mm": [
-        15.781,
+        15.486,
         20.5,
         44.055
       ],
       "extents_mm": [
-        23.781,
+        23.486,
         41.0,
         44.055
       ],
-      "volume_cm3": 9.8836,
-      "mass_g": 6.721,
+      "volume_cm3": 9.1782,
+      "mass_g": 6.241,
       "com_mm": [
-        7.112,
-        0.0,
-        16.751
+        6.77,
+        -0.0,
+        16.051
       ],
       "inertia_kg_m2": [
         [
-          2.364357e-06,
-          -1.430594e-15,
-          -3.74718e-07
+          2.257966e-06,
+          5.628359e-16,
+          -3.506065e-07
         ],
         [
-          -1.430594e-15,
-          1.428173e-06,
-          -2.03336e-15
+          5.628359e-16,
+          1.35752e-06,
+          4.651689e-16
         ],
         [
-          -3.74718e-07,
-          -2.03336e-15,
-          1.327217e-06
+          -3.506065e-07,
+          4.651689e-16,
+          1.268075e-06
         ]
       ],
       "watertight": true,
-      "num_triangles": 968,
-      "total_mass_g": 6.721,
+      "num_triangles": 824,
+      "total_mass_g": 6.241,
       "material": "PETG (or PLA+)",
       "infill_pct": 40,
       "infill_pattern": "Gyroid",
@@ -349,7 +349,7 @@
       "print_orientation": "Mounting flange down on build plate",
       "supports": "Organic / Tree (tilted bezel & brace)",
       "color_hex": "#0f766e",
-      "notes": "Top-mounted front nose bracket on (80, +/-14) M3 holes holding 32x32mm 120 deg DFOV UVC camera at -10 deg tilt (Z=+51 mm) with wide-open rear USB path clearing front standoff, \u00d816.5mm lens bore, and M2 captive nuts."
+      "notes": "Top-mounted front nose bracket on (80, +/-14) M3 holes with exact SO-ARM101 wrist-camera faceplate (16x16 mm lens turret + 27x6.5 mm ear wing cutout, 4x \u00d81.95 mm self-tapping PA2.0/M2 motor-screw pilot holes at 27x27 mm pitch, zero M2 nuts) tilted -10 deg at Z=+51 mm with wide-open rear USB path clearing front standoff."
     },
     "coxa_clevis_bracket": {
       "part_id": "coxa_clevis_bracket",
@@ -627,7 +627,7 @@
     },
     "rpi5": {
       "part_id": "rpi5",
-      "name": "Raspberry Pi 5 (with Active Cooler)",
+      "name": "Raspberry Pi 5",
       "filename": "rpi5.stl",
       "mesh_path": "hardware_stl/rpi5.stl",
       "color_hex": "#15803d",
@@ -635,44 +635,44 @@
       "bbox_min_mm": [
         -43.0,
         -28.0,
-        -11.5
+        -8.0
       ],
       "bbox_max_mm": [
         44.0,
         28.0,
-        11.5
+        8.0
       ],
       "extents_mm": [
         87.0,
         56.0,
-        23.0
+        16.0
       ],
-      "volume_cm3": 47.9013,
-      "mass_g": 72.0,
+      "volume_cm3": 23.6949,
+      "mass_g": 46.0,
       "com_mm": [
-        4.999,
-        0.361,
-        -2.681
+        13.746,
+        0.741,
+        -2.767
       ],
       "inertia_kg_m2": [
         [
-          1.625782e-05,
-          1.09249e-06,
-          3.39255e-07
+          1.368949e-05,
+          2.28581e-06,
+          -2.646476e-06
         ],
         [
-          1.09249e-06,
-          3.983901e-05,
-          -6.666347e-08
+          2.28581e-06,
+          3.158336e-05,
+          -6.577013e-08
         ],
         [
-          3.39255e-07,
-          -6.666347e-08,
-          5.07525e-05
+          -2.646476e-06,
+          -6.577013e-08,
+          4.336061e-05
         ]
       ],
       "watertight": true,
-      "num_triangles": 1430
+      "num_triangles": 388
     },
     "waveshare_adapter": {
       "part_id": "waveshare_adapter",
@@ -892,32 +892,32 @@
         32.0,
         32.0
       ],
-      "volume_cm3": 6.2238,
+      "volume_cm3": 6.0768,
       "mass_g": 20.0,
       "com_mm": [
-        3.347,
-        0.0,
-        -0.29
+        3.15,
+        -0.0,
+        -0.297
       ],
       "inertia_kg_m2": [
         [
-          1.613522e-06,
-          -1.239842e-23,
-          -5.543392e-08
+          1.636141e-06,
+          7.196435e-24,
+          -5.56109e-08
         ],
         [
-          -1.239842e-23,
-          1.791403e-06,
-          1.417681e-24
+          7.196435e-24,
+          1.767231e-06,
+          1.670436e-24
         ],
         [
-          -5.543392e-08,
-          1.417681e-24,
-          1.74396e-06
+          -5.56109e-08,
+          1.670436e-24,
+          1.776902e-06
         ]
       ],
       "watertight": true,
-      "num_triangles": 268
+      "num_triangles": 300
     }
   },
   "assembly_steps": [
@@ -2146,7 +2146,7 @@
     {
       "instance_id": "rpi5_0",
       "part_id": "rpi5",
-      "label": "Raspberry Pi 5 (with Active Cooler)",
+      "label": "Raspberry Pi 5",
       "mesh_path": "hardware_stl/rpi5.stl",
       "category": "hardware",
       "color_hex": "#15803d",
@@ -2154,7 +2154,7 @@
       "position_mm": [
         41.0,
         -10.0,
-        44.5
+        41.0
       ],
       "rotation_rpy_deg": [
         0.0,
@@ -2180,7 +2180,7 @@
       ],
       "fasteners": "4x M2.5x6 top screws into blind M2.5 heat-set inserts at (+16.5/+65.5, +/-29.0); USB-C 5V port at (+13.0, +21.3) facing -X corridor",
       "material": "Hardware",
-      "mass_g": 72.0,
+      "mass_g": 46.0,
       "leg": null,
       "servo_id": null
     },
@@ -2385,7 +2385,7 @@
       ],
       "fasteners": "2x M3x10 screws + captive M3 nuts into front top deck",
       "material": "PETG (or PLA+)",
-      "mass_g": 6.721,
+      "mass_g": 6.241,
       "leg": null,
       "servo_id": null
     },
@@ -2424,7 +2424,7 @@
         0.0,
         12.0
       ],
-      "fasteners": "4x M2x8 screws + 4x M2 captive hex nuts (-10 deg downward tilt)",
+      "fasteners": "4x M2 (PA2.0) motor screws into SO-ARM101 \u00d81.95 mm pilot holes (27x27 mm, zero M2 nuts; -10 deg tilt)",
       "material": "Hardware",
       "mass_g": 20.0,
       "leg": null,

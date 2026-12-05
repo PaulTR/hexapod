@@ -99,7 +99,7 @@ const STEP_DETAILS = {
   },
   5: {
     time: "~20 min",
-    tools: ["Soldering iron (~230-250 C PETG)", "4x M2.5 + 2x M3 blind heat-set brass inserts", "4x Waveshare included M2.5 brass hex standoffs", "4x M2.5x6/8 + 2x M3x8 screws + 4x Waveshare M2.5 screws", "Raspberry Pi 5 (+ Active Cooler)", "KLUNOXJ / LeKiwi 12V->5V 5A straight USB-C buck", "2x WAGO 221-413 (snap-in, zero zip ties!)"],
+    tools: ["Soldering iron (~230-250 C PETG)", "4x M2.5 + 2x M3 blind heat-set brass inserts", "4x Waveshare included M2.5 brass hex standoffs", "4x M2.5x6/8 + 2x M3x8 screws + 4x Waveshare M2.5 screws", "Raspberry Pi 5", "KLUNOXJ / LeKiwi 12V->5V 5A straight USB-C buck", "2x WAGO 221-413 (snap-in, zero zip ties!)"],
     callout: {
       level: "danger",
       title: "100% TOP-DOWN SERVICEABLE MOUNT — KEEP PI 5 USB-C UNPLUGGED UNTIL STEP 12!",
@@ -111,22 +111,21 @@ const STEP_DETAILS = {
       "Snap both WAGO 221-413 lever-nut blocks straight down into the rear symmetric side-retention cradles at (-70.0, +21.0) (+12V Red, left) and (-70.0, -21.0) (GND Black, right) with wires entering the wide-open 14.65 mm +X side — twin beveled side-clips retain each block with zero zip ties while keeping all top orange levers 100% unobstructed!",
       "Seat the KLUNOXJ 12V->5V 5A potted buck converter (46 x 32 x 18 mm body) onto the rear-mid coplanar +2.0 mm raised bed at (-24.0, -15.0) (yaw = 0°, 4 low corner alignment L-bumpers with 22 mm wide-open ±X ear/wire ends) and bolt strictly from above using 2x M3x8 screws into the 2x M3 blind heat-set inserts.",
       "Bolt Waveshare Bus Servo Adapter (A) onto the 4 pressed brass standoffs at rear-left (-30.0, +31.0) (yaw = +90°: USB-C faces +Y open air, 12V screw terminal faces -Y toward WAGO/Buck, Port 1 & 2 headers sit directly over the (-28.0, +27.0) under-board bus bay) using its 4x included M2.5 screws; verify mode jumper is on Position B (USB-to-Serial) and optionally wire a 2200 uF 16V low-ESR capacitor across the 12V terminals.",
-      "Bolt Raspberry Pi 5 (with official Active Cooler pre-installed — open top deck clears the 23 mm heatsink/blower) onto the 4x 7.0 mm front-center bosses at (+41.0, -10.0) (yaw = -90°: 40-pin GPIO faces +X front, 4x USB-A & Ethernet face -Y right open air, microSD & power button face +Y left open air, and USB-C power sits at (+13.0, +21.3 mm) facing -X into a 26.5 mm open corridor) using 4x M2.5x6/8 screws strictly from above.",
+      "Bolt Raspberry Pi 5 onto the 4x 7.0 mm front-center bosses at (+41.0, -10.0) (yaw = -90°: 40-pin GPIO faces +X front, 4x USB-A & Ethernet face -Y right open air, microSD & power button face +Y left open air, and USB-C power sits at (+13.0, +21.3 mm) facing -X into a 26.5 mm open corridor) using 4x M2.5x6/8 screws strictly from above.",
       "Land KBT battery leads (up from (-64, 0) bay), Waveshare 12V leads (via (-30, 5.5) trough), and KLUNOXJ buck 12V leads into the +12V and GND WAGO 221-413 lever ports — leave the KBT +12V lever OPEN until Step 12. Route the buck's straight USB-C cable across the short ~39 mm central corridor to Pi 5 (+13.0, +21.3 mm) (leave unplugged until Step 12) and connect the 15 cm USB-A to USB-C data cable from a Pi 5 USB-A port to the Waveshare adapter."
     ]
   },
   6: {
     time: "~10 min",
-    tools: ["1.5 mm & 2.5 mm hex drivers", "4x M2x8 screws + 4x M2 hex nuts", "2x M3x10 screws + 2x M3 hex nuts"],
+    tools: ["1.5 mm / PH1 & 2.5 mm hex drivers", "4x M2 (PA2.0) motor screws (self-tapping, zero M2 nuts)", "2x M3x10 screws + 2x M3 hex nuts"],
     callout: {
       level: "info",
-      title: "Top-Mounted -10 deg Nose Bracket & Wide-Open Rear USB Routing",
-      text: "camera_mount_32x32_x1.stl bolts on TOP of chassis_top_deck_x1.stl using the existing (80, ±14) M3 holes, lifting the -10 deg tilted 120 deg DFOV camera to Z = +51 mm so the rear USB cord sits 24 mm above the front standoff column with unobstructed vertical hex-key access."
+      title: "SO-ARM101 Faceplate Top-Mounted -10 deg Nose Bracket (Zero M2 Nuts!)",
+      text: "camera_mount_32x32_x1.stl replicates the exact SO-ARM101 wrist-camera faceplate (16×16 mm lens turret + 27×6.5 mm horizontal ear cutout and 4× Ø1.95 mm self-tapping PA2.0/M2 pilot holes at 27×27 mm pitch — using the exact same small screws as the STS3215 motors, no M2 nuts!). Bolts on TOP of chassis_top_deck_x1.stl at (80, ±14) so the rear USB cord clears the front standoff by 24 mm."
     },
     actions: [
-      "Press 4x M2 captive hex nuts into the rear nut traps on camera_mount_32x32_x1.stl.",
-      "Align the 32x32 mm USB UVC camera lens cleanly through the central Ø16.5 mm lens clearance bore with its rear JST/USB connector exiting straight back (-X) into the wide-open rear corridor.",
-      "Secure the camera PCB using 4x M2x8 screws into the 28x28 mm mounting pattern (snug gently — do not flex the PCB).",
+      "Place the 32x32 mm USB UVC camera PCB flat against the rear face of camera_mount_32x32_x1.stl so its square lens turret and horizontal side mounting ears pass cleanly through the central SO-ARM101 '+' cutout (16x16 mm + 27x6.5 mm) with the rear JST/USB connector exiting straight back (-X).",
+      "Fasten the camera PCB from behind using 4x small M2 (PA2.0) motor screws directly into the 4x Ø1.95 mm self-tapping pilot holes (27x27 mm pitch, zero M2 hex nuts needed — snug gently without flexing the PCB).",
       "Seat camera_mount_32x32_x1.stl flat on TOP of the front (+X) nose of chassis_top_deck_x1.stl (its rear semicircular notch clears the (73, 0) front standoff bolt) and fasten straight down with 2x M3x10 screws at (80, ±14) using unobstructed vertical 2.5 mm hex-key access.",
       "Route the wide-open rear camera USB cord straight back cleanly above the front standoff column, tuck slack through the front-right camera USB bay ((75.0, -28.0)) using the flush harness zip-tie anchor at (17.0, -53.0), and plug directly into an adjacent Raspberry Pi 5 USB-A port on the front-center Pi's right (-Y) edge."
     ]
@@ -223,7 +222,7 @@ const STEP_DETAILS = {
       "SSH into the Raspberry Pi 5 and apply the mandatory Pi 5 OS & Power Configuration below (usb_max_current_enable=1 in /boot/firmware/config.txt so non-PD 5V power doesn't throttle the 720P USB camera + Waveshare adapter to 600 mA, plus POWER_OFF_ON_HALT=1 in EEPROM to drop halted draw from ~1.4 W to ~0.01 W), then reboot once.",
       "With the hexapod elevated on a stand, verify /dev/serial/by-id/ (or optional udev rules /dev/hexapod_servos & /dev/hexapod_cam) and run --scan to confirm all 18 STS3215 IDs (1–18) report ONLINE with 60% torque cap active.",
       "Run --calibrate (torque OFF): rest the hexapod in the flat-bench Calibration Pose (coxa 0° straight out, femur 0° horizontal, tibia -90° straight vertical down) and press Enter to save per-joint zero_tick offsets to calibration.json — eliminating the ±7.2° 25T horn tooth error for your walking policy!",
-      "Slowly ramp to neutral stance (coxa 0°, femur +20°, tibia -105°), lower onto the floor, and verify total standing current is ~2.5–3.2 A (incl. ~0.76 A @ 12V for Pi 5 + Active Cooler + camera, safely inside the KBT 5A continuous BMS limit)."
+      "Slowly ramp to neutral stance (coxa 0°, femur +20°, tibia -105°), lower onto the floor, and verify total standing current is ~2.5–3.2 A (incl. ~0.76 A @ 12V for Raspberry Pi 5 + camera, safely inside the KBT 5A continuous BMS limit)."
     ],
     commandsHeading: "Pi 5 OS Setup, Bus Scan & Sim-to-Real Calibration Commands",
     commands: [
@@ -626,7 +625,7 @@ function renderReferenceTab() {
     ["3D Printed Structure (8 STLs, 28 pcs)", mb.printed_parts_g],
     ["KBT 12V 5200mAh Li-ion Pack", mb.battery_g],
     ["Aluminum Horns, Idlers & Fasteners (120× M2 Body + 144× M3×6 Horn + 6× Blind Heat-Set Inserts)", mb.horns_and_fasteners_g],
-    ["Electronics (Pi 5 + Active Cooler + Waveshare + Buck + 2× WAGO + Camera)", mb.electronics_g],
+    ["Electronics (Raspberry Pi 5 + Waveshare + Buck + 2× WAGO + Camera)", mb.electronics_g],
     ["Wiring Harness (18 TTL Bus Cables + DC Pigtail + USB-C Buck Lead)", mb.wiring_and_misc_g]
   ];
 

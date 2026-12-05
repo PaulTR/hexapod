@@ -36,7 +36,7 @@ TICKS_PER_REV: int = 4096
 TICKS_PER_RAD: float = TICKS_PER_REV / (2.0 * math.pi)
 TICKS_PER_DEG: float = TICKS_PER_REV / 360.0
 
-# BMS-safe runtime defaults (KBT 12V 5200mAh 5A continuous / 10A peak + Pi 5 Active Cooler)
+# BMS-safe runtime defaults (KBT 12V 5200mAh 5A continuous / 10A peak + Raspberry Pi 5)
 DEFAULT_BAUDRATE: int = 1_000_000
 DEFAULT_TORQUE_PCT: int = 60
 DEFAULT_ACCELERATION: int = 50

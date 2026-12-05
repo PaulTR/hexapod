@@ -300,10 +300,25 @@ You should see **`18/18 ONLINE`** on `/dev/hexapod_servos` with battery voltage 
 
 ---
 
-### Step 4.3 — Start the Walking Controller
+### Step 4.3 — Smooth Stand Utility & Walking Controller
+
+Want to smoothly bring the robot from any arbitrary limp/crooked position straight into its default neutral standing pose (`0°, +20°, -105°`) without starting the full walking loop?
+
+```bash
+~/Documents/pi/stand.sh                    # Reads all 18 encoders first, smoothly eases to stand over 3.0 s (Enter/Ctrl+C to relax)
+~/Documents/pi/stand.sh --pose cal         # Smoothly move to flat-bench calibration pose (0°, 0°, -90°)
+```
+
+To start the interactive **Xbox Series X walking controller** (analytical IK gait by default):
 
 ```bash
 ~/Documents/pi/run.sh
+```
+
+Or run a trained **ONNX RL standing/walking policy** (see **[RL_TRAINING_GUIDE.md](RL_TRAINING_GUIDE.md)** for Linux training, MuJoCo evaluation, and `scp` deployment):
+
+```bash
+~/Documents/pi/run.sh --policy ~/Documents/pi/policies/stand_policy.onnx
 ```
 
 - The hexapod starts **DISARMED (Torque OFF)** — motors are completely limp and safe until YOU press **Menu (`≡`)**.

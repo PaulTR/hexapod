@@ -31,13 +31,20 @@ cd ~/Documents/pi
 # 3. Test your Xbox Series X controller (Bluetooth or USB-C)
 .venv/bin/python test_controller.py
 
-# 4. Start walking! (Starts DISARMED / torque OFF — completely safe)
+# 4. Smoothly stand up anytime (reads all 18 encoders first, eases over 3.0 s, zero snap!)
+./stand.sh                      # Neutral stand (0°, +20°, -105°); add --pose cal for flat-bench pose
+
+# 5. Start walking! (Starts DISARMED / torque OFF — completely safe)
 ./run.sh
+
+# 6. Run a trained ONNX RL policy (see RL_TRAINING_GUIDE.md on your training machine)
+./run.sh --policy policies/stand_policy.onnx
 ```
 
 **Handy extra modes:**
 - Walk from your laptop keyboard over SSH (no gamepad needed): `./run.sh --keyboard`
 - Practice controls safely without moving any servos: `./run.sh --dry-run`
+- Stand smoothly and auto-release torque when done: `./stand.sh --release`
 
 ---
 

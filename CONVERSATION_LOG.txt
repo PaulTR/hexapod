@@ -625,3 +625,54 @@ COMPLETED WORK:
 - Replaced all remaining references across hexapod/{cad_generator,cli,env,gait,mjcf_builder,setup_servos,sim_app,spec}.py, pyproject.toml, pi/{__init__.py,calibrate.py,config.py,gait.py,README.md,run.sh,setup_pi.sh,test_controller.py,walk.py} (udev rules -> /etc/udev/rules.d/99-hexapod.rules, symlinks -> /dev/hexapod_servos & /dev/hexapod_cam, hostname -> hexapod / hexapod.local), dist/assembly_guide/{index.html,app.js,styles.css} (brand mark HX, localStorage key hexapod_usb_port), BOM_AND_PRINT_GUIDE.md, PI_SETUP_AND_WALK_GUIDE.md, and README.md.
 - Updated tests/{test_cad,test_guide,test_pi_runtime}.py and added "lebug" to forbidden_terms in test_zero_stale_pi3b_or_gpio_5v_references() to prevent regressions.
 - Verified grep audit = 0 hits outside test_guide.py's forbidden-term guard, `uv run pytest -v` (91/91 passed in 2.70 s), and `node --check dist/assembly_guide/app.js`.
+
+
+[2026-12-02 22:53] SMOOTH READ-THEN-STAND UTILITY, PROPRIOCEPTIVE RL TRAINING & PI 5 ONNX POLICY RUNNER — COMPLETED & VERIFIED
+USER: Approved rl_stand_and_policy_plan.md (Part A smooth measure-first stand script, Part B Pi 5 ONNX + pure-Python fallback RL policy runner integrated into walk.py, Part C MuJoCo proprioceptive RL environment upgrades + parallel PyTorch PPO trainer + ONNX/.policy.json exporter + MuJoCo evaluator + RL_TRAINING_GUIDE.md).
+COMPLETED WORK (3-worker swarm: pi-stand-policy, rl-trainer, verifier-rl):
+- Part A (`pi/stand.py`, `pi/stand.sh`): measures all 18 STS3215 encoders first, prints per-motor Current/Target/Delta table, writes measured start ticks to Goal_Position BEFORE enabling torque (zero snap), applies 60% BMS RAM torque cap + gentle accel 30, cubic-eases (`3t^2 - 2t^3`) at 50 Hz over `--duration 3.0` to `--pose stand` (0, +20, -105 deg) or `--pose cal` (0, 0, -90 deg), holds until Enter/Ctrl+C or `--release`, and always disables torque in `finally`.
+- Part B (`pi/servo_bus.py`, `pi/policy_runner.py`, `pi/walk.py`, `pi/requirements-policy.txt`, `pi/setup_pi.sh`): added `read_present_positions_fast()` (tight per-servo timeout + fallback substitution), zero-dependency standalone `ProprioObsBuilder` + `OnnxPolicyRunner` (schema v1, `obs_mode="proprio"`, `frame_dim=57`, newest-frame-first `57x3=171`-dim history, `onnxruntime` CPUExecutionProvider 1-thread backend + pure-Python `fallback_mlp` backend), integrated `--policy` into `WalkRuntime` (smooth arming ramp to `policy.neutral_q_rad`, `policy.reset()`, 50 Hz inference, preserving E-stop, disconnect calm-stand, and low-voltage/temp cutoffs), and added `--skip-onnx` + best-effort policy deps install to `pi/setup_pi.sh`.
+- Part C (`hexapod/env.py`, `rl/{__init__,vec_env,ppo,export_onnx,train_ppo,eval_policy}.py`, `pyproject.toml`): added backwards-compatible `task="stand"|"walk"`, `obs_mode="full"|"proprio"`, `history_len=3`, expanded `DomainRandomizationConfig` (encoder noise, 0..1 step latency, 4.0 N trunk push impulses, walk velocity randomization), dense standing reward + KBT BMS energy penalty, `DummyVecEnv`/`SubprocVecEnv`, pure-PyTorch `RunningMeanStd`/`ActorCritic`/`ActorExportWrapper` (baked obs norm + tanh)/`PPOTrainer`, opset-17 ONNX + `.policy.json` exporter & pure-NumPy `FallbackMLPPolicy`, and `hexapod-train` / `hexapod-eval` / `hexapod-export-onnx` CLIs (`[project.optional-dependencies] rl`).
+- Docs & Verification: added `RL_TRAINING_GUIDE.md` and `tests/test_stand_and_policy.py` (9 tests: stand pre-hold/monotonic/CLI, 171-dim sim-to-real obs parity `max_abs_err=0.000e+00`, pure-Python vs NumPy fallback MLP parity `max_abs_err=7.655e-08` + schema guards, WalkRuntime policy mode + E-stop/disconnect/low-voltage safety, HexapodEnv stand+push DR + DummyVecEnv + eval_policy fallback, 0.0000 CAD drift across all 8 printable STLs, and optional PyTorch->ONNX->ORT parity test); synced `PI_SETUP_AND_WALK_GUIDE.md`, `pi/README.md`, and `README.md`; verified `uv run pytest -v` (99 passed, 1 skipped [torch optional] in 2.43 s) and `node --check dist/assembly_guide/app.js`.
+
+
+[2026-12-03 13:55] SO-ARM101 WRIST-CAMERA FACEPLATE REPLICATION (camera_mount_32x32_x1.stl) — COMPLETED & VERIFIED
+USER: Replicate the SO-ARM101 wrist-camera faceplate (central lens + ear cutouts and small self-tapping motor-screw holes) on camera_mount_32x32_x1.stl while keeping all 7 other already-assembled printable STLs untouched.
+COMPLETED WORK:
+- Measured official SO-ARM101 STLs (SO-ARM101_camera_wrist_mount.stl & Wrist_Cam_Mount_32x32_UVC_Module_SO101.stl): 4.2 mm faceplate, central '+' cutout (16.0 x 16.0 mm lens turret square + 27.0 x 6.5 mm horizontal side-ear wing slot), and 4x Ø1.95 mm self-tapping PA2.0/M2 motor-screw pilot holes at 27.0 x 27.0 mm pitch with a dead-flat rear PCB face (zero M2 hex nuts).
+- Updated CameraSpec in hexapod/spec.py and build_camera_mount_32x32() + visual build_hw_uvc_camera() in hexapod/cad_generator.py, keeping the exact same top-mounted (80, +/-14, 26) M3 flange, front standoff notch, twin gusseted arms, and -10 deg tilt.
+- Rebuilt via `uv run hexapod-build`: camera_mount_32x32_x1.stl = 9.178165 cm^3 (6.24 g, 23.485589 x 41.0 x 44.055172 mm, 824 tris, watertight, 1 component); all 7 other printable STLs verified 0.000000 cm^3 drift; rendered dist/sim_renders/so101_camera_mount_preview.png.
+- Updated FROZEN_PRINTABLE_STL_BASELINES, UNTOUCHED_FROZEN_STLS, and SO-ARM101 '+' cutout + 4x Ø1.95 mm pilot-hole assertions in tests/test_cad.py; synced BOM_AND_PRINT_GUIDE.md and dist/assembly_guide/app.js (Step 6).
+
+
+[2026-12-04 21:32] /LEARN — PERSISTED REAL-WORLD 3D-PRINTED ROBOTICS DESIGN SKILL
+USER: Asked to persist the mechanical build, wiring, assembly-order, heat-set insert, and STL-artifact checking lessons learned during this build.
+COMPLETED WORK:
+- Created global Antigravity skill `/Users/paul/.agents/skills/robot-mechanical-design/SKILL.md` and hardware reference `/Users/paul/.agents/skills/robot-mechanical-design/references/hardware_dimensions.md` capturing:
+  1. Top-down serviceable assembly order & CSG vertical tool-access verification.
+  2. Blind heat-set brass inserts (M2.5 Pi, M3 Buck on coplanar raised bed), SO-ARM101 Ø5.00 mm blind teardrop press-in brass standoff sockets, and self-tapping PA2.0/M2 camera pilot holes.
+  3. Wiring lessons (open-lever WAGO 221-413 snap-in cradles vs zip ties, short buck runs, 2-port serial-bus topology & 3-to-1 Molex 5264-3P splitters vs wrong JST-SM connectors, battery corner reliefs, and SO-ARM101 '+' camera lens/ear cutouts).
+  4. Asymmetric DXF/STL measurement & full-ROM CSG sweeps against Ø21 mm horns and M2 pan-head screw heads.
+  5. Auditing printable STLs for thin unprintable slivers, stray CSG shelves, watertight single-component integrity, pruning unneeded parts, and freezing already-printed STL baselines.
+
+### 2026-12-04 — Real-World WAGO 221-413 Clip Fit Feedback & Skill Correction
+- **User feedback:** The printed WAGO 221-413 snap-in clips on `chassis_top_deck_x1.stl` are too loose and the WAGOs fall out.
+- **Root cause identified against official WAGO 221-413 datasheet (`18.7–18.8 mm` W × `18.6 mm` D × `8.3–8.4 mm` H):**
+  1. `WagoSpec` rounded the body to `19.0 × 19.0 mm`, and the cradle pocket was `19.45 × 19.45 mm` with `0.42 mm` inward lips → `18.61 mm` lip-to-lip opening (wider than the `18.6 mm` depth and only `0.045 mm`/side narrower than the `18.7 mm` width → zero mechanical capture).
+  2. The catch lips sat at `Z_rel = +6.10..+6.80 mm`, whereas the WAGO 221-413's clear outer polycarbonate walls actually rise all the way to `8.3–8.4 mm` (flush with closed levers), so the lips pressed against smooth mid-wall instead of hooking over the `8.4 mm` top rim.
+- **Persisted fix:** Updated `/Users/paul/.agents/skills/robot-mechanical-design/SKILL.md` and `references/hardware_dimensions.md` with official WAGO 221-413 dimensions (`19.00 × 18.90 mm` pocket, `0.65 mm` inward catch lips at `Z_rel = +8.50..+9.30 mm` → `17.70 mm` lip-to-lip = `0.50 mm`/side positive hook over the `8.3–8.4 mm` clear outer rim) and the rule to always verify `(body_min_width - lip_to_lip_gap) / 2 ≥ 0.45 mm` against official datasheet dims.
+- **Project STL untouched pending user preference:** Asked whether to keep the already-printed `chassis_top_deck_x1.stl` frozen (with a quick 3M VHB / double-sided tape or shim workaround) or tighten and regenerate `chassis_top_deck_x1.stl` in the repo.
+
+### 2026-12-04 — Generalized Global `robot-mechanical-design` Skill
+- Removed hexapod-specific terminology (`coxa`, `top deck`, `Bambu A1 Mini`, `KLUNOXJ`, `KBT`) from `/Users/paul/.agents/skills/robot-mechanical-design/SKILL.md` and `references/hardware_dimensions.md`.
+- Refocused the skill as a robot-agnostic mechanical design & hardware spec reference covering SO-ARM101 Waveshare teardrop press-in sockets, M2.5/M3 blind heat-set pockets, Feetech STS3215/ST3215 motor & dual-shear horn blueprint dimensions, Raspberry Pi 5, SO-ARM101 32×32 UVC camera faceplate, potted 46×32×18 mm buck converters, WAGO 221-413 snap-clip specs, wiring/bus topology, dynamic ROM sweeps, and STL artifact auditing.
+
+### 2026-12-04 — Updated Raspberry Pi 5 Spec in Global Skill (Bare Board, No Active Cooler)
+- Updated Section 4 of `/Users/paul/.agents/skills/robot-mechanical-design/references/hardware_dimensions.md` to specify bare Raspberry Pi 5 (`85.0 × 56.0 × ~16.0 mm`, `~46 g`, unobstructed passive SoC airflow) without assuming an Active Cooler.
+
+### 2026-12-04 — Removed Raspberry Pi 5 Active Cooler Across Spec, CAD, MuJoCo Sim, Guide & Docs
+- Updated `Pi5Spec` in `hexapod/spec.py` to bare Raspberry Pi 5 (`85 × 56 × 16.0 mm`, `46.0 g`, `center_mm = (41.0, -10.0, 41.0)`).
+- Rebuilt `build_hw_rpi5()` in `hexapod/cad_generator.py` as a clean bare Pi 5 board (PCB, Ethernet/USB-A/USB-C/HDMI/MIPI/GPIO/PCIe/microSD + bare BCM2712/RP1/RAM/Wi-Fi IC packages; removed heatsink fins and radial blower) and tightened `col_trunk_elec` in `hexapod/mjcf_builder.py` (`size="0.064 0.044 0.0115" pos="-0.005 0 0.0375"`).
+- Re-ran `uv run hexapod-build`: regenerated `dist/hardware_stl/rpi5.stl`, `dist/parts_manifest.json`, and `models/hexapod.xml` (`2.124 kg` total robot mass, CoM `[+0.95, -0.68, +5.17] mm`, all 8 printable STLs `0.0000` drift).
+- Removed all Active Cooler references from `hexapod/env.py`, `hexapod/gait.py`, `hexapod/sim_app.py`, `pi/config.py`, `dist/assembly_guide/{index.html,app.js}`, `BOM_AND_PRINT_GUIDE.md`, `README.md`, and `tests/test_cad.py`.
+- Verified `uv run pytest -v` (`99 passed, 1 skipped` in `2.66 s`) and `node --check dist/assembly_guide/app.js` (`exit 0`).

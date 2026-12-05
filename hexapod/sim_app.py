@@ -428,7 +428,7 @@ def run_interactive(
     logic_12v_a = RPI5.total_logic_power_w / (BATTERY.nominal_voltage_v * BUCK.efficiency)
     console.print(f"[bold cyan]{PROJECT_NAME} — 18-DOF STS3215 Simulator[/bold cyan]")
     console.print(
-        f"[dim]KBT 12V 5A/10A BMS Telemetry includes Pi 5 + Active Cooler + 720P Cam "
+        f"[dim]KBT 12V 5A/10A BMS Telemetry includes Raspberry Pi 5 + 720P Cam "
         f"({RPI5.total_logic_power_w:.1f} W = {logic_12v_a:.2f} A @ 12V) + 18x STS3215 servos[/dim]"
     )
     console.print(

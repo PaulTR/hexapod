@@ -20,7 +20,7 @@
       <div class="brand-mark">HX</div>
       <div>
         <h1 class="brand-title">STS3215 18-DOF Hexapod</h1>
-        <p class="brand-subtitle">Raspberry Pi 5 + Active Cooler &middot; Interactive 3D Assembly Guide &amp; STL Catalog</p>
+        <p class="brand-subtitle">Raspberry Pi 5 &middot; Interactive 3D Assembly Guide &amp; STL Catalog</p>
       </div>
     </div>
 
@@ -227,7 +227,7 @@
               <h3>Raspberry Pi 5 USB-C Power, Non-PD Config &amp; KBT 5A BMS Rules</h3>
               <div class="callout warning">
                 <div class="callout-title">PI 5 STRAIGHT USB-C POWER &amp; MANDATORY OS CONFIG</div>
-                The KLUNOXJ / LeKiwi 12V&rarr;5V 5A buck plugs directly into the <strong>Raspberry Pi 5 native USB-C port</strong> at <code>(+13.0, +21.3 mm)</code> facing <code>-X</code> into a <strong>26.5 mm open corridor</strong> (short <strong>~39 mm</strong> straight USB-C run, full native PMIC protection, open-deck clearance for the 23 mm Active Cooler). Because the buck is non-PD, add <code>usb_max_current_enable=1</code> to <code>/boot/firmware/config.txt</code> and set <code>POWER_OFF_ON_HALT=1</code> in EEPROM!
+                The KLUNOXJ / LeKiwi 12V&rarr;5V 5A buck plugs directly into the <strong>Raspberry Pi 5 native USB-C port</strong> at <code>(+13.0, +21.3 mm)</code> facing <code>-X</code> into a <strong>26.5 mm open corridor</strong> (short <strong>~39 mm</strong> straight USB-C run, full native PMIC protection, unobstructed passive airflow over the bare Pi 5 board). Because the buck is non-PD, add <code>usb_max_current_enable=1</code> to <code>/boot/firmware/config.txt</code> and set <code>POWER_OFF_ON_HALT=1</code> in EEPROM!
               </div>
               <table class="data-table">
                 <thead>
@@ -241,7 +241,7 @@
                   <tr><td class="mono">USB-C 5V/5A Power</td><td><strong>KLUNOXJ / LeKiwi 12V&rarr;5V Buck</strong> (straight USB-C cable)</td><td>Short ~39 mm run across central corridor into front-center Pi 5 native USB-C port (PMIC protected)</td></tr>
                   <tr><td class="mono">usb_max_current_enable=1</td><td><code>/boot/firmware/config.txt</code></td><td>Unlocks 1.6 A USB peripheral budget for 720P cam + Waveshare on non-PD buck</td></tr>
                   <tr><td class="mono">POWER_OFF_ON_HALT=1</td><td><code>sudo rpi-eeprom-config --edit</code></td><td>Drops Pi 5 halted draw from ~1.4 W to ~0.01 W (prevents KBT battery drain)</td></tr>
-                  <tr><td class="mono">Logic + Camera Load</td><td><strong>~8.0 W</strong> nominal (~0.76 A @ 12V via 88% buck)</td><td>Pi 5 + Active Cooler + 720P UVC camera inside KBT 5A cont / 10A peak BMS</td></tr>
+                  <tr><td class="mono">Logic + Camera Load</td><td><strong>~8.0 W</strong> nominal (~0.76 A @ 12V via 88% buck)</td><td>Raspberry Pi 5 + 720P UVC camera inside KBT 5A cont / 10A peak BMS</td></tr>
                   <tr><td class="mono">USB-A &rarr; USB-C Data</td><td>15 cm shielded cable (Waveshare <strong>Jumper B</strong>)</td><td>1 Mbps TTL serial bus (Port 1: IDs 1&ndash;9, Port 2: IDs 10&ndash;18)</td></tr>
                 </tbody>
               </table>
