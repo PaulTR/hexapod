@@ -35,7 +35,8 @@ class GaitParams:
     vy: float = 0.0               # Lateral strafe velocity command (m/s)
     wz: float = 0.0               # Yaw turn rate command (rad/s)
     body_height: float = 0.084    # Trunk midplane height above ground (m)
-    step_height: float = 0.013    # Peak foot clearance during swing (m)
+    step_height: float = 0.015    # Peak foot clearance above neutral during swing (m)
+    stance_preload: float = 0.004 # Downward stance foot press (m) to counter droop & TPU flex
     cycle_freq_hz: float = 0.72   # Step cycles per second (tripod default)
     stance_scale: float = 0.90    # Radial stance width multiplier (Pi 5 BMS-safe lever arm)
     l_tibia_m: Optional[float] = None  # Active tibia reach (m); None = KINEMATICS.l_tibia_m
@@ -55,8 +56,8 @@ _GAIT_PROFILES: Dict[str, Tuple[float, Dict[str, float], float, float]] = {
     "ripple": (
         2.0 / 3.0,
         {"FL": 0.0, "RR": 0.0, "MR": 1.0 / 3.0, "ML": 1.0 / 3.0, "RL": 2.0 / 3.0, "FR": 2.0 / 3.0},
-        0.85,
-        0.055,
+        0.80,
+        0.054,
     ),
     "wave": (
         5.0 / 6.0,
@@ -229,6 +230,15 @@ class GaitController:
         u_z = 0.5 * (1.0 - math.cos(theta))
         return w_xy, u_z
 
+    @staticmethod
+    def _approach(current: float, target: float, max_delta: float) -> float:
+        delta = target - current
+        if delta > max_delta:
+            return current + max_delta
+        if delta < -max_delta:
+            return current - max_delta
+        return target
+
     def step(self, dt: float) -> List[float]:
         """Advance gait phase by ``dt`` seconds and return 18-DOF target joint angles (rad)."""
         self.time += dt
@@ -239,13 +249,14 @@ class GaitController:
 
         mode = self.params.mode
         targets: Dict[str, Vec3] = {}
+        z_settle_step = 0.10 * dt
 
         if mode == "stand":
             for leg in LEG_CONFIGS:
                 self._in_swing[leg.name] = False
                 self._swing_entry_s[leg.name] = 0.0
                 self._swing_start_xy[leg.name] = self._foot_xy[leg.name]
-                self._foot_z_lift[leg.name] = max(0.0, self._foot_z_lift[leg.name] - 0.10 * dt)
+                self._foot_z_lift[leg.name] = self._approach(self._foot_z_lift[leg.name], 0.0, z_settle_step)
                 xy = self._foot_xy[leg.name]
                 targets[leg.name] = (xy[0], xy[1], self._blended_z(leg.name) + self._foot_z_lift[leg.name])
             return solve_all_legs(targets, clamp=True, l_tibia_m=self.params.l_tibia_m)
@@ -261,7 +272,7 @@ class GaitController:
                 self._in_swing[leg.name] = False
                 self._swing_entry_s[leg.name] = 0.0
                 self._swing_start_xy[leg.name] = self._foot_xy[leg.name]
-                self._foot_z_lift[leg.name] = max(0.0, self._foot_z_lift[leg.name] - 0.10 * dt)
+                self._foot_z_lift[leg.name] = self._approach(self._foot_z_lift[leg.name], 0.0, z_settle_step)
                 xy = self._foot_xy[leg.name]
                 p_planted = (xy[0], xy[1], self._blended_z(leg.name) + self._foot_z_lift[leg.name])
                 rx, ry, rz = apply_euler_xyz_inv(roll, pitch, yaw, p_planted)
@@ -282,7 +293,7 @@ class GaitController:
                 self._in_swing[leg.name] = False
                 self._swing_entry_s[leg.name] = 0.0
                 self._swing_start_xy[leg.name] = self._foot_xy[leg.name]
-                self._foot_z_lift[leg.name] = max(0.0, self._foot_z_lift[leg.name] - 0.10 * dt)
+                self._foot_z_lift[leg.name] = self._approach(self._foot_z_lift[leg.name], 0.0, z_settle_step)
                 xy = self._foot_xy[leg.name]
                 targets[leg.name] = (xy[0], xy[1], self._blended_z(leg.name) + self._foot_z_lift[leg.name])
             return solve_all_legs(targets, clamp=True, l_tibia_m=self.params.l_tibia_m)
@@ -304,6 +315,7 @@ class GaitController:
         vy_eff = self.params.vy * vel_scale * self._ramp
         wz_eff = self.params.wz * vel_scale * self._ramp
         step_h = self.params.step_height * self._ramp
+        preload = max(0.0, float(self.params.stance_preload)) * self._ramp
 
         for leg in LEG_CONFIGS:
             phi = (self.phase + phase_offsets[leg.name]) % 1.0
@@ -313,7 +325,7 @@ class GaitController:
             if not in_swing:
                 self._in_swing[leg.name] = False
                 self._swing_entry_s[leg.name] = 0.0
-                self._foot_z_lift[leg.name] = max(0.0, self._foot_z_lift[leg.name] - 0.10 * dt)
+                self._foot_z_lift[leg.name] = self._approach(self._foot_z_lift[leg.name], -preload, z_settle_step)
                 fx, fy = self._foot_xy[leg.name]
                 v_fx = vx_eff - wz_eff * fy
                 v_fy = vy_eff + wz_eff * fx
@@ -327,7 +339,7 @@ class GaitController:
                 s0 = self._swing_entry_s[leg.name]
                 s_eff = 1.0 if s0 >= 0.999 else max(0.0, min(1.0, (s - s0) / (1.0 - s0)))
                 w_xy, u_z = self._cycloid_swing(s_eff)
-                self._foot_z_lift[leg.name] = u_z * step_h
+                self._foot_z_lift[leg.name] = -preload + u_z * (step_h + preload)
                 bxy = self._base_targets[leg.name]
                 v_bx = vx_eff - wz_eff * bxy[1]
                 v_by = vy_eff + wz_eff * bxy[0]

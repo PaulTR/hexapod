@@ -39,13 +39,14 @@ TICKS_PER_DEG: float = TICKS_PER_REV / 360.0
 
 # BMS-safe runtime defaults (KBT 12V 5200mAh 5A continuous / 10A peak + Raspberry Pi 5)
 DEFAULT_BAUDRATE: int = 1_000_000
-DEFAULT_TORQUE_PCT: int = 60
-DEFAULT_ACCELERATION: int = 50
+DEFAULT_TORQUE_PCT: int = 75
+DEFAULT_ACCELERATION: int = 70
 DEFAULT_RATE_HZ: float = 50.0
 DEFAULT_BODY_HEIGHT_M: float = 0.084
 MIN_BODY_HEIGHT_M: float = 0.062
 MAX_BODY_HEIGHT_M: float = 0.104
-DEFAULT_STEP_HEIGHT_M: float = 0.013
+DEFAULT_STEP_HEIGHT_M: float = 0.015
+DEFAULT_STANCE_PRELOAD_M: float = 0.004
 DEFAULT_STANCE_SCALE: float = 0.90
 MAX_VX_M_S: float = 0.095
 MAX_VY_M_S: float = 0.065
@@ -66,7 +67,7 @@ ENABLE_BLINKT_LEDS: bool = True
 # Optional 95A TPU slip-on foot shoes (foot_boot_tpu_x6.stl; adds +10 mm tibia reach).
 # Disabled by default (bare PETG tibia ankle, 94 mm reach, 78 mm default body height).
 # Set to True (or pass --tpu-shoes / set HEXAPOD_TPU_SHOES=1) when TPU shoes are installed.
-ENABLE_TPU_SHOES: bool = False
+ENABLE_TPU_SHOES: bool = True
 
 # Telemetry safety thresholds
 WARN_VOLTAGE_V: float = 10.5
@@ -210,6 +211,7 @@ class RuntimeConfig:
     rate_hz: float = DEFAULT_RATE_HZ
     body_height: float = DEFAULT_BODY_HEIGHT_M
     step_height: float = DEFAULT_STEP_HEIGHT_M
+    stance_preload: float = DEFAULT_STANCE_PRELOAD_M
     stance_scale: float = DEFAULT_STANCE_SCALE
     max_vx: float = MAX_VX_M_S
     max_vy: float = MAX_VY_M_S
