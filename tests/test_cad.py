@@ -43,6 +43,7 @@ EXPECTED_PRINTABLE_STLS: Tuple[str, ...] = (
     "coxa_clevis_bracket_x6.stl",
     "femur_link_x6.stl",
     "tibia_link_x6.stl",
+    "foot_boot_tpu_x6.stl",
 )
 
 # All 7 untouched printable STLs guaranteed 0.0000 drift (only camera_mount_32x32_x1.stl changed for SO-ARM101 faceplate!)
@@ -54,6 +55,7 @@ UNTOUCHED_FROZEN_STLS: Tuple[str, ...] = (
     "coxa_clevis_bracket_x6.stl",
     "femur_link_x6.stl",
     "tibia_link_x6.stl",
+    "foot_boot_tpu_x6.stl",
 )
 
 # Exact printable STL geometry baselines: (volume_cm3, (extent_x_mm, extent_y_mm, extent_z_mm))
@@ -65,7 +67,8 @@ FROZEN_PRINTABLE_STL_BASELINES: Dict[str, Tuple[float, Tuple[float, float, float
     "camera_mount_32x32_x1.stl": (9.178165, (23.485589, 41.0, 44.055172)),
     "coxa_clevis_bracket_x6.stl": (23.426845, (73.21, 35.9, 56.71)),
     "femur_link_x6.stl": (14.561697, (88.0, 47.2, 30.82)),
-    "tibia_link_x6.stl": (29.196779, (105.8, 44.1, 23.6)),
+    "tibia_link_x6.stl": (29.357927, (105.8, 44.1, 23.6)),
+    "foot_boot_tpu_x6.stl": (6.465645, (24.8, 24.8, 24.0)),
 }
 
 EXPECTED_HARDWARE_STLS: Tuple[str, ...] = (
@@ -1356,6 +1359,40 @@ def test_top_mounted_camera_clearances_and_bolt_access() -> None:
                 height=3.8,
                 label=f"camera_mount_32x32 SO-ARM101 M2 pilot ({dy:+.1f}, {dz:+.1f})",
             )
+
+
+def test_tibia_ankle_m3_heatset_pocket_no_side_slot() -> None:
+    """Verify tibia_link_x6.stl replaces the old side nut slot with a clean blind axial M3 heat-set pocket."""
+    from hexapod.cad_generator import box_bounds, build_tibia_link, cyl
+
+    tibia = build_tibia_link()
+
+    # 1. Old side-inserted M3 hex-nut slot region (X=84.5..86.5, Y=-2..+2, Z=+4.5..+6.5) is now 100% solid plastic!
+    former_slot_probe = box_bounds(84.5, 86.5, -2.0, 2.0, 4.5, 6.5)
+    assert (tibia ^ former_slot_probe).volume() >= 0.99 * former_slot_probe.volume(), (
+        "tibia_link_x6.stl still has an unwanted side nut-slot cutout in the ankle!"
+    )
+
+    # 2. Axial M3 heat-set pocket (Ø4.20 mm, X=87.5..94.0) is completely open & backed by unbroken 360-deg wall
+    _assert_hole_open_and_backed(
+        tibia,
+        center=(90.75, 0.0, 0.0),
+        axis="x",
+        inner_r=1.95,
+        ring_r_in=2.35,
+        ring_r_out=6.80,
+        height=5.8,
+        label="tibia_link axial M3 heat-set insert pocket",
+    )
+
+    # 3. Deeper Ø3.40 mm bolt-tip clearance bore (X=82.2..87.2) is open, and X=76.0..81.5 is unbroken solid backing
+    bolt_tip_probe = cyl(1.50, 5.0, center=(84.7, 0.0, 0.0), segments=20, axis="x")
+    assert (tibia ^ bolt_tip_probe).volume() < 1e-6, "tibia_link M3 bolt-tip clearance bore is obstructed!"
+
+    backing_probe = cyl(3.0, 5.0, center=(78.5, 0.0, 0.0), segments=20, axis="x")
+    assert (tibia ^ backing_probe).volume() >= 0.99 * backing_probe.volume(), (
+        "tibia_link blind M3 pocket lacks solid backing before the X=75 truss window!"
+    )
 
 
 

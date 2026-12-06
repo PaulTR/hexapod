@@ -42,6 +42,8 @@
     <material name="mat_femur_link" rgba="0.2196 0.7412 0.9725 1.000" specular="0.22" shininess="0.62" />
     <mesh name="tibia_link" file="stl/tibia_link_x6.stl" scale="0.001 0.001 0.001" />
     <material name="mat_tibia_link" rgba="0.0549 0.6471 0.9137 1.000" specular="0.22" shininess="0.62" />
+    <mesh name="foot_boot_tpu" file="stl/foot_boot_tpu_x6.stl" scale="0.001 0.001 0.001" />
+    <material name="mat_foot_boot_tpu" rgba="0.1176 0.1608 0.2314 1.000" specular="0.08" shininess="0.15" />
     <mesh name="sts3215_servo" file="hardware_stl/sts3215_servo.stl" scale="0.001 0.001 0.001" />
     <material name="mat_sts3215_servo" rgba="0.0941 0.0941 0.1059 1.000" specular="0.30" shininess="0.65" />
     <mesh name="sts3215_horn" file="hardware_stl/sts3215_horn.stl" scale="0.001 0.001 0.001" />
@@ -63,7 +65,7 @@
     <light name="key_light" pos="1.2 -1.0 2.4" dir="-0.45 0.38 -0.80" diffuse="0.85 0.85 0.88" specular="0.35 0.35 0.35" castshadow="true" />
     <light name="fill_light" pos="-1.4 1.2 1.8" dir="0.55 -0.45 -0.70" diffuse="0.42 0.45 0.52" specular="0.10 0.10 0.10" castshadow="false" />
     <geom name="floor" type="plane" size="15 15 0.05" material="mat_floor" contype="1" conaffinity="3" condim="3" friction="0.95 0.008 0.0002" />
-    <body name="trunk" pos="0 0 0.067993">
+    <body name="trunk" pos="0 0 0.077965">
       <freejoint name="root" />
       <camera name="track_iso" mode="trackcom" pos="0.46 -0.42 0.30" xyaxes="0.68 0.73 0.0 -0.32 0.30 0.90" fovy="42" />
       <camera name="track_side" mode="trackcom" pos="0.02 -0.58 0.16" xyaxes="1 0 0 0 0.25 0.97" fovy="40" />
@@ -116,13 +118,14 @@
           <body name="tibia_FL" pos="0.078000 0 0">
             <joint name="joint_FL_tibia" type="hinge" axis="0 -1 0" range="-2.356194 -0.436332" />
             <geom type="mesh" mesh="tibia_link" material="mat_tibia_link" class="visual" name="vis_tibia_FL" />
+            <geom type="mesh" mesh="foot_boot_tpu" material="mat_foot_boot_tpu" class="visual" name="vis_foot_boot_FL" pos="0.104000 0.000000 0.000000" quat="0.707107 0.000000 -0.707107 0.000000" />
             <geom type="mesh" mesh="sts3215_horn" material="mat_sts3215_horn" class="visual" name="vis_horn_tibia_f_FL" pos="0.000000 0.017700 0.000000" quat="0.707107 -0.707107 0.000000 0.000000" />
             <geom type="mesh" mesh="sts3215_horn" material="mat_sts3215_horn" class="visual" name="vis_horn_tibia_r_FL" pos="0.000000 -0.016500 0.000000" quat="0.707107 0.707107 0.000000 0.000000" />
-            <inertial pos="0.030606 0.000484 -0.000010" quat="0.999989 0.000000 0.000343 -0.004756" mass="0.028854" diaginertia="0.00000660 0.00002484 0.00002989" />
+            <inertial pos="0.041605 0.000398 0.000000" quat="0.999991 0.000002 -0.000000 -0.004327" mass="0.035105" diaginertia="0.00000715 0.00004496 0.00005003" />
             <geom name="col_tibia_FL" type="capsule" fromto="0.015 0 0 0.080 0 0" size="0.010" class="collision" />
-            <geom name="col_foot_FL" type="sphere" pos="0.086600 0 0" size="0.007400" class="foot_collision" />
-            <site name="foot_FL" pos="0.094000 0 0" size="0.004" rgba="1 0.5 0.1 0.0" />
-            <site name="touch_FL" type="sphere" pos="0.086600 0 0" size="0.015" rgba="1 0.5 0.1 0.0" />
+            <geom name="col_foot_FL" type="sphere" pos="0.094000 0 0" size="0.010000" class="foot_collision" />
+            <site name="foot_FL" pos="0.104000 0 0" size="0.004" rgba="1 0.5 0.1 0.0" />
+            <site name="touch_FL" type="sphere" pos="0.094000 0 0" size="0.015" rgba="1 0.5 0.1 0.0" />
           </body>
         </body>
       </body>
@@ -145,13 +148,14 @@
           <body name="tibia_ML" pos="0.078000 0 0">
             <joint name="joint_ML_tibia" type="hinge" axis="0 -1 0" range="-2.356194 -0.436332" />
             <geom type="mesh" mesh="tibia_link" material="mat_tibia_link" class="visual" name="vis_tibia_ML" />
+            <geom type="mesh" mesh="foot_boot_tpu" material="mat_foot_boot_tpu" class="visual" name="vis_foot_boot_ML" pos="0.104000 0.000000 0.000000" quat="0.707107 0.000000 -0.707107 0.000000" />
             <geom type="mesh" mesh="sts3215_horn" material="mat_sts3215_horn" class="visual" name="vis_horn_tibia_f_ML" pos="0.000000 0.017700 0.000000" quat="0.707107 -0.707107 0.000000 0.000000" />
             <geom type="mesh" mesh="sts3215_horn" material="mat_sts3215_horn" class="visual" name="vis_horn_tibia_r_ML" pos="0.000000 -0.016500 0.000000" quat="0.707107 0.707107 0.000000 0.000000" />
-            <inertial pos="0.030606 0.000484 -0.000010" quat="0.999989 0.000000 0.000343 -0.004756" mass="0.028854" diaginertia="0.00000660 0.00002484 0.00002989" />
+            <inertial pos="0.041605 0.000398 0.000000" quat="0.999991 0.000002 -0.000000 -0.004327" mass="0.035105" diaginertia="0.00000715 0.00004496 0.00005003" />
             <geom name="col_tibia_ML" type="capsule" fromto="0.015 0 0 0.080 0 0" size="0.010" class="collision" />
-            <geom name="col_foot_ML" type="sphere" pos="0.086600 0 0" size="0.007400" class="foot_collision" />
-            <site name="foot_ML" pos="0.094000 0 0" size="0.004" rgba="1 0.5 0.1 0.0" />
-            <site name="touch_ML" type="sphere" pos="0.086600 0 0" size="0.015" rgba="1 0.5 0.1 0.0" />
+            <geom name="col_foot_ML" type="sphere" pos="0.094000 0 0" size="0.010000" class="foot_collision" />
+            <site name="foot_ML" pos="0.104000 0 0" size="0.004" rgba="1 0.5 0.1 0.0" />
+            <site name="touch_ML" type="sphere" pos="0.094000 0 0" size="0.015" rgba="1 0.5 0.1 0.0" />
           </body>
         </body>
       </body>
@@ -174,13 +178,14 @@
           <body name="tibia_RL" pos="0.078000 0 0">
             <joint name="joint_RL_tibia" type="hinge" axis="0 -1 0" range="-2.356194 -0.436332" />
             <geom type="mesh" mesh="tibia_link" material="mat_tibia_link" class="visual" name="vis_tibia_RL" />
+            <geom type="mesh" mesh="foot_boot_tpu" material="mat_foot_boot_tpu" class="visual" name="vis_foot_boot_RL" pos="0.104000 0.000000 0.000000" quat="0.707107 0.000000 -0.707107 0.000000" />
             <geom type="mesh" mesh="sts3215_horn" material="mat_sts3215_horn" class="visual" name="vis_horn_tibia_f_RL" pos="0.000000 0.017700 0.000000" quat="0.707107 -0.707107 0.000000 0.000000" />
             <geom type="mesh" mesh="sts3215_horn" material="mat_sts3215_horn" class="visual" name="vis_horn_tibia_r_RL" pos="0.000000 -0.016500 0.000000" quat="0.707107 0.707107 0.000000 0.000000" />
-            <inertial pos="0.030606 0.000484 -0.000010" quat="0.999989 0.000000 0.000343 -0.004756" mass="0.028854" diaginertia="0.00000660 0.00002484 0.00002989" />
+            <inertial pos="0.041605 0.000398 0.000000" quat="0.999991 0.000002 -0.000000 -0.004327" mass="0.035105" diaginertia="0.00000715 0.00004496 0.00005003" />
             <geom name="col_tibia_RL" type="capsule" fromto="0.015 0 0 0.080 0 0" size="0.010" class="collision" />
-            <geom name="col_foot_RL" type="sphere" pos="0.086600 0 0" size="0.007400" class="foot_collision" />
-            <site name="foot_RL" pos="0.094000 0 0" size="0.004" rgba="1 0.5 0.1 0.0" />
-            <site name="touch_RL" type="sphere" pos="0.086600 0 0" size="0.015" rgba="1 0.5 0.1 0.0" />
+            <geom name="col_foot_RL" type="sphere" pos="0.094000 0 0" size="0.010000" class="foot_collision" />
+            <site name="foot_RL" pos="0.104000 0 0" size="0.004" rgba="1 0.5 0.1 0.0" />
+            <site name="touch_RL" type="sphere" pos="0.094000 0 0" size="0.015" rgba="1 0.5 0.1 0.0" />
           </body>
         </body>
       </body>
@@ -203,13 +208,14 @@
           <body name="tibia_FR" pos="0.078000 0 0">
             <joint name="joint_FR_tibia" type="hinge" axis="0 -1 0" range="-2.356194 -0.436332" />
             <geom type="mesh" mesh="tibia_link" material="mat_tibia_link" class="visual" name="vis_tibia_FR" />
+            <geom type="mesh" mesh="foot_boot_tpu" material="mat_foot_boot_tpu" class="visual" name="vis_foot_boot_FR" pos="0.104000 0.000000 0.000000" quat="0.707107 0.000000 -0.707107 0.000000" />
             <geom type="mesh" mesh="sts3215_horn" material="mat_sts3215_horn" class="visual" name="vis_horn_tibia_f_FR" pos="0.000000 0.017700 0.000000" quat="0.707107 -0.707107 0.000000 0.000000" />
             <geom type="mesh" mesh="sts3215_horn" material="mat_sts3215_horn" class="visual" name="vis_horn_tibia_r_FR" pos="0.000000 -0.016500 0.000000" quat="0.707107 0.707107 0.000000 0.000000" />
-            <inertial pos="0.030606 0.000484 -0.000010" quat="0.999989 0.000000 0.000343 -0.004756" mass="0.028854" diaginertia="0.00000660 0.00002484 0.00002989" />
+            <inertial pos="0.041605 0.000398 0.000000" quat="0.999991 0.000002 -0.000000 -0.004327" mass="0.035105" diaginertia="0.00000715 0.00004496 0.00005003" />
             <geom name="col_tibia_FR" type="capsule" fromto="0.015 0 0 0.080 0 0" size="0.010" class="collision" />
-            <geom name="col_foot_FR" type="sphere" pos="0.086600 0 0" size="0.007400" class="foot_collision" />
-            <site name="foot_FR" pos="0.094000 0 0" size="0.004" rgba="1 0.5 0.1 0.0" />
-            <site name="touch_FR" type="sphere" pos="0.086600 0 0" size="0.015" rgba="1 0.5 0.1 0.0" />
+            <geom name="col_foot_FR" type="sphere" pos="0.094000 0 0" size="0.010000" class="foot_collision" />
+            <site name="foot_FR" pos="0.104000 0 0" size="0.004" rgba="1 0.5 0.1 0.0" />
+            <site name="touch_FR" type="sphere" pos="0.094000 0 0" size="0.015" rgba="1 0.5 0.1 0.0" />
           </body>
         </body>
       </body>
@@ -232,13 +238,14 @@
           <body name="tibia_MR" pos="0.078000 0 0">
             <joint name="joint_MR_tibia" type="hinge" axis="0 -1 0" range="-2.356194 -0.436332" />
             <geom type="mesh" mesh="tibia_link" material="mat_tibia_link" class="visual" name="vis_tibia_MR" />
+            <geom type="mesh" mesh="foot_boot_tpu" material="mat_foot_boot_tpu" class="visual" name="vis_foot_boot_MR" pos="0.104000 0.000000 0.000000" quat="0.707107 0.000000 -0.707107 0.000000" />
             <geom type="mesh" mesh="sts3215_horn" material="mat_sts3215_horn" class="visual" name="vis_horn_tibia_f_MR" pos="0.000000 0.017700 0.000000" quat="0.707107 -0.707107 0.000000 0.000000" />
             <geom type="mesh" mesh="sts3215_horn" material="mat_sts3215_horn" class="visual" name="vis_horn_tibia_r_MR" pos="0.000000 -0.016500 0.000000" quat="0.707107 0.707107 0.000000 0.000000" />
-            <inertial pos="0.030606 0.000484 -0.000010" quat="0.999989 0.000000 0.000343 -0.004756" mass="0.028854" diaginertia="0.00000660 0.00002484 0.00002989" />
+            <inertial pos="0.041605 0.000398 0.000000" quat="0.999991 0.000002 -0.000000 -0.004327" mass="0.035105" diaginertia="0.00000715 0.00004496 0.00005003" />
             <geom name="col_tibia_MR" type="capsule" fromto="0.015 0 0 0.080 0 0" size="0.010" class="collision" />
-            <geom name="col_foot_MR" type="sphere" pos="0.086600 0 0" size="0.007400" class="foot_collision" />
-            <site name="foot_MR" pos="0.094000 0 0" size="0.004" rgba="1 0.5 0.1 0.0" />
-            <site name="touch_MR" type="sphere" pos="0.086600 0 0" size="0.015" rgba="1 0.5 0.1 0.0" />
+            <geom name="col_foot_MR" type="sphere" pos="0.094000 0 0" size="0.010000" class="foot_collision" />
+            <site name="foot_MR" pos="0.104000 0 0" size="0.004" rgba="1 0.5 0.1 0.0" />
+            <site name="touch_MR" type="sphere" pos="0.094000 0 0" size="0.015" rgba="1 0.5 0.1 0.0" />
           </body>
         </body>
       </body>
@@ -261,13 +268,14 @@
           <body name="tibia_RR" pos="0.078000 0 0">
             <joint name="joint_RR_tibia" type="hinge" axis="0 -1 0" range="-2.356194 -0.436332" />
             <geom type="mesh" mesh="tibia_link" material="mat_tibia_link" class="visual" name="vis_tibia_RR" />
+            <geom type="mesh" mesh="foot_boot_tpu" material="mat_foot_boot_tpu" class="visual" name="vis_foot_boot_RR" pos="0.104000 0.000000 0.000000" quat="0.707107 0.000000 -0.707107 0.000000" />
             <geom type="mesh" mesh="sts3215_horn" material="mat_sts3215_horn" class="visual" name="vis_horn_tibia_f_RR" pos="0.000000 0.017700 0.000000" quat="0.707107 -0.707107 0.000000 0.000000" />
             <geom type="mesh" mesh="sts3215_horn" material="mat_sts3215_horn" class="visual" name="vis_horn_tibia_r_RR" pos="0.000000 -0.016500 0.000000" quat="0.707107 0.707107 0.000000 0.000000" />
-            <inertial pos="0.030606 0.000484 -0.000010" quat="0.999989 0.000000 0.000343 -0.004756" mass="0.028854" diaginertia="0.00000660 0.00002484 0.00002989" />
+            <inertial pos="0.041605 0.000398 0.000000" quat="0.999991 0.000002 -0.000000 -0.004327" mass="0.035105" diaginertia="0.00000715 0.00004496 0.00005003" />
             <geom name="col_tibia_RR" type="capsule" fromto="0.015 0 0 0.080 0 0" size="0.010" class="collision" />
-            <geom name="col_foot_RR" type="sphere" pos="0.086600 0 0" size="0.007400" class="foot_collision" />
-            <site name="foot_RR" pos="0.094000 0 0" size="0.004" rgba="1 0.5 0.1 0.0" />
-            <site name="touch_RR" type="sphere" pos="0.086600 0 0" size="0.015" rgba="1 0.5 0.1 0.0" />
+            <geom name="col_foot_RR" type="sphere" pos="0.094000 0 0" size="0.010000" class="foot_collision" />
+            <site name="foot_RR" pos="0.104000 0 0" size="0.004" rgba="1 0.5 0.1 0.0" />
+            <site name="touch_RR" type="sphere" pos="0.094000 0 0" size="0.015" rgba="1 0.5 0.1 0.0" />
           </body>
         </body>
       </body>
@@ -359,6 +367,6 @@
     <touch name="touch_foot_RR" site="touch_RR" />
   </sensor>
   <keyframe>
-    <key name="home" qpos="0.000000 0.000000 0.067993 1.000000 0.000000 0.000000 0.000000 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596" ctrl="0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596" />
+    <key name="home" qpos="0.000000 0.000000 0.077965 1.000000 0.000000 0.000000 0.000000 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596" ctrl="0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596 0.000000 0.349066 -1.832596" />
   </keyframe>
 </mujoco>

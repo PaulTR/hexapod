@@ -11,7 +11,24 @@ bash ~/Documents/pi/setup_pi.sh
 sudo reboot
 ```
 
-`setup_pi.sh` enables `usb_max_current_enable=1`, installs the `/dev/hexapod_servos` and `/dev/hexapod_cam` udev symlinks, installs native Pi 5 GPIO (`python3-lgpio` / `python3-gpiod` for Pimoroni Blinkt!), applies Raspberry Pi 5 Xbox Series X Bluetooth BLE fixes, and creates `.venv` with `pyserial` + `evdev`.
+`setup_pi.sh` enables `usb_max_current_enable=1`, installs the `/dev/hexapod_servos` and `/dev/hexapod_cam` udev symlinks, installs native Pi 5 GPIO (`python3-lgpio` / `python3-gpiod` for Pimoroni Blinkt!), applies Raspberry Pi 5 Xbox Series X Bluetooth BLE fixes, creates `.venv` with `pyserial` + `evdev`, and installs the `hexapod-walk.service` boot autostart service.
+
+### Boot Autostart Toggle (`autostart.conf`)
+By default, the Pi starts `./run.sh --autostart` automatically on boot (in **DISARMED / Torque OFF** mode until you press **Menu (`≡`)** on the Xbox controller).
+
+To disable boot autostart without removing the service (so it exits early on boot while manual `./run.sh` still works over SSH), edit `~/Documents/pi/autostart.conf`:
+
+```ini
+AUTOSTART=false
+EXTRA_ARGS=""
+```
+
+Useful service commands:
+```bash
+journalctl -u hexapod-walk -f      # Watch live boot service logs
+sudo systemctl stop hexapod-walk   # Stop the background service before running ./run.sh manually
+sudo systemctl start hexapod-walk  # Start it back up
+```
 
 Make sure your laptop-generated `calibration.json` is inside `~/Documents/pi/calibration.json` (see `calibration.example.json` for the expected format).
 
@@ -42,6 +59,7 @@ cd ~/Documents/pi
 ```
 
 **Handy extra modes:**
+- Test your USB camera & check lens focus: `.venv/bin/python test_camera.py` (saves `camera_test.jpg` & prints the exact `scp` command for your Mac)
 - Test your Pimoroni Blinkt! LED bar: `.venv/bin/python blinkt_status.py --demo` (or `--off` to clear)
 - Walk from your laptop keyboard over SSH (no gamepad needed): `./run.sh --keyboard`
 - Practice controls safely without moving any servos: `./run.sh --dry-run`
@@ -66,7 +84,8 @@ Blinkt! support is **enabled by default** (`ENABLE_BLINKT_LEDS = True` in `confi
 | **Amber filling bar (`0→8`)** | `ARMING` / `stand.py` smooth stand ramp in progress |
 | **Solid Green / Teal / Lime / Cyan** | `ARMED` — analytical IK (`Tripod` / `Wave` / `Ripple` / `Pose`; animated wave while walking) |
 | **Solid Mint-Green** | `stand.py` target pose reached & holding |
-| **Rolling Rainbow** | Performing a choreographed **Trick** (`LT/RT + A/X/Y/View`) |
+| **Cool-White / Ice-Cyan** | **Camera Look Mode** (holding `RT` to aim front camera with feet planted) |
+| **Rolling Rainbow** | Performing a choreographed **Trick** (`Hold LT + A/X/Y/View`) |
 | **Purple / Magenta glow** | `ARMED` — ONNX RL policy active |
 | **Alternating Amber / Blue** | `ARMED` — controller disconnected (velocity zeroed, holding calm stand) |
 | **Outer LEDs flashing Amber (`0 & 7`)** | Non-fatal warning: low battery (`< 10.6 V`) or warm servo (`> 60 °C`) |
@@ -88,10 +107,11 @@ Blinkt! support is **enabled by default** (`ENABLE_BLINKT_LEDS = True` in `confi
 | **X** | **Wave** gait (extra stable, 5 legs on ground, lowest battery draw) |
 | **Y** | **Ripple** gait |
 | **View (`⧉`)** | Toggle Pose wiggle showcase / Stand |
-| **Hold `LT` (or `RT`) + `A`** | **Trick: Wave Hello** (shifts weight onto 5 legs, lifts Front-Right leg & waves 3×) |
-| **Hold `LT` (or `RT`) + `X`** | **Trick: Play Bow** (deep nose-down respectful bow, holds, rises smoothly) |
-| **Hold `LT` (or `RT`) + `Y`** | **Trick: Groove Dance** (circular hip sway + double bounce + yaw shimmy) |
-| **Hold `LT` (or `RT`) + `View`** | **Trick: Crouch & Stretch** (low crouch → tall proud stretch → settle) |
+| **Hold `RT` + Either Stick** | **Camera Look / Aim Mode** (feet stay planted — smoothly pitches nose up/down & pans left/right; release `RT` to level) |
+| **Hold `LT` + `A`** | **Trick: Wave Hello** (shifts weight onto 5 legs, lifts Front-Right leg & waves 3×) |
+| **Hold `LT` + `X`** | **Trick: Play Bow** (deep nose-down respectful bow, holds, rises smoothly) |
+| **Hold `LT` + `Y`** | **Trick: Groove Dance** (circular hip sway + bounce + yaw shimmy) |
+| **Hold `LT` + `View`** | **Trick: Crouch & Stretch** (low crouch → tall proud stretch → settle) |
 
 ---
 

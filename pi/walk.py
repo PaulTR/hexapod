@@ -14,11 +14,18 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import signal
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Callable, Dict, Optional, Sequence
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - non-POSIX fallback
+    fcntl = None  # type: ignore[assignment]
 
 if not __package__:
     _HERE = str(Path(__file__).resolve().parent)
@@ -53,7 +60,7 @@ if not __package__:
         YAW_SLEW_RAD_S2,
     )
     from blinkt_status import BlinktStatusDisplay, resolve_leds_enabled
-    from gait import GaitController, GaitParams
+    from gait import GaitController, GaitParams, apply_euler_xyz_inv
     from kinematics import solve_all_legs
     from policy_runner import OnnxPolicyRunner
     from servo_bus import CalibrationMap, STS3215Bus, VirtualServoBus
@@ -89,7 +96,7 @@ else:
         YAW_SLEW_RAD_S2,
     )
     from .blinkt_status import BlinktStatusDisplay, resolve_leds_enabled
-    from .gait import GaitController, GaitParams
+    from .gait import GaitController, GaitParams, apply_euler_xyz_inv
     from .kinematics import solve_all_legs
     from .policy_runner import OnnxPolicyRunner
     from .servo_bus import CalibrationMap, STS3215Bus, VirtualServoBus
@@ -99,6 +106,12 @@ else:
 STATE_DISARMED = "DISARMED"
 STATE_ARMING = "ARMING"
 STATE_ARMED = "ARMED"
+
+# Camera Look / Body-Aim mode (Hold RT >= 0.5 while armed; all 6 feet stay planted)
+LOOK_TRIGGER_THRESHOLD: float = 0.5
+LOOK_MAX_PITCH_RAD: float = 0.244346  # +/-14 deg nose up/down
+LOOK_MAX_YAW_RAD: float = 0.261799    # +/-15 deg nose pan left/right
+LOOK_SLEW_RAD_S: float = 0.55         # ~31.5 deg/s smooth camera gimbal rate
 
 TRICK_EVENT_MAP: Dict[str, str] = {
     "trick_wave_hello": "wave_hello",
@@ -113,6 +126,82 @@ def default_serial_port() -> str:
     if Path("/dev/hexapod_servos").exists():
         return "/dev/hexapod_servos"
     return "/dev/ttyACM0"
+
+
+DEFAULT_LOCK_PATH: Path = Path(tempfile.gettempdir()) / "hexapod-walk.lock"
+
+
+class SingleInstanceLock:
+    """Non-blocking POSIX file lock preventing two ``walk.py`` processes from sharing the bus.
+
+    Without an exclusive lock, launching ``./run.sh`` manually while the boot service
+    (``hexapod-walk.service``) is already running opens ``/dev/hexapod_servos`` twice:
+    stopping the foreground script sends torque-off, and 20 ms later the background
+    service sends ``SYNC_WRITE`` ``Goal_Position`` — immediately re-enabling torque and
+    keeping the robot moving.
+    """
+
+    def __init__(self, path: Path | str = DEFAULT_LOCK_PATH) -> None:
+        self.path = Path(path)
+        self._fd: Optional[int] = None
+        self.holder_pid: Optional[int] = None
+
+    def acquire(self) -> bool:
+        if fcntl is None:
+            return True
+        if self._fd is not None:
+            return True
+
+        flags = os.O_CREAT | os.O_RDWR
+        try:
+            fd = os.open(str(self.path), flags, 0o666)
+        except OSError:
+            # Fallback if an existing lockfile in /tmp is owned by another user
+            fallback = Path(tempfile.gettempdir()) / f"hexapod-walk-{os.getuid()}.lock"
+            self.path = fallback
+            fd = os.open(str(self.path), flags, 0o666)
+
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            try:
+                raw = os.pread(fd, 64, 0).decode("ascii", errors="ignore").strip()
+                self.holder_pid = int(raw) if raw.isdigit() else None
+            except OSError:
+                self.holder_pid = None
+            os.close(fd)
+            return False
+
+        self._fd = fd
+        self.holder_pid = os.getpid()
+        try:
+            os.ftruncate(fd, 0)
+            os.pwrite(fd, f"{os.getpid()}\n".encode("ascii"), 0)
+        except OSError:
+            pass
+        return True
+
+    def release(self) -> None:
+        if self._fd is not None:
+            fd = self._fd
+            self._fd = None
+            try:
+                if fcntl is not None:
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+            except OSError:
+                pass
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+    def __enter__(self) -> "SingleInstanceLock":
+        if not self.acquire():
+            raise RuntimeError(f"Lock already held by PID {self.holder_pid}")
+        return self
+
+    def __exit__(self, *args) -> None:
+        self.release()
 
 
 def _slew_limit(current: float, target: float, max_delta: float) -> float:
@@ -184,6 +273,11 @@ class WalkRuntime:
         self.vy_cmd: float = 0.0
         self.wz_cmd: float = 0.0
 
+        # Slew-limited Camera Look / Body-Aim mode state (Hold RT while armed)
+        self.look_pitch_rad: float = 0.0
+        self.look_yaw_rad: float = 0.0
+        self._look_held: bool = False
+
         # Arming ramp & encoder tracking state
         self._arm_elapsed: float = 0.0
         self._arm_start_ticks: Dict[int, int] = {}
@@ -209,6 +303,32 @@ class WalkRuntime:
     @property
     def speed_scale(self) -> float:
         return self.speed_presets[self.speed_index]
+
+    @property
+    def look_active(self) -> bool:
+        """True while RT is held or body is smoothly recentering from Camera Look mode."""
+        return (
+            self._look_held
+            or abs(self.look_pitch_rad) > 1e-3
+            or abs(self.look_yaw_rad) > 1e-3
+        )
+
+    def _solve_look_pose_q18(self) -> list[float]:
+        """Solve 6-leg planted IK for current ``look_pitch_rad`` & ``look_yaw_rad``."""
+        targets = {}
+        for leg in LEG_CONFIGS:
+            base = self.gait._base_targets[leg.name]
+            targets[leg.name] = apply_euler_xyz_inv(0.0, self.look_pitch_rad, self.look_yaw_rad, base)
+        return solve_all_legs(targets, clamp=True)
+
+    def _sync_gait_feet_to_stand(self) -> None:
+        """Align GaitController foot trackers cleanly back to standing base targets (zero jump)."""
+        self.gait._posture_blend = 1.0
+        for leg in LEG_CONFIGS:
+            base = self.gait._base_targets[leg.name]
+            self.gait._foot_xy[leg.name] = (base[0], base[1])
+            self.gait._swing_start_xy[leg.name] = (base[0], base[1])
+            self.gait._in_swing[leg.name] = False
 
     def _update_status_leds(self, *, force_fault: bool = False) -> None:
         if self.status_leds is None:
@@ -236,6 +356,7 @@ class WalkRuntime:
             warn_temp=warn_temp,
             fault_active=False,
             trick_name=self.tricks.name if self.tricks.active else "",
+            look_active=(self.state == STATE_ARMED and self.look_active),
         )
 
     def initialize_safe_state(self) -> None:
@@ -246,6 +367,9 @@ class WalkRuntime:
         self.vx_cmd = 0.0
         self.vy_cmd = 0.0
         self.wz_cmd = 0.0
+        self.look_pitch_rad = 0.0
+        self.look_yaw_rad = 0.0
+        self._look_held = False
         self.bus.set_torque_all(False)
         self._update_status_leds()
 
@@ -256,6 +380,9 @@ class WalkRuntime:
         self.vx_cmd = 0.0
         self.vy_cmd = 0.0
         self.wz_cmd = 0.0
+        self.look_pitch_rad = 0.0
+        self.look_yaw_rad = 0.0
+        self._look_held = False
         self.last_disarm_reason = reason
         self._fault_active = bool(fault)
         self._was_disconnected_while_armed = False
@@ -307,6 +434,9 @@ class WalkRuntime:
         self.vx_cmd = 0.0
         self.vy_cmd = 0.0
         self.wz_cmd = 0.0
+        self.look_pitch_rad = 0.0
+        self.look_yaw_rad = 0.0
+        self._look_held = False
         self._arm_elapsed = 0.0
         self._low_v_fault_count = 0
         self._high_temp_fault_count = 0
@@ -542,19 +672,38 @@ class WalkRuntime:
                 ticks = self.calibration.angles_rad_to_ticks(q18)
                 self.bus.sync_write_positions(ticks)
                 if finished:
-                    # Sync GaitController feet cleanly back to standing base targets (zero jump)
-                    self.gait._posture_blend = 1.0
-                    for leg in LEG_CONFIGS:
-                        base = self.gait._base_targets[leg.name]
-                        self.gait._foot_xy[leg.name] = (base[0], base[1])
-                        self.gait._swing_start_xy[leg.name] = (base[0], base[1])
-                        self.gait._in_swing[leg.name] = False
+                    self._sync_gait_feet_to_stand()
             else:
-                self.gait.set_command(vx=self.vx_cmd, vy=self.vy_cmd, wz=self.wz_cmd)
-                q18 = self.gait.step(dt)
-                self._last_cmd_q18 = list(q18)
-                ticks = self.calibration.angles_rad_to_ticks(q18)
-                self.bus.sync_write_positions(ticks)
+                rt_held = ctrl_state.connected and (ctrl_state.rt >= LOOK_TRIGGER_THRESHOLD)
+                self._look_held = rt_held
+                if rt_held or self.look_active:
+                    # Camera Look / Body-Aim mode: keep all 6 feet planted, smoothly aim front nose
+                    self.vx_cmd = 0.0
+                    self.vy_cmd = 0.0
+                    self.wz_cmd = 0.0
+                    if rt_held:
+                        # Either stick aims naturally: Up = pitch nose UP (-pitch), Left = pan nose LEFT (+yaw)
+                        pitch_in = max(-1.0, min(1.0, ctrl_state.ly + ctrl_state.ry))
+                        yaw_in = max(-1.0, min(1.0, -(ctrl_state.lx + ctrl_state.rx)))
+                        target_pitch = pitch_in * LOOK_MAX_PITCH_RAD
+                        target_yaw = yaw_in * LOOK_MAX_YAW_RAD
+                    else:
+                        target_pitch = 0.0
+                        target_yaw = 0.0
+                    self.look_pitch_rad = _slew_limit(self.look_pitch_rad, target_pitch, LOOK_SLEW_RAD_S * dt)
+                    self.look_yaw_rad = _slew_limit(self.look_yaw_rad, target_yaw, LOOK_SLEW_RAD_S * dt)
+                    q18 = self._solve_look_pose_q18()
+                    self._last_cmd_q18 = list(q18)
+                    ticks = self.calibration.angles_rad_to_ticks(q18)
+                    self.bus.sync_write_positions(ticks)
+                    if not rt_held and not self.look_active:
+                        self._sync_gait_feet_to_stand()
+                else:
+                    self.gait.set_command(vx=self.vx_cmd, vy=self.vy_cmd, wz=self.wz_cmd)
+                    q18 = self.gait.step(dt)
+                    self._last_cmd_q18 = list(q18)
+                    ticks = self.calibration.angles_rad_to_ticks(q18)
+                    self.bus.sync_write_positions(ticks)
 
         self._tick_count += 1
         self._update_status_leds()
@@ -584,6 +733,16 @@ class WalkRuntime:
                 f"[{self.state:<8}] "
                 f"Trick:{self.tricks.name:<10} "
                 f"({int(round(self.tricks.progress * 100)):>3}%) "
+                f"H:{int(round(self.gait.params.body_height * 1000)):>3}mm "
+                f"Batt:{v_str} MaxT:{t_str} "
+                f"Ctrl:{ctrl_str}"
+            )
+        if self.look_active:
+            p_deg = -self.look_pitch_rad * 57.29577951308232  # +deg = nose UP for intuitive HUD
+            y_deg = self.look_yaw_rad * 57.29577951308232     # +deg = pan LEFT
+            return (
+                f"[{self.state:<8}] "
+                f"Look:P{p_deg:+4.0f}d Y{y_deg:+4.0f}d "
                 f"H:{int(round(self.gait.params.body_height * 1000)):>3}mm "
                 f"Batt:{v_str} MaxT:{t_str} "
                 f"Ctrl:{ctrl_str}"
@@ -644,7 +803,8 @@ def print_banner(
         print("    LB / RB     : Speed down / up (starts at 60% Beginner)")
         print("    D-Pad U/D   : Raise / Lower body height")
         print("    A / X / Y   : Tripod / Wave / Ripple   |   View (⧉) : Pose / Stand")
-        print("    Hold LT/RT + A/X/Y/View : Tricks (Wave Hello / Bow / Dance / Stretch)")
+        print("    Hold RT + Stick         : Aim Camera / Look Around (feet planted, release to level)")
+        print("    Hold LT + A/X/Y/View    : Tricks (Wave Hello / Bow / Dance / Stretch)")
     print("=========================================================================")
 
 
@@ -751,6 +911,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
 
+    # Prevent a manual ./run.sh from colliding with an already-running hexapod-walk.service
+    instance_lock: Optional[SingleInstanceLock] = None
+    if not args.dry_run:
+        instance_lock = SingleInstanceLock()
+        if not instance_lock.acquire():
+            pid_hint = f" (PID {instance_lock.holder_pid})" if instance_lock.holder_pid else ""
+            print(
+                f"[ERROR] Another hexapod walk.py instance is already running{pid_hint}!\n"
+                "        Two instances cannot share the STS3215 servo bus at the same time.\n"
+                "        If the boot service is active, stop it first:\n"
+                "            sudo systemctl stop hexapod-walk\n"
+                "        Then re-run ./run.sh (or set AUTOSTART=false in autostart.conf).",
+                file=sys.stderr,
+            )
+            return 2
+
     port = args.port if args.port is not None else default_serial_port()
     bus = (
         VirtualServoBus(port="virtual://dry-run", baudrate=args.baudrate)
@@ -763,58 +939,72 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         dry_run=args.dry_run,
     )
 
-    with BlinktStatusDisplay(enabled=leds_enabled) as status_leds, bus:
-        if args.scan:
-            return run_scan(bus, status_leds=status_leds)
+    try:
+        with BlinktStatusDisplay(enabled=leds_enabled) as status_leds, bus:
+            if args.scan:
+                return run_scan(bus, status_leds=status_leds)
 
-        calibration = CalibrationMap.from_file(args.calibration)
-        policy = OnnxPolicyRunner(args.policy) if args.policy else None
-        print_banner(
-            port=bus.port,
-            calibration=calibration,
-            torque_pct=args.torque_pct,
-            keyboard_mode=args.keyboard,
-            dry_run=args.dry_run,
-            policy=policy,
-            status_leds=status_leds,
-        )
+            calibration = CalibrationMap.from_file(args.calibration)
+            policy = OnnxPolicyRunner(args.policy) if args.policy else None
+            print_banner(
+                port=bus.port,
+                calibration=calibration,
+                torque_pct=args.torque_pct,
+                keyboard_mode=args.keyboard,
+                dry_run=args.dry_run,
+                policy=policy,
+                status_leds=status_leds,
+            )
 
-        controller = KeyboardControllerReader() if args.keyboard else XboxControllerReader()
-        runtime = WalkRuntime(
-            bus=bus,
-            controller=controller,
-            calibration=calibration,
-            torque_pct=args.torque_pct,
-            rate_hz=args.rate,
-            policy=policy,
-            status_leds=status_leds,
-        )
-        runtime.initialize_safe_state()
+            controller = KeyboardControllerReader() if args.keyboard else XboxControllerReader()
+            runtime = WalkRuntime(
+                bus=bus,
+                controller=controller,
+                calibration=calibration,
+                torque_pct=args.torque_pct,
+                rate_hz=args.rate,
+                policy=policy,
+                status_leds=status_leds,
+            )
+            runtime.initialize_safe_state()
 
-        stop_flag = False
+            stop_flag = False
 
-        def _handle_signal(signum, frame) -> None:
-            nonlocal stop_flag
-            stop_flag = True
+            def _handle_signal(signum, frame) -> None:
+                nonlocal stop_flag
+                stop_flag = True
 
-        prev_sigint = signal.signal(signal.SIGINT, _handle_signal)
-        prev_sigterm = signal.signal(signal.SIGTERM, _handle_signal)
+            prev_sigint = signal.signal(signal.SIGINT, _handle_signal)
+            prev_sigterm = signal.signal(signal.SIGTERM, _handle_signal)
+            prev_sighup = (
+                signal.signal(signal.SIGHUP, _handle_signal)
+                if hasattr(signal, "SIGHUP")
+                else None
+            )
 
-        dt_target = 1.0 / max(1.0, float(args.rate))
-        status_interval = 0.25  # ~4 Hz HUD refresh
-        last_status_t = 0.0
+            dt_target = 1.0 / max(1.0, float(args.rate))
+            is_tty = sys.stdout.isatty()
+            status_interval = 0.25 if is_tty else 15.0  # 4 Hz live HUD on TTY; calm 15 s heartbeat in systemd journal
+            last_status_t = 0.0
+            last_logged_state = ""
 
-        try:
-            with controller:
+            controller.start()
+            try:
                 next_t = time.monotonic()
                 while not stop_flag and not getattr(controller, "quit_requested", False):
                     now = time.monotonic()
                     runtime.step(dt_target)
 
-                    if (now - last_status_t) >= status_interval:
-                        sys.stdout.write("\r" + runtime.format_status_line().ljust(108))
-                        sys.stdout.flush()
-                        last_status_t = now
+                    if is_tty:
+                        if (now - last_status_t) >= status_interval:
+                            sys.stdout.write("\r" + runtime.format_status_line().ljust(108))
+                            sys.stdout.flush()
+                            last_status_t = now
+                    else:
+                        if runtime.state != last_logged_state or (now - last_status_t) >= status_interval:
+                            print(runtime.format_status_line(), flush=True)
+                            last_logged_state = runtime.state
+                            last_status_t = now
 
                     next_t += dt_target
                     sleep_s = next_t - time.monotonic()
@@ -822,11 +1012,27 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                         time.sleep(sleep_s)
                     else:
                         next_t = time.monotonic()
-        finally:
-            runtime.disarm(reason="Shutdown")
-            signal.signal(signal.SIGINT, prev_sigint)
-            signal.signal(signal.SIGTERM, prev_sigterm)
-            print("")
+            finally:
+                # Immediately cut torque to all 18 motors BEFORE stopping controller threads
+                # or closing the serial port, and mask duplicate signals during the ~30 ms flush.
+                signal.signal(signal.SIGINT, signal.SIG_IGN)
+                signal.signal(signal.SIGTERM, signal.SIG_IGN)
+                if hasattr(signal, "SIGHUP"):
+                    signal.signal(signal.SIGHUP, signal.SIG_IGN)
+                try:
+                    runtime.disarm(reason="Shutdown")
+                finally:
+                    try:
+                        controller.stop()
+                    finally:
+                        signal.signal(signal.SIGINT, prev_sigint)
+                        signal.signal(signal.SIGTERM, prev_sigterm)
+                        if prev_sighup is not None and hasattr(signal, "SIGHUP"):
+                            signal.signal(signal.SIGHUP, prev_sighup)
+                print("")
+    finally:
+        if instance_lock is not None:
+            instance_lock.release()
 
     return 0
 

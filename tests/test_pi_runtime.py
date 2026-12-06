@@ -171,7 +171,7 @@ def test_config_exact_parity_with_hexapod_spec_and_setup_servos() -> None:
     """Verify link dimensions, joint limits, 6 leg hip poses, yaw angles, IDs 1..18, dir_sign & cal_pose_deg."""
     assert pi_config.L_COXA_MM == 46.0 == hex_spec.KINEMATICS.l_coxa_mm
     assert pi_config.L_FEMUR_MM == 78.0 == hex_spec.KINEMATICS.l_femur_mm
-    assert pi_config.L_TIBIA_MM == 94.0 == hex_spec.KINEMATICS.l_tibia_mm
+    assert pi_config.L_TIBIA_MM == 104.0 == hex_spec.KINEMATICS.l_tibia_mm
     assert pi_config.FOOT_RADIUS_MM == hex_spec.KINEMATICS.foot_radius_mm
     assert pi_config.L_TIBIA_SPHERE_CENTER_MM == hex_spec.KINEMATICS.l_tibia_sphere_center_mm
 
@@ -1174,10 +1174,12 @@ def test_trick_button_combos_and_estop_priority() -> None:
     assert mapper.process_event(pi_xbox.EV_KEY, pi_xbox.BTN_SELECT, 1, st) == "trick_stretch"
     assert mapper.process_event(pi_xbox.EV_KEY, pi_xbox.BTN_B, 1, st) == "estop"
 
-    # Release LT, hold RT -> also triggers tricks
+    # Release LT, hold RT -> RT is dedicated to Camera Look/Aim mode (does NOT steal face buttons from normal gaits)
     mapper.process_event(pi_xbox.EV_ABS, pi_xbox.ABS_Z, 0, st)
     mapper.process_event(pi_xbox.EV_ABS, pi_xbox.ABS_RZ, 255, st)
-    assert mapper.process_event(pi_xbox.EV_KEY, pi_xbox.BTN_A, 1, st) == "trick_wave_hello"
+    assert st.rt == pytest.approx(1.0)
+    assert mapper.process_event(pi_xbox.EV_KEY, pi_xbox.BTN_A, 1, st) == "gait_tripod"
+    assert mapper.process_event(pi_xbox.EV_KEY, pi_xbox.BTN_B, 1, st) == "estop"
 
     # Keyboard 5/6/7/8 also emit all 4 trick events
     kb = pi_xbox.KeyboardControllerReader()
@@ -1191,7 +1193,7 @@ def test_all_tricks_smooth_bounds_and_walk_runtime_integration() -> None:
     from pi import blinkt_status as pi_blinkt
     from pi import tricks as pi_tricks
 
-    base_targets = pi_kin.neutral_foot_targets_body(body_height_m=0.078, stance_radius_scale=0.90)
+    base_targets = pi_kin.neutral_foot_targets_body(body_height_m=0.084, stance_radius_scale=0.90)
     stand_q = pi_kin.solve_all_legs(base_targets, clamp=True)
     c_lo, c_hi = pi_config.KINEMATICS.coxa_limits_rad
     f_lo, f_hi = pi_config.KINEMATICS.femur_limits_rad
@@ -1258,4 +1260,226 @@ def test_all_tricks_smooth_bounds_and_walk_runtime_integration() -> None:
         rt.step(dt)
     assert not rt.tricks.active
     assert rt.state == pi_walk.STATE_ARMED
+    bus.close()
+
+
+# ---------------------------------------------------------------------------
+# 11. Boot Autostart Config Gate (pi/autostart.conf + pi/run.sh --autostart)
+# ---------------------------------------------------------------------------
+def test_boot_autostart_config_and_early_exit(tmp_path: Path) -> None:
+    """Verify pi/autostart.conf defaults to AUTOSTART=true and run.sh --autostart exits 0 early when false."""
+    conf_path = PI_DIR / "autostart.conf"
+    run_sh = PI_DIR / "run.sh"
+    setup_sh = PI_DIR / "setup_pi.sh"
+    assert conf_path.exists(), "Missing pi/autostart.conf"
+    assert "AUTOSTART=true" in conf_path.read_text(encoding="utf-8")
+    assert "hexapod-walk.service" in setup_sh.read_text(encoding="utf-8")
+    assert "run.sh --autostart" in setup_sh.read_text(encoding="utf-8")
+
+    # 1. AUTOSTART=false -> exits 0 immediately without touching .venv or serial hardware
+    conf_false = tmp_path / "autostart_false.conf"
+    conf_false.write_text("# comment\nAUTOSTART=false\nEXTRA_ARGS=\"--dry-run\"\n", encoding="utf-8")
+    res = subprocess.run(
+        ["bash", str(run_sh), "--autostart", "--config", str(conf_false)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    assert res.returncode == 0, f"run.sh --autostart should exit 0 when AUTOSTART=false:\n{res.stderr}"
+    assert "exiting early" in res.stdout.lower()
+
+    # 2. Case-insensitive AUTOSTART=False also exits 0 early
+    conf_upper = tmp_path / "autostart_upper.conf"
+    conf_upper.write_text("  AUTOSTART=False  # disabled for bench work\n", encoding="utf-8")
+    res2 = subprocess.run(
+        ["bash", str(run_sh), "--autostart", "--config", str(conf_upper)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    assert res2.returncode == 0
+    assert "exiting early" in res2.stdout.lower()
+
+    # 3. AUTOSTART=true proceeds past the config gate (reaches .venv check when .venv isn't created on laptop)
+    conf_true = tmp_path / "autostart_true.conf"
+    conf_true.write_text("AUTOSTART=true\nEXTRA_ARGS=\"--dry-run --scan\"\n", encoding="utf-8")
+    res3 = subprocess.run(
+        ["bash", str(run_sh), "--autostart", "--config", str(conf_true)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    assert "AUTOSTART=true" in res3.stdout
+    assert "exiting early" not in res3.stdout.lower()
+
+
+# ---------------------------------------------------------------------------
+# 12. USB Camera Snapshot & Focus-Check Utility (pi/test_camera.py)
+# ---------------------------------------------------------------------------
+def test_camera_utility_commands_and_scp_output(tmp_path: Path) -> None:
+    """Verify pi/test_camera.py command builders, scp printout, and dry-run CLI."""
+    from pi import test_camera as pi_cam
+
+    out = tmp_path / "focus.jpg"
+    fs_cmd = pi_cam.build_capture_command("fswebcam", "/dev/hexapod_cam", out, width=1280, height=720, warmup_frames=10)
+    assert fs_cmd[0] == "fswebcam" and "/dev/hexapod_cam" in fs_cmd and "1280x720" in fs_cmd and str(out) in fs_cmd
+
+    ff_cmd = pi_cam.build_capture_command("ffmpeg", "/dev/video0", out, width=640, height=480, warmup_frames=5)
+    assert ff_cmd[0] == "ffmpeg" and "video4linux2" in ff_cmd and "640x480" in ff_cmd and str(out) in ff_cmd
+
+    v4l_cmd = pi_cam.build_capture_command("v4l2-ctl", "/dev/hexapod_cam", out)
+    assert v4l_cmd[0] == "v4l2-ctl" and f"--stream-to={out}" in v4l_cmd
+
+    scp_line = pi_cam.format_scp_command(Path("/home/paul/Documents/hexapod/pi/camera_test.jpg"), user="paul", host="hexapod")
+    assert scp_line == "scp paul@hexapod.local:/home/paul/Documents/hexapod/pi/camera_test.jpg ~/Desktop/ && open ~/Desktop/camera_test.jpg"
+
+    rc = pi_cam.main(["--dry-run", "--device", "/dev/hexapod_cam", "--out", str(out)])
+    assert rc == 0
+
+
+def test_rt_camera_look_mode_smooth_aim_and_recenter() -> None:
+    """Verify Hold RT + stick smoothly aims front nose without walking and recenters on release."""
+    from pi import blinkt_status as pi_blinkt
+
+    backend = pi_blinkt.NullBlinktBackend()
+    disp = pi_blinkt.BlinktStatusDisplay(backend=backend, brightness=0.15, min_refresh_s=0.0)
+    bus = pi_bus.VirtualServoBus(voltage_v=12.1, temp_c=35.0)
+    bus.open()
+    ctrl = MockController(connected=True)
+    cal = pi_bus.CalibrationMap.from_file(PI_DIR / "calibration.example.json")
+    rt = pi_walk.WalkRuntime(
+        bus=bus,
+        controller=ctrl,
+        calibration=cal,
+        arm_ramp_s=0.1,
+        telemetry_poll_interval=100,
+        output_fn=lambda _: None,
+        status_leds=disp,
+    )
+    rt.initialize_safe_state()
+    ctrl.push_event("arm")
+    dt = 0.02
+    for _ in range(8):
+        rt.step(dt)
+    assert rt.state == pi_walk.STATE_ARMED
+    assert not rt.look_active
+
+    # Hold RT + push Left Stick UP & LEFT -> nose pitches UP (negative pitch_rad) and pans LEFT (positive yaw_rad), zero walk velocity!
+    ctrl.state.rt = 1.0
+    ctrl.state.ly = -1.0
+    ctrl.state.lx = -1.0
+    for _ in range(30):
+        rt.step(dt)
+    assert rt.look_active
+    assert rt.vx_cmd == 0.0 and rt.vy_cmd == 0.0 and rt.wz_cmd == 0.0
+    assert rt.look_pitch_rad == pytest.approx(-pi_walk.LOOK_MAX_PITCH_RAD, abs=1e-3)
+    assert rt.look_yaw_rad == pytest.approx(+pi_walk.LOOK_MAX_YAW_RAD, abs=1e-3)
+    assert "Look:" in rt.format_status_line()
+    # Blinkt! shows cool-white headlight center LEDs
+    assert backend.last_pixels[3][0] >= 150 and backend.last_pixels[3][2] >= 240
+
+    # Release RT -> smoothly slews back to level (0, 0) and exits look_active
+    ctrl.state.rt = 0.0
+    ctrl.state.ly = 0.0
+    ctrl.state.lx = 0.0
+    for _ in range(35):
+        rt.step(dt)
+    assert not rt.look_active
+    assert abs(rt.look_pitch_rad) < 1e-6 and abs(rt.look_yaw_rad) < 1e-6
+    bus.close()
+
+
+# ---------------------------------------------------------------------------
+# 13. Bulletproof Shutdown Torque-Off, Single-Instance Lock & Faster Ripple
+# ---------------------------------------------------------------------------
+def test_sts3215_torque_off_redundant_packets_and_hardware_drain() -> None:
+    """Verify set_torque_all(False) sends redundant broadcast + SYNC_WRITE torque-off & zero RAM limit."""
+    mock_ser = MockHalfDuplexSerial(telemetry_by_id={})
+    bus = pi_bus.STS3215Bus(port="mock://serial", serial_obj=mock_ser)
+    sleeps: List[float] = []
+
+    bus.set_torque_all(False, sleep_fn=sleeps.append)
+
+    # Expect 5 packets: bcast(TQ=0), sync(TQ=0), sync(TQ_LIMIT=0), bcast(TQ=0), sync(TQ=0)
+    assert len(mock_ser.written) == 5
+    bcast_off = pi_bus.build_write_packet(pi_bus.BROADCAST_ID, pi_bus.REG_TORQUE_ENABLE, [0])
+    sync_off = pi_bus.build_sync_write_packet(pi_bus.REG_TORQUE_ENABLE, {sid: [0] for sid in range(1, 19)})
+    sync_zero_lim = pi_bus.build_sync_write_packet(
+        pi_bus.REG_TORQUE_LIMIT_RAM, {sid: [0, 0] for sid in range(1, 19)}
+    )
+    assert mock_ser.written == [bcast_off, sync_off, sync_zero_lim, bcast_off, sync_off]
+    # Injected mock serial (_owns_serial=False) skips real-time sleeps
+    assert sleeps == []
+
+    # When owning a real hardware serial port (_owns_serial=True), inter-burst & TX-drain sleeps run
+    mock_ser.written.clear()
+    bus._owns_serial = True
+    bus.set_torque_all(False, sleep_fn=sleeps.append)
+    assert len(mock_ser.written) == 5
+    assert sleeps == [pytest.approx(0.010), pytest.approx(0.020)]
+
+
+def test_single_instance_lock_prevents_duplicate_walk_processes(tmp_path: Path) -> None:
+    """Verify SingleInstanceLock blocks a second hardware walk.py and reports holder PID."""
+    lock_file = tmp_path / "hexapod-walk.lock"
+    lock1 = pi_walk.SingleInstanceLock(lock_file)
+    lock2 = pi_walk.SingleInstanceLock(lock_file)
+
+    assert lock1.acquire() is True
+    assert lock1.holder_pid == os.getpid()
+
+    # Second concurrent acquisition must fail immediately and report holder PID
+    assert lock2.acquire() is False
+    assert lock2.holder_pid == os.getpid()
+
+    # Once released, another instance can cleanly acquire it
+    lock1.release()
+    assert lock2.acquire() is True
+    lock2.release()
+
+
+def test_faster_ripple_gait_cadence_and_mid_ripple_shutdown_disarm() -> None:
+    """Verify ripple gait cadence (0.85 Hz) matches dance tempo and shutdown cuts torque immediately."""
+    assert pi_gait._GAIT_PROFILES["ripple"][2] == pytest.approx(0.85)
+    assert hex_gait._GAIT_PROFILES["ripple"][2] == pytest.approx(0.85)
+    assert pi_gait._GAIT_PROFILES["ripple"][3] == pytest.approx(0.055)
+    assert hex_gait._GAIT_PROFILES["ripple"][3] == pytest.approx(0.055)
+
+    bus = pi_bus.VirtualServoBus(voltage_v=12.1, temp_c=35.0)
+    bus.open()
+    ctrl = MockController(connected=True)
+    cal = pi_bus.CalibrationMap.from_file(PI_DIR / "calibration.example.json")
+    rt = pi_walk.WalkRuntime(
+        bus=bus,
+        controller=ctrl,
+        calibration=cal,
+        arm_ramp_s=0.1,
+        telemetry_poll_interval=100,
+        output_fn=lambda _: None,
+    )
+    rt.initialize_safe_state()
+    ctrl.push_event("arm")
+    for _ in range(8):
+        rt.step(0.02)
+    assert rt.state == pi_walk.STATE_ARMED
+    assert bus.torque_enabled is True
+
+    # Enter ripple gait and walk actively
+    ctrl.push_event("gait_ripple")
+    ctrl.set_axes(ly=-1.0)
+    for _ in range(25):
+        rt.step(0.02)
+    assert rt.gait.params.mode == "ripple"
+    assert rt.gait.params.cycle_freq_hz == pytest.approx(0.85)
+    assert rt.vx_cmd > 0.0
+
+    # Simulate shutdown mid-ripple -> torque must cut OFF and velocities zero immediately
+    rt.disarm(reason="Shutdown")
+    assert rt.state == pi_walk.STATE_DISARMED
+    assert bus.torque_enabled is False
+    assert bus.torque_events[-1] is False
+    assert rt.vx_cmd == 0.0 and rt.vy_cmd == 0.0 and rt.wz_cmd == 0.0
     bus.close()

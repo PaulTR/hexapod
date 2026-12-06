@@ -309,15 +309,49 @@ class STS3215Bus:
         self,
         enabled: bool,
         servo_ids: Sequence[int] = range(1, 19),
+        sleep_fn: Callable[[float], None] = time.sleep,
     ) -> None:
-        """Enable or disable torque across all servos using broadcast + SYNC_WRITE."""
+        """Enable or disable torque across all servos using broadcast + SYNC_WRITE.
+
+        When disabling torque (``enabled=False``), sends redundant spaced
+        ``REG_TORQUE_ENABLE = 0`` bursts plus ``REG_TORQUE_LIMIT_RAM = 0`` and
+        briefly drains the USB-serial TX buffer on real hardware ports so an
+        immediate ``close()`` during shutdown can never drop the stop command.
+        """
         val = 1 if enabled else 0
+        ids = [int(sid) for sid in servo_ids]
+        bcast_pkt = build_write_packet(BROADCAST_ID, REG_TORQUE_ENABLE, [val])
+        sync_pkt = (
+            build_sync_write_packet(REG_TORQUE_ENABLE, {sid: [val] for sid in ids})
+            if ids
+            else None
+        )
+
         # Fast broadcast command cuts/enables torque immediately on all listening servos
-        self._send_only(build_write_packet(BROADCAST_ID, REG_TORQUE_ENABLE, [val]))
+        self._send_only(bcast_pkt)
         # Redundant SYNC_WRITE across explicit IDs for bus reliability
-        if servo_ids:
-            pkt = build_sync_write_packet(REG_TORQUE_ENABLE, {int(sid): [val] for sid in servo_ids})
-            self._send_only(pkt)
+        if sync_pkt is not None:
+            self._send_only(sync_pkt)
+
+        if not enabled:
+            # Belt-and-suspenders: also zero RAM torque limit so no residual motion holds
+            if ids:
+                zero_limit_pkt = build_sync_write_packet(
+                    REG_TORQUE_LIMIT_RAM,
+                    {sid: [0, 0] for sid in ids},
+                )
+                self._send_only(zero_limit_pkt)
+
+            # On real hardware serial, pause briefly so any in-flight half-duplex traffic
+            # clears, repeat the torque-off burst, and wait for the USB-UART TX FIFO to
+            # finish clocking bytes onto the 1 Mbps TTL wire before close().
+            if self._owns_serial:
+                sleep_fn(0.010)
+            self._send_only(bcast_pkt)
+            if sync_pkt is not None:
+                self._send_only(sync_pkt)
+            if self._owns_serial:
+                sleep_fn(0.020)
 
     def configure_runtime_limits(
         self,

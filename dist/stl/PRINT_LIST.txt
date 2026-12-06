@@ -1,7 +1,7 @@
 HEXAPOD (18-DOF STS3215) — 3D PRINT QUANTITIES & SLICER CHECKLIST
 ========================================================================
 
-Summary: 8 unique STL files | 28 total printed pieces | ~456.5 g filament
+Summary: 9 unique STL files | 34 total printed pieces | ~494.0 g filament
 Max footprint: 170.0 x 148.0 mm (fits Bambu A1 Mini / Prusa Mini <= 175 mm)
 Fasteners: Captive M2/M3 hex nuts (chassis/legs) + 4x M2.5 & 2x M3 blind heat-set inserts + 4x Waveshare brass standoffs (top deck)
 
@@ -22,9 +22,10 @@ QTY | STL FILENAME                     | MATERIAL       | INFILL         | SUPPO
  1x | camera_mount_32x32_x1.stl        | PETG (or PLA+) | 40% Gyroid     | Organic / Tree (tilted bezel & brace) |  23.5 x  41.0 x 44.1 |  6.2 g /   6.2 g
  6x | coxa_clevis_bracket_x6.stl       | PETG (or PLA+) | 40% Gyroid     | Organic / Tree (dual clevis & side pl |  73.2 x  35.9 x 56.7 | 15.9 g /  95.6 g
  6x | femur_link_x6.stl                | PETG (or PLA+) | 40% Gyroid     | Organic / Tree (upper clevis & side p |  88.0 x  47.2 x 30.8 |  9.9 g /  59.4 g
- 6x | tibia_link_x6.stl                | PETG (or PLA+) | 40% Gyroid     | Organic / Tree (upper clevis & taper) | 105.8 x  44.1 x 23.6 | 19.9 g / 119.1 g
+ 6x | tibia_link_x6.stl                | PETG (or PLA+) | 40% Gyroid     | Organic / Tree (upper clevis & taper) | 105.8 x  44.1 x 23.6 | 20.0 g / 119.8 g
+ 6x | foot_boot_tpu_x6.stl             | 95A TPU*       | 20% Gyroid     | None (100% support-free, all overhang |  24.8 x  24.8 x 24.0 |  6.1 g /  36.9 g
 ----+----------------------------------+----------------+----------------+---------------------------------------+-----------------------+--------------------
-28  | TOTAL                            | ~0.55 kg spool |                | Organic/Tree on all 8 parts           |                       |         456.5 g
+34  | TOTAL                            | ~0.55 kg spool |                | Organic/Tree on all 8 parts           |                       |         494.0 g
 
 Recommended Print Orientations:
   [ ]  1x chassis_bottom_deck_x1.stl       - Flat bottom-down on build plate (Organic / Tree (nut pockets & bores))
@@ -35,3 +36,4 @@ Recommended Print Orientations:
   [ ]  6x coxa_clevis_bracket_x6.stl       - Flat spine or side down (strong grain) (Organic / Tree (dual clevis & side plates))
   [ ]  6x femur_link_x6.stl                - Side arm flat on build plate (Organic / Tree (upper clevis & side plates))
   [ ]  6x tibia_link_x6.stl                - Flat side down on build plate (Organic / Tree (upper clevis & taper))
+  [ ]  6x foot_boot_tpu_x6.stl             - Flat traction pad down on build plate (Z = 0) (None (100% support-free, all overhangs <= 45 deg))

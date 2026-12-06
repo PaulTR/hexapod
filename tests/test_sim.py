@@ -264,6 +264,20 @@ def test_wave_walking_5s(mj_model: mujoco.MjModel) -> None:
     )
 
 
+def test_ripple_walking_5s_and_bms_envelope(mj_model: mujoco.MjModel) -> None:
+    stats = _simulate_gait(mj_model, mode="ripple", duration_s=5.0)
+
+    assert stats["dx_m"] > 0.25, f"Ripple forward displacement too low: {stats['dx_m']:.3f} m (need > 0.25 m)"
+    assert stats["max_roll_deg"] < 10.0, f"Ripple max roll too high: {stats['max_roll_deg']:.2f} deg"
+    assert stats["max_pitch_deg"] < 10.0, f"Ripple max pitch too high: {stats['max_pitch_deg']:.2f} deg"
+    assert stats["mean_current_a"] <= 5.0, (
+        f"Ripple mean 12V current {stats['mean_current_a']:.2f} A exceeds KBT 5.0 A continuous BMS limit (Pi 5 8.0W)"
+    )
+    assert stats["peak_current_a"] < 9.5, (
+        f"Ripple peak 12V current {stats['peak_current_a']:.2f} A approaches KBT 10.0 A peak BMS cutoff (Pi 5 8.0W)"
+    )
+
+
 # ---------------------------------------------------------------------------
 # 6. RL Environment (HexapodEnv): finiteness, throughput & front_cam render
 # ---------------------------------------------------------------------------

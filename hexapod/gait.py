@@ -38,7 +38,7 @@ class GaitParams:
     vx: float = 0.095             # Forward velocity command (m/s)
     vy: float = 0.0               # Lateral strafe velocity command (m/s)
     wz: float = 0.0               # Yaw turn rate command (rad/s)
-    body_height: float = 0.078    # Trunk midplane height above ground (m; +31.5 mm battery clearance)
+    body_height: float = 0.084    # Trunk midplane height above ground (m; +37.5 mm battery clearance with TPU feet)
     step_height: float = 0.013    # Peak foot clearance during swing (m)
     cycle_freq_hz: float = 0.72   # Step cycles per second (tripod default)
     stance_scale: float = 0.90    # Radial stance width multiplier (Pi 5 BMS-safe lever arm)
@@ -56,8 +56,8 @@ _GAIT_PROFILES: Dict[str, Tuple[float, Dict[str, float], float, float]] = {
     "ripple": (
         2.0 / 3.0,
         {"FL": 0.0, "RR": 0.0, "MR": 1.0 / 3.0, "ML": 1.0 / 3.0, "RL": 2.0 / 3.0, "FR": 2.0 / 3.0},
-        0.60,
-        0.072,
+        0.85,
+        0.055,
     ),
     "wave": (
         5.0 / 6.0,
@@ -107,7 +107,7 @@ class GaitController:
             self._in_swing[leg.name] = False
 
     def _refresh_base_targets(self) -> None:
-        h = max(0.056, min(0.096, float(self.params.body_height)))
+        h = max(0.062, min(0.104, float(self.params.body_height)))
         self._base_targets = neutral_foot_targets_body(
             body_height_m=h,
             stance_radius_scale=self.params.stance_scale,
@@ -155,7 +155,7 @@ class GaitController:
         if wz is not None:
             self.params.wz = float(max(-1.6, min(1.6, wz)))
         if body_height is not None:
-            self.params.body_height = float(max(0.056, min(0.096, body_height)))
+            self.params.body_height = float(max(0.062, min(0.104, body_height)))
             self._refresh_base_targets()
         if step_height is not None:
             self.params.step_height = float(max(0.008, min(0.045, step_height)))

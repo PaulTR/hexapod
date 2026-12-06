@@ -11,6 +11,7 @@ set -euo pipefail
 
 SKIP_XPADNEO=0
 SKIP_ONNX=0
+SKIP_AUTOSTART=0
 for arg in "$@"; do
     case "$arg" in
         --skip-xpadneo)
@@ -19,21 +20,25 @@ for arg in "$@"; do
         --skip-onnx)
             SKIP_ONNX=1
             ;;
+        --skip-autostart)
+            SKIP_AUTOSTART=1
+            ;;
         -h|--help)
-            echo "Usage: bash setup_pi.sh [--skip-xpadneo] [--skip-onnx]"
+            echo "Usage: bash setup_pi.sh [--skip-xpadneo] [--skip-onnx] [--skip-autostart]"
             echo ""
             echo "Configures a Raspberry Pi 5 for the 18-DOF STS3215 Hexapod:"
-            echo "  [1/6] Full USB power on non-PD 5V buck (usb_max_current_enable=1)"
-            echo "  [2/6] Stable /dev/hexapod_servos & /dev/hexapod_cam udev rules + user groups"
-            echo "  [3/6] Minimal apt packages (python3-venv, bluez, git, evtest, python3-lgpio/gpiod)"
-            echo "  [4/6] Xbox Series X Bluetooth Low Energy fixes (+ optional xpadneo)"
-            echo "  [5/6] Local Python virtualenv (.venv) with pyserial + evdev (+ optional onnxruntime)"
-            echo "  [6/6] Next-step summary (reboot + optional EEPROM battery saver)"
+            echo "  [1/7] Full USB power on non-PD 5V buck (usb_max_current_enable=1)"
+            echo "  [2/7] Stable /dev/hexapod_servos & /dev/hexapod_cam udev rules + user groups"
+            echo "  [3/7] Minimal apt packages (python3-venv, bluez, git, evtest, python3-lgpio/gpiod)"
+            echo "  [4/7] Xbox Series X Bluetooth Low Energy fixes (+ optional xpadneo)"
+            echo "  [5/7] Local Python virtualenv (.venv) with pyserial + evdev (+ optional onnxruntime)"
+            echo "  [6/7] Boot autostart systemd service (controlled by autostart.conf AUTOSTART=true/false)"
+            echo "  [7/7] Next-step summary (reboot + optional EEPROM battery saver)"
             exit 0
             ;;
         *)
             echo "Error: Unknown option '$arg'" >&2
-            echo "Usage: bash setup_pi.sh [--skip-xpadneo] [--skip-onnx]" >&2
+            echo "Usage: bash setup_pi.sh [--skip-xpadneo] [--skip-onnx] [--skip-autostart]" >&2
             exit 1
             ;;
     esac
@@ -179,6 +184,7 @@ echo ""
 echo "[3/6] Installing minimal system packages (Python venv, Bluetooth, evtest, Pi 5 GPIO for Blinkt!)..."
 sudo apt-get update -y
 sudo apt-get install -y python3-venv python3-dev bluetooth bluez git evtest
+sudo apt-get install -y fswebcam v4l-utils >/dev/null 2>&1 || true
 sudo apt-get install -y python3-lgpio python3-gpiod >/dev/null 2>&1 || true
 echo ""
 
@@ -275,9 +281,52 @@ fi
 echo ""
 
 # ---------------------------------------------------------------------------
-# [6/6] Friendly completion summary
+# [6/7] Install systemd boot autostart service (controlled by autostart.conf)
 # ---------------------------------------------------------------------------
-echo "[6/6] All done! Hexapod Pi 5 setup finished cleanly."
+echo "[6/7] Configuring boot autostart service (hexapod-walk.service)..."
+
+if [[ "$SKIP_AUTOSTART" -eq 1 ]]; then
+    echo "  Skipped boot autostart service (--skip-autostart)."
+elif command -v systemctl >/dev/null 2>&1; then
+    if [[ ! -f "$SCRIPT_DIR/autostart.conf" ]]; then
+        run_as_target_user tee "$SCRIPT_DIR/autostart.conf" >/dev/null <<'EOF'
+# 18-DOF STS3215 Hexapod — Boot Autostart Configuration
+# Set AUTOSTART=false to exit early on boot without launching walk.py.
+AUTOSTART=true
+EXTRA_ARGS=""
+EOF
+    fi
+    sudo tee /etc/systemd/system/hexapod-walk.service >/dev/null <<EOF
+[Unit]
+Description=18-DOF STS3215 Hexapod Walking Runtime
+After=multi-user.target bluetooth.target
+Wants=bluetooth.target
+
+[Service]
+Type=simple
+User=$TARGET_USER
+WorkingDirectory=$SCRIPT_DIR
+ExecStart=/bin/bash $SCRIPT_DIR/run.sh --autostart
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+EOF
+    sudo systemctl daemon-reload
+    sudo systemctl enable hexapod-walk.service >/dev/null 2>&1 || true
+    echo "  Installed & enabled hexapod-walk.service (edit $SCRIPT_DIR/autostart.conf AUTOSTART=true|false)."
+else
+    echo "  Note: systemctl not available — skipping systemd service install."
+fi
+echo ""
+
+# ---------------------------------------------------------------------------
+# [7/7] Friendly completion summary
+# ---------------------------------------------------------------------------
+echo "[7/7] All done! Hexapod Pi 5 setup finished cleanly."
 echo ""
 echo "============================================================"
 echo "  NEXT STEPS"
@@ -287,8 +336,10 @@ echo "     Run:  sudo rpi-eeprom-config --edit"
 echo "     Set:  POWER_OFF_ON_HALT=1"
 echo "     This keeps your KBT 12V battery from trickling down after shutdown."
 echo ""
-echo "  2. Reboot ONCE so the USB power setting, permissions, and Bluetooth fixes activate:"
+echo "  2. Reboot ONCE so the USB power setting, permissions, Bluetooth fixes, and boot autostart activate:"
 echo "     sudo reboot"
+echo "     (Toggle boot autostart anytime by editing $SCRIPT_DIR/autostart.conf -> AUTOSTART=true|false)"
+echo "     (Watch boot logs: journalctl -u hexapod-walk -f  |  Stop service: sudo systemctl stop hexapod-walk)"
 echo ""
 echo "  3. After reconnecting over SSH, test your hardware:"
 echo "     ~/Documents/pi/.venv/bin/python ~/Documents/pi/blinkt_status.py --demo"

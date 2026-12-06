@@ -30,6 +30,7 @@ EXPECTED_PRINTABLE_STLS = (
     "coxa_clevis_bracket_x6.stl",
     "femur_link_x6.stl",
     "tibia_link_x6.stl",
+    "foot_boot_tpu_x6.stl",
 )
 
 
@@ -135,7 +136,7 @@ def test_guide_standalone_file_protocol_bundle() -> None:
     assert '<script src="bundle_data.js"></script>' in index_html
     assert '<script src="app.js"></script>' in index_html
     assert '<script type="module" src="app.js">' not in index_html
-    assert '<strong id="stat-mass">2.12 kg</strong>' in index_html
+    assert '<strong id="stat-mass">2.16 kg</strong>' in index_html
 
     app_js = GUIDE_DIR / "app.js"
     bundle_js = GUIDE_DIR / "bundle_data.js"
@@ -192,7 +193,7 @@ def test_guide_standalone_file_protocol_bundle() -> None:
     probe = json.loads(run_res.stdout)
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     assert probe["steps"] == 12
-    assert probe["printable"] == len(manifest["printable_parts"]) == 8
+    assert probe["printable"] == len(manifest["printable_parts"]) == 9
     assert probe["hardware"] == len(manifest["hardware_parts"]) == 8
     assert probe["instances"] == len(manifest["assembly_instances"])
 
@@ -201,7 +202,7 @@ def test_guide_standalone_file_protocol_bundle() -> None:
         | {p["mesh_path"] for p in manifest["hardware_parts"].values()}
         | {i["mesh_path"] for i in manifest["assembly_instances"]}
     )
-    assert len(expected_paths) == 16
+    assert len(expected_paths) == 17
     assert sorted(probe["sizes"].keys()) == expected_paths
 
     for rel_path in expected_paths:

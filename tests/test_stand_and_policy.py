@@ -574,7 +574,7 @@ def test_hexapod_env_stand_task_and_push_dr(tmp_path: Path) -> None:
 # 6. Zero CAD Drift Guard Across All 8 Printable STLs
 # ---------------------------------------------------------------------------
 def test_stand_policy_zero_cad_drift() -> None:
-    assert len(FROZEN_PRINTABLE_STL_BASELINES) == 8
+    assert len(FROZEN_PRINTABLE_STL_BASELINES) == 9
     for filename, (exp_vol_cm3, exp_extents) in FROZEN_PRINTABLE_STL_BASELINES.items():
         path = STL_DIR / filename
         assert path.exists(), f"Missing frozen printable STL: {path}"

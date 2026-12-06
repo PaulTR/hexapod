@@ -78,7 +78,7 @@ BUTTON_ACTION_MAP: Dict[int, str] = {
     BTN_TR: "speed_up",
 }
 
-# Trigger-chorded trick combos (hold LT or RT > 0.5 + press face button; B stays E-Stop!)
+# Left-trigger trick combos (hold LT >= 0.5 + press face button; B stays E-Stop! RT is reserved for Camera Look/Aim mode)
 TRICK_TRIGGER_THRESHOLD: float = 0.5
 TRICK_COMBO_ACTION_MAP: Dict[int, str] = {
     BTN_A: "trick_wave_hello",
@@ -273,7 +273,7 @@ class AxisMapper:
             return None
 
         if ev_type == EV_KEY and value == 1:
-            if (state.lt >= TRICK_TRIGGER_THRESHOLD or state.rt >= TRICK_TRIGGER_THRESHOLD) and code in TRICK_COMBO_ACTION_MAP:
+            if state.lt >= TRICK_TRIGGER_THRESHOLD and code in TRICK_COMBO_ACTION_MAP:
                 action = TRICK_COMBO_ACTION_MAP[code]
             else:
                 action = BUTTON_ACTION_MAP.get(code)

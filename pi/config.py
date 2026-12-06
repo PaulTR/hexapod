@@ -23,12 +23,12 @@ from typing import Dict, List, Tuple
 
 PROJECT_NAME: str = "Hexapod"
 
-# Link dimensions (mm)
+# Link dimensions (mm) — includes 10.0 mm wrap-around 95A TPU foot boots (foot_boot_tpu_x6.stl)
 L_COXA_MM: float = 46.0
 L_FEMUR_MM: float = 78.0
-L_TIBIA_MM: float = 94.0
-FOOT_RADIUS_MM: float = 7.4
-L_TIBIA_SPHERE_CENTER_MM: float = 86.6
+L_TIBIA_MM: float = 104.0
+FOOT_RADIUS_MM: float = 10.0
+L_TIBIA_SPHERE_CENTER_MM: float = 94.0
 
 # STS3215 encoder & serial bus constants
 STS_CENTER_TICKS: int = 2048
@@ -41,9 +41,9 @@ DEFAULT_BAUDRATE: int = 1_000_000
 DEFAULT_TORQUE_PCT: int = 60
 DEFAULT_ACCELERATION: int = 50
 DEFAULT_RATE_HZ: float = 50.0
-DEFAULT_BODY_HEIGHT_M: float = 0.078
-MIN_BODY_HEIGHT_M: float = 0.056
-MAX_BODY_HEIGHT_M: float = 0.096
+DEFAULT_BODY_HEIGHT_M: float = 0.084
+MIN_BODY_HEIGHT_M: float = 0.062
+MAX_BODY_HEIGHT_M: float = 0.104
 DEFAULT_STEP_HEIGHT_M: float = 0.013
 DEFAULT_STANCE_SCALE: float = 0.90
 MAX_VX_M_S: float = 0.095
@@ -89,7 +89,7 @@ class LegKinematicsSpec:
     neutral_femur_deg: float = 20.0
     neutral_tibia_deg: float = -105.0
 
-    standing_body_height_mm: float = 78.0
+    standing_body_height_mm: float = 84.0
 
     @property
     def l_coxa_m(self) -> float:

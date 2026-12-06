@@ -979,18 +979,171 @@ def build_tibia_link() -> m3d.Manifold:
         # Weight-saving truss cutouts along Z through the tapered beam
         rounded_rect_extrude(16.0, 12.0, 3.0, -25.0, 25.0).translate([45.0, 0.0, 0.0]),
         rounded_rect_extrude(14.0, 7.0, 2.5, -25.0, 25.0).translate([68.0, 0.0, 0.0]),
-        # Axial M3x10 bolt bore at ankle (X = 80..96) + side-inserted captive M3 hex-nut slot at X = 85.5
-        cyl(PRINT.m3_hole_d_mm * 0.5, 20.0, center=(88.0, 0.0, 0.0), segments=20, axis="x"),
-        box_bounds(
-            84.0,
-            84.0 + PRINT.m3_nut_h_mm + 0.4,
-            -(PRINT.m3_nut_af_mm + PRINT.fdm_clearance_mm) * 0.5,
-            (PRINT.m3_nut_af_mm + PRINT.fdm_clearance_mm) * 0.5,
-            -3.0,
-            12.0,
-        ),
+        # Blind axial M3 heat-set brass insert pocket at ankle face (X = +94.0 mm, zero side nut slot / zero support trap):
+        #   - Ø4.20 mm heat-set pocket: X = 87.5..94.0 mm (6.5 mm deep, fits M3x4/M3x5 inserts cleanly)
+        #   - Ø4.70 mm x 0.4 mm entry lead-in chamfer at X = 93.6..94.0 mm for straight iron alignment
+        #   - Ø3.40 mm blind bolt-tip clearance bore: X = 82.0..88.0 mm (12.0 mm total depth, 7.0 mm solid wall before X=75 truss)
+        cyl(PRINT.m3_heatset_hole_d_mm * 0.5, 7.0, center=(91.0, 0.0, 0.0), segments=24, axis="x"),
+        cyl(PRINT.m3_heatset_hole_d_mm * 0.5 + 0.25, 0.8, center=(94.0, 0.0, 0.0), segments=24, axis="x"),
+        cyl(PRINT.m3_hole_d_mm * 0.5, 6.5, center=(85.0, 0.0, 0.0), segments=20, axis="x"),
     ]
     return subtract_all(body, cutters)
+
+
+def _ray_sample_convex_poly(poly: np.ndarray, n: int = 180) -> np.ndarray:
+    """Sample a closed 2D convex polygon containing the origin at ``n`` uniform angles."""
+    poly = np.asarray(poly, dtype=np.float64)
+    p0 = poly
+    p1 = np.roll(poly, -1, axis=0)
+    edge = p1 - p0
+
+    thetas = np.linspace(0.0, 2.0 * np.pi, n, endpoint=False)
+    dirs = np.stack([np.cos(thetas), np.sin(thetas)], axis=1)
+
+    pts = np.empty((n, 2), dtype=np.float64)
+    for i, d in enumerate(dirs):
+        denom = d[0] * edge[:, 1] - d[1] * edge[:, 0]
+        valid = np.abs(denom) > 1e-12
+        t = (p0[valid, 0] * edge[valid, 1] - p0[valid, 1] * edge[valid, 0]) / denom[valid]
+        u = (p0[valid, 0] * d[1] - p0[valid, 1] * d[0]) / denom[valid]
+        hit = (t > 0.0) & (u >= -1e-9) & (u <= 1.0 + 1e-9)
+        if not np.any(hit):
+            raise RuntimeError(f"Ray at angle {thetas[i]:.3f} rad missed convex polygon")
+        t_hit = float(np.min(t[hit]))
+        pts[i] = t_hit * d
+    return pts
+
+
+def _build_ring_loft(stations: Sequence[Tuple[float, np.ndarray]]) -> m3d.Manifold:
+    """Build a watertight closed manifold lofted through ordered ``(z, ring_xy)`` stations."""
+    m = len(stations)
+    n = stations[0][1].shape[0]
+    verts = np.zeros((m * n + 2, 3), dtype=np.float64)
+    for j, (z, ring) in enumerate(stations):
+        verts[j * n : (j + 1) * n, 0:2] = ring
+        verts[j * n : (j + 1) * n, 2] = z
+
+    bot_center_idx = m * n
+    top_center_idx = m * n + 1
+    verts[bot_center_idx] = [0.0, 0.0, stations[0][0]]
+    verts[top_center_idx] = [0.0, 0.0, stations[-1][0]]
+
+    faces: List[List[int]] = []
+    for j in range(m - 1):
+        b0 = j * n
+        b1 = (j + 1) * n
+        for k in range(n):
+            kn = (k + 1) % n
+            v00, v01 = b0 + k, b0 + kn
+            v10, v11 = b1 + k, b1 + kn
+            faces.append([v00, v01, v11])
+            faces.append([v00, v11, v10])
+
+    for k in range(n):
+        kn = (k + 1) % n
+        faces.append([bot_center_idx, kn, k])
+
+    top_base = (m - 1) * n
+    for k in range(n):
+        kn = (k + 1) % n
+        faces.append([top_center_idx, top_base + k, top_base + kn])
+
+    return m3d.Manifold(
+        m3d.Mesh(
+            vert_properties=np.asarray(verts, dtype=np.float32),
+            tri_verts=np.asarray(faces, dtype=np.uint32),
+        )
+    )
+
+
+def build_foot_boot_tpu() -> m3d.Manifold:
+    """9. foot_boot_tpu_x6.stl (qty 6): Support-free conformal 95A TPU slip-on foot boot.
+
+    Conforms to the distal tibia tip (X = 80..94 mm, +0.35 mm radial clearance, 45 deg lead-in)
+    and extends reach by +10.0 mm to X = 104.0 mm with a recessed axial M3 counterbore.
+    Exported upright in print orientation (flat traction pad on Z = 0, open cuff at Z = +24 mm).
+    """
+    n_seg = 180
+    x_cuff_mouth = 80.0
+    x_leadin_end = 81.1
+    x_tibia_tip = 94.0
+    x_socket_floor = 94.05
+    x_bevel_lower = 99.5
+    x_floor_pad = 104.0
+    radial_clr = 0.35
+    leadin_bevel = 1.10
+    cuff_wall = 2.80
+    r_equator = 12.4
+    r_lower_bevel = 10.6
+    r_floor_pad = 6.8
+    r_m3_thru = 1.7
+    r_m3_cbore = 3.4
+    x_cbore_start = 97.5
+    x_cone_top = x_cbore_start - (r_m3_cbore - r_m3_thru)
+
+    def _offset_cs(cs: m3d.CrossSection, delta: float) -> m3d.CrossSection:
+        return cs.offset(delta, m3d.JoinType.Round, circular_segments=96)
+
+    def _sample_cs(cs: m3d.CrossSection) -> np.ndarray:
+        polys = cs.to_polygons()
+        poly = max(
+            polys,
+            key=lambda p: abs(float(np.sum(p[:, 0] * np.roll(p[:, 1], -1) - p[:, 1] * np.roll(p[:, 0], -1)))),
+        )
+        return _ray_sample_convex_poly(poly, n_seg)
+
+    def _circle_ring(radius: float) -> np.ndarray:
+        thetas = np.linspace(0.0, 2.0 * np.pi, n_seg, endpoint=False)
+        return np.column_stack([radius * np.cos(thetas), radius * np.sin(thetas)])
+
+    tibia_m = build_tibia_link()
+    rot_m = tibia_m.rotate([0.0, -90.0, 0.0])
+
+    cs_80 = rot_m.slice(x_cuff_mouth).hull()
+    cs_81_1 = rot_m.slice(x_leadin_end).hull()
+    cs_86 = rot_m.slice(86.0).hull()
+    cs_90 = rot_m.slice(90.0).hull()
+    cs_93_8 = rot_m.slice(93.8).hull()
+
+    ring_outer_80 = _sample_cs(_offset_cs(cs_80, radial_clr + cuff_wall))
+    ring_outer_94 = _circle_ring(r_equator)
+    outer_stations = [
+        (x_cuff_mouth + frac * (x_tibia_tip - x_cuff_mouth), (1.0 - frac) * ring_outer_80 + frac * ring_outer_94)
+        for frac in (0.0, 0.25, 0.5, 0.75, 1.0)
+    ] + [
+        (x_bevel_lower, _circle_ring(r_lower_bevel)),
+        (x_floor_pad, _circle_ring(r_floor_pad)),
+    ]
+    outer_rot = _build_ring_loft(outer_stations)
+
+    inner_stations = [
+        (79.3, _sample_cs(_offset_cs(cs_80, radial_clr + leadin_bevel + 0.70))),
+        (x_cuff_mouth, _sample_cs(_offset_cs(cs_80, radial_clr + leadin_bevel))),
+        (x_leadin_end, _sample_cs(_offset_cs(cs_81_1, radial_clr))),
+        (86.0, _sample_cs(_offset_cs(cs_86, radial_clr))),
+        (90.0, _sample_cs(_offset_cs(cs_90, radial_clr))),
+        (93.8, _sample_cs(_offset_cs(cs_93_8, radial_clr))),
+        (x_socket_floor, _sample_cs(_offset_cs(cs_93_8, radial_clr))),
+    ]
+    inner_rot = _build_ring_loft(inner_stations)
+
+    bore_thru = m3d.Manifold.cylinder(
+        height=6.0, radius_low=r_m3_thru, radius_high=r_m3_thru, circular_segments=96
+    ).translate([0.0, 0.0, 92.0])
+    bore_cone = m3d.Manifold.cylinder(
+        height=x_cbore_start - x_cone_top,
+        radius_low=r_m3_thru,
+        radius_high=r_m3_cbore,
+        circular_segments=96,
+    ).translate([0.0, 0.0, x_cone_top])
+    bore_cbore = m3d.Manifold.cylinder(
+        height=7.5, radius_low=r_m3_cbore, radius_high=r_m3_cbore, circular_segments=96
+    ).translate([0.0, 0.0, x_cbore_start])
+
+    boot_rot = outer_rot - inner_rot - bore_thru - bore_cone - bore_cbore
+    boot_tibia = boot_rot.rotate([0.0, 90.0, 0.0])
+    # Export upright for support-free printing: flat traction pad on Z = 0, cuff mouth at Z = +24.0 mm
+    return boot_tibia.rotate([0.0, 90.0, 0.0]).translate([0.0, 0.0, x_floor_pad])
 
 
 # ---------------------------------------------------------------------------
@@ -1294,7 +1447,20 @@ PRINTABLE_PART_DEFS: Tuple[PrintablePartDef, ...] = (
         "Flat side down on build plate",
         "Organic / Tree (upper clevis & taper)",
         "#0ea5e9",
-        "Tapered truss dual-axis 37.25 mm tibia link (4+4x M3 horn bolts) terminating in a Ø14.8 mm rounded ankle tip.",
+        "Tapered truss dual-axis 37.25 mm tibia link (4+4x M3 horn bolts) terminating in a Ø14.8 mm ankle tip with a blind axial M3 heat-set insert pocket (zero side nut slot / zero support traps).",
+    ),
+    PrintablePartDef(
+        "foot_boot_tpu",
+        "95A TPU Slip-On Foot Boot (+10 mm)",
+        6,
+        build_foot_boot_tpu,
+        0.95,
+        "95A TPU",
+        20,
+        "Flat traction pad down on build plate (Z = 0)",
+        "None (100% support-free, all overhangs <= 45 deg)",
+        "#1e293b",
+        "Conformal wrap-around 95A TPU slip-on foot boot (+0.35 mm slip-fit, +10.0 mm reach to 104 mm total tibia) with recessed M3 counterbore retaining into the tibia ankle M3 heat-set insert.",
     ),
 )
 
@@ -1411,8 +1577,8 @@ def _build_assembly_steps() -> List[Dict[str, Any]]:
         },
         {
             "step": 10,
-            "title": "Tibia Link Sub-Assemblies (x6)",
-            "subtitle": "Couple each tibia_link directly to its tibia front + rear aluminum horns (4+4x M3x6); optionally add adhesive rubber pads to the ankle tips for extra grip.",
+            "title": "Tibia Links & 95A TPU Foot Boots (x6)",
+            "subtitle": "Press 6x M3x5 heat-set inserts into tibia ankle tips, slip on the 6x support-free 95A TPU foot boots (M3x10/12 SHCS), and couple each tibia_link to its tibia front + rear aluminum horns (4+4x M3x6).",
             "camera_preset": "iso",
         },
         {
@@ -1809,7 +1975,7 @@ def _build_assembly_instances(
             servo_id=leg.tibia_id,
         )
 
-        # Step 10: Tibia link
+        # Step 10: Tibia link + slip-on 95A TPU foot boot
         add_inst(
             f"tibia_link_{leg.name}",
             "tibia_link",
@@ -1820,6 +1986,20 @@ def _build_assembly_instances(
             r_tibia,
             rad_dir * 145.0 + np.array([0.0, 0.0, -18.0]),
             "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
+            leg=leg.name,
+        )
+        r_foot_boot_local = Rotation.from_euler("y", -90.0, degrees=True)
+        p_foot_boot = p_tibia + r_tibia.apply([KINEMATICS.l_tibia_mm, 0.0, 0.0])
+        add_inst(
+            f"foot_boot_tpu_{leg.name}",
+            "foot_boot_tpu",
+            f"{leg.name} 95A TPU Foot Boot",
+            "printed",
+            10,
+            p_foot_boot,
+            r_tibia * r_foot_boot_local,
+            rad_dir * 165.0 + np.array([0.0, 0.0, -34.0]),
+            "Slip-on 95A TPU foot boot + 1x M3x10/12 SHCS into tibia ankle M3 heat-set insert",
             leg=leg.name,
         )
 

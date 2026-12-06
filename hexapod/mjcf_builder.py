@@ -367,6 +367,7 @@ def build_mjcf(
         "coxa_clevis_bracket": ("#0284c7", 0.22, 0.38),
         "femur_link": ("#38bdf8", 0.22, 0.38),
         "tibia_link": ("#0ea5e9", 0.22, 0.38),
+        "foot_boot_tpu": ("#1e293b", 0.08, 0.85),
         "sts3215_servo": ("#18181b", 0.30, 0.35),
         "sts3215_horn": ("#cbd5e1", 0.65, 0.20),
         "rpi5": ("#15803d", 0.28, 0.35),
@@ -584,6 +585,7 @@ def build_mjcf(
     r_horn_bot_z = Rotation.from_euler("x", 180.0, degrees=True)
     r_horn_pos_y = Rotation.from_euler("x", -90.0, degrees=True)
     r_horn_neg_y = Rotation.from_euler("x", 90.0, degrees=True)
+    r_foot_boot_local = Rotation.from_euler("y", -90.0, degrees=True)
     horn_front_offset_mm = SERVO.horn_front_center_z_mm  # +18.35 mm (outer face +19.60 mm)
     horn_rear_offset_mm = SERVO.horn_rear_center_z_mm    # -16.60 mm (outer face -17.65 mm)
 
@@ -724,6 +726,19 @@ def build_mjcf(
         tibia_inertia = CompositeInertial()
         _add_visual_mesh(tibia_body, "tibia_link", "mat_tibia_link", (0, 0, 0), I_rot, name=f"vis_tibia_{leg.name}")
         tibia_inertia.add_manifest_part(printable["tibia_link"], (0, 0, 0), I_rot)
+        _add_visual_mesh(
+            tibia_body,
+            "foot_boot_tpu",
+            "mat_foot_boot_tpu",
+            (KINEMATICS.l_tibia_mm, 0.0, 0.0),
+            r_foot_boot_local,
+            name=f"vis_foot_boot_{leg.name}",
+        )
+        tibia_inertia.add_manifest_part(
+            printable["foot_boot_tpu"],
+            (KINEMATICS.l_tibia_mm, 0.0, 0.0),
+            r_foot_boot_local,
+        )
 
         _add_visual_mesh(tibia_body, "sts3215_horn", "mat_sts3215_horn", (0, horn_front_offset_mm, 0), r_horn_pos_y, name=f"vis_horn_tibia_f_{leg.name}")
         tibia_inertia.add_manifest_part(hardware["sts3215_horn"], (0, horn_front_offset_mm, 0), r_horn_pos_y)

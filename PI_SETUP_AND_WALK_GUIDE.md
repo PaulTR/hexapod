@@ -188,12 +188,13 @@ bash ~/Documents/pi/setup_pi.sh
 
 > **Important (`bash`, NOT `sh`):** Raspberry Pi OS maps `/bin/sh` to `dash`, which does not support Bash syntax used in these scripts. Always launch Pi scripts with **`bash setup_pi.sh`** or directly via their executable wrapper (**`./run.sh`**, **`./stand.sh`**, **`./calibrate.sh`**) — **never `sh setup_pi.sh` or `sh run.sh`**.
 
-Grab a sip of water (~1–3 minutes). The script prints clear `[1/6]`..`[6/6]` progress steps and automatically handles everything tricky about Pi 5:
+Grab a sip of water (~1–3 minutes). The script prints clear `[1/7]`..`[7/7]` progress steps and automatically handles everything tricky about Pi 5:
 1. Adds `usb_max_current_enable=1` to `/boot/firmware/config.txt` so the Pi 5 delivers full USB power on the non-PD 5V buck converter.
-2. Installs `/etc/udev/rules.d/99-hexapod.rules` so your servo board is **always** `/dev/hexapod_servos` (and your nose camera is `/dev/hexapod_cam`), and adds your user to `dialout` + `input` so no `sudo` is needed.
+2. Installs `/etc/udev/rules.d/99-hexapod.rules` so your servo board is **always** `/dev/hexapod_servos` (and your nose camera is `/dev/hexapod_cam`), and adds your user to `dialout` + `input` + `gpio` so no `sudo` is needed.
 3. Installs minimal apt tools (`python3-venv`, `bluez`, `git`, `evtest`) plus native Pi 5 GPIO packages (`python3-lgpio` / `python3-gpiod`) for an optional Pimoroni Blinkt! LED bar.
 4. Applies the critical **Raspberry Pi 5 Xbox Series X Bluetooth Low Energy fixes** (`UserspaceHID=true`, BLE connection intervals, `disable_ertm=Y`, plus best-effort `xpadneo` install).
 5. Creates `~/Documents/pi/.venv` with `pyserial` and `evdev`.
+6. Installs & enables `hexapod-walk.service` so `./run.sh --autostart` launches automatically on boot (always starting **DISARMED / Torque OFF** until you press **Menu (`≡`)**). To disable boot autostart anytime so it exits cleanly on boot, edit `~/Documents/pi/autostart.conf` and change `AUTOSTART=true` to `AUTOSTART=false` *(or pass `--skip-autostart` to `setup_pi.sh`; stop the live service before a manual run with `sudo systemctl stop hexapod-walk` and view boot logs with `journalctl -u hexapod-walk -f`)*.
 
 ---
 
@@ -348,10 +349,11 @@ Or run a trained **ONNX RL standing/walking policy** (see **[RL_TRAINING_GUIDE.m
 | **X** | **Wave** gait (extra stable — 5 feet stay on ground, **lowest battery draw**) |
 | **Y** | **Ripple** gait (fluid medium-speed walk) |
 | **View (`⧉`)** | Toggle **Pose** wiggle showcase / Stand |
-| **Hold `LT` (or `RT`) + `A`** | **Trick — Wave Hello** *(shifts weight onto 5 grounded legs, lifts Front-Right leg & waves 3×)* |
-| **Hold `LT` (or `RT`) + `X`** | **Trick — Play Bow** *(deep nose-down respectful bow, holds, rises smoothly)* |
-| **Hold `LT` (or `RT`) + `Y`** | **Trick — Groove Dance** *(circular hip sway + double bounce + yaw shimmy)* |
-| **Hold `LT` (or `RT`) + `View`** | **Trick — Crouch & Stretch** *(low crouch → tall proud stretch → calm settle)* |
+| **Hold `RT` + Either Stick** | **Camera Look / Aim Mode** *(all 6 feet stay planted — smoothly pitches the front nose up/down `±14°` and pans left/right `±15°` so you can aim the camera without walking; release `RT` to level)* |
+| **Hold `LT` + `A`** | **Trick — Wave Hello** *(shifts weight onto 5 grounded legs, lifts Front-Right leg & waves 3×)* |
+| **Hold `LT` + `X`** | **Trick — Play Bow** *(deep nose-down respectful bow, holds, rises smoothly)* |
+| **Hold `LT` + `Y`** | **Trick — Groove Dance** *(circular hip sway + bounce + yaw shimmy)* |
+| **Hold `LT` + `View`** | **Trick — Crouch & Stretch** *(low crouch → tall proud stretch → calm settle)* |
 
 *(Bonus safety: All 4 choreographed tricks use smoothstep transitions inside the 60% BMS envelope, moving a stick smoothly returns to walking, **B** always cuts torque immediately, and if your Xbox controller ever loses Bluetooth or runs out of batteries while walking, the hexapod automatically stops moving and holds a calm stance until the controller reconnects!)*
 
@@ -378,7 +380,8 @@ Test all animations on the bench anytime:
 | **Amber filling bar (`0→8`)** | `ARMING` / `stand.py` smooth stand ramp in progress |
 | **Solid Green / Teal / Lime / Cyan** | `ARMED` — analytical IK (`Tripod` / `Wave` / `Ripple` / `Pose`; animated wave while walking) |
 | **Solid Mint-Green** | `stand.py` target pose reached & holding |
-| **Rolling Rainbow** | Performing a choreographed **Trick** (`Hold LT/RT + A/X/Y/View`) |
+| **Cool-White / Ice-Cyan** | **Camera Look Mode** (`Hold RT + Stick` to aim front camera with feet planted) |
+| **Rolling Rainbow** | Performing a choreographed **Trick** (`Hold LT + A/X/Y/View`) |
 | **Purple / Magenta glow** | `ARMED` — ONNX RL policy active |
 | **Alternating Amber / Blue** | `ARMED` — controller disconnected (velocity zeroed, holding calm stand) |
 | **Outer LEDs flashing Amber (`0 & 7`)** | Non-fatal warning: low battery (`< 10.6 V`) or warm servo (`>= 60 °C`) |

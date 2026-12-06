@@ -189,7 +189,7 @@ const STEP_DETAILS = {
     actions: [
       "With each tibia servo (IDs 3, 6, 9, 12, 15, 18) centered at 2048 ticks, install the front Ø20 mm 25T aluminum horn (center M3×6 shaft screw) so tibia_link_x6.stl hangs STRAIGHT VERTICAL DOWN (90° L-shape relative to the horizontal femur -> q_tibia = -90°), and install the coaxial rear idler aluminum horn (PA3.0×5 rear idler screw).",
       "Couple each tibia_link_x6.stl (36.50 mm flat span) onto its tibia servo's front & rear M3-threaded aluminum horns using 8 × M3×6 per leg (48 total — 4 × M3×6 front horn + 4 × M3×6 rear idler horn, threading directly into the aluminum horns with no nuts!).",
-      "Optionally apply small adhesive rubber furniture pads to the Ø14.8 mm tibia ankle tips if walking on slick tile.",
+      "Press 6 × M3×5 heat-set brass inserts into the Ø4.20 mm blind axial ankle pockets on tibia_link_x6.stl, slip the 6 × support-free 95A TPU foot boots (foot_boot_tpu_x6.stl) onto each tibia tip, and retain with 1 × M3×10 or M3×12 SHCS per foot (recessed counterbore keeps screw heads well clear of the floor).",
       "Double-check all 18 dual-axis joints across the full -135° to -25° tibia sweep: every joint should feel crisp and play-free with zero cantilever flex."
     ]
   },
@@ -633,7 +633,7 @@ function renderReferenceTab() {
 
   const rows = [
     ["18× Feetech STS3215 (1:345) Servos", mb.servos_18x_g],
-    ["3D Printed Structure (8 STLs, 28 pcs)", mb.printed_parts_g],
+    ["3D Printed Structure (9 STLs, 34 pcs incl. 6× 95A TPU Feet)", mb.printed_parts_g],
     ["KBT 12V 5200mAh Li-ion Pack", mb.battery_g],
     ["Aluminum Horns, Idlers & Fasteners (120× M2 Body + 144× M3×6 Horn + 6× Blind Heat-Set Inserts)", mb.horns_and_fasteners_g],
     ["Electronics (Raspberry Pi 5 + Waveshare + Buck + 2× WAGO + Camera)", mb.electronics_g],

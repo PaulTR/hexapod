@@ -13,6 +13,7 @@ uv.lock
 
 # Raspberry Pi runtime local state
 pi/calibration.json
+pi/camera_test*.jpg
 pi/.venv/
 
 # RL training artifacts & exported policies

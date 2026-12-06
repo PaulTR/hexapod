@@ -330,6 +330,11 @@ def main(
         raise KeyboardInterrupt()
 
     prev_sigterm = signal.signal(signal.SIGTERM, _raise_keyboard_interrupt)
+    prev_sighup = (
+        signal.signal(signal.SIGHUP, _raise_keyboard_interrupt)
+        if hasattr(signal, "SIGHUP")
+        else None
+    )
 
     leds_enabled = resolve_leds_enabled(
         default_enabled=ENABLE_BLINKT_LEDS,
@@ -360,8 +365,17 @@ def main(
         except KeyboardInterrupt:
             output_fn("\nInterrupted — releasing torque safely...")
         finally:
-            bus.set_torque_all(False)
-            signal.signal(signal.SIGTERM, prev_sigterm)
+            prev_sigint = signal.signal(signal.SIGINT, signal.SIG_IGN)
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)
+            if hasattr(signal, "SIGHUP"):
+                signal.signal(signal.SIGHUP, signal.SIG_IGN)
+            try:
+                bus.set_torque_all(False)
+            finally:
+                signal.signal(signal.SIGINT, prev_sigint)
+                signal.signal(signal.SIGTERM, prev_sigterm)
+                if prev_sighup is not None and hasattr(signal, "SIGHUP"):
+                    signal.signal(signal.SIGHUP, prev_sighup)
             output_fn("Torque OFF on all 18 servos. Safe to handle.")
 
     return 0

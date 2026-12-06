@@ -36,7 +36,7 @@
       "femur": 20.0,
       "tibia": -105.0
     },
-    "neutral_foot_ground_z_mm": -66.965
+    "neutral_foot_ground_z_mm": -76.927
   },
   "clearances_mm": {
     "min_coxa_servo_gap_mm": 20.074,
@@ -45,19 +45,19 @@
     "min_standoff_gap_mm": 8.853
   },
   "mass_budget": {
-    "printed_parts_g": 456.53,
-    "printed_pieces_count": 28,
+    "printed_parts_g": 494.03,
+    "printed_pieces_count": 34,
     "servos_18x_g": 990.0,
     "horns_and_fasteners_g": 162.0,
     "battery_g": 295.0,
     "electronics_g": 136.0,
     "wiring_and_misc_g": 85.0,
-    "total_robot_mass_g": 2124.53,
-    "total_robot_mass_kg": 2.1245,
+    "total_robot_mass_g": 2162.03,
+    "total_robot_mass_kg": 2.162,
     "assembled_com_mm": [
-      0.95,
-      -0.68,
-      5.17
+      0.93,
+      -0.67,
+      3.9
     ]
   },
   "printable_parts": {
@@ -488,33 +488,33 @@
         44.1,
         23.6
       ],
-      "volume_cm3": 29.1968,
-      "mass_g": 19.854,
+      "volume_cm3": 29.3579,
+      "mass_g": 19.963,
       "com_mm": [
-        44.48,
-        0.432,
-        -0.015
+        44.693,
+        0.43,
+        0.0
       ],
       "inertia_kg_m2": [
         [
-          3.76289e-06,
-          1.272632e-07,
-          1.186476e-08
+          3.765047e-06,
+          1.290895e-07,
+          -7.127221e-17
         ],
         [
-          1.272632e-07,
-          1.214933e-05,
-          -1.250467e-10
+          1.290895e-07,
+          1.231449e-05,
+          1.822607e-16
         ],
         [
-          1.186476e-08,
-          -1.250467e-10,
-          1.48032e-05
+          -7.127221e-17,
+          1.822607e-16,
+          1.49669e-05
         ]
       ],
       "watertight": true,
-      "num_triangles": 1596,
-      "total_mass_g": 119.124,
+      "num_triangles": 1680,
+      "total_mass_g": 119.778,
       "material": "PETG (or PLA+)",
       "infill_pct": 40,
       "infill_pattern": "Gyroid",
@@ -523,7 +523,65 @@
       "print_orientation": "Flat side down on build plate",
       "supports": "Organic / Tree (upper clevis & taper)",
       "color_hex": "#0ea5e9",
-      "notes": "Tapered truss dual-axis 37.25 mm tibia link (4+4x M3 horn bolts) terminating in a \u00d814.8 mm rounded ankle tip."
+      "notes": "Tapered truss dual-axis 37.25 mm tibia link (4+4x M3 horn bolts) terminating in a \u00d814.8 mm ankle tip with a blind axial M3 heat-set insert pocket (zero side nut slot / zero support traps)."
+    },
+    "foot_boot_tpu": {
+      "part_id": "foot_boot_tpu",
+      "name": "95A TPU Slip-On Foot Boot (+10 mm)",
+      "filename": "foot_boot_tpu_x6.stl",
+      "mesh_path": "stl/foot_boot_tpu_x6.stl",
+      "qty": 6,
+      "bbox_min_mm": [
+        -12.4,
+        -12.4,
+        0.0
+      ],
+      "bbox_max_mm": [
+        12.4,
+        12.4,
+        24.0
+      ],
+      "extents_mm": [
+        24.8,
+        24.8,
+        24.0
+      ],
+      "volume_cm3": 6.4656,
+      "mass_g": 6.142,
+      "com_mm": [
+        -0.0,
+        0.0,
+        11.468
+      ],
+      "inertia_kg_m2": [
+        [
+          5.224821e-07,
+          -2.484328e-11,
+          -1.981801e-23
+        ],
+        [
+          -2.484328e-11,
+          5.05609e-07,
+          -2.211891e-23
+        ],
+        [
+          -1.981801e-23,
+          -2.211891e-23,
+          5.509018e-07
+        ]
+      ],
+      "watertight": true,
+      "num_triangles": 5280,
+      "total_mass_g": 36.852,
+      "material": "95A TPU",
+      "infill_pct": 20,
+      "infill_pattern": "Gyroid",
+      "walls": 4,
+      "layer_height_mm": 0.2,
+      "print_orientation": "Flat traction pad down on build plate (Z = 0)",
+      "supports": "None (100% support-free, all overhangs <= 45 deg)",
+      "color_hex": "#1e293b",
+      "notes": "Conformal wrap-around 95A TPU slip-on foot boot (+0.35 mm slip-fit, +10.0 mm reach to 104 mm total tibia) with recessed M3 counterbore retaining into the tibia ankle M3 heat-set insert."
     }
   },
   "hardware_parts": {
@@ -977,8 +1035,8 @@
     },
     {
       "step": 10,
-      "title": "Tibia Link Sub-Assemblies (x6)",
-      "subtitle": "Couple each tibia_link directly to its tibia front + rear aluminum horns (4+4x M3x6); optionally add adhesive rubber pads to the ankle tips for extra grip.",
+      "title": "Tibia Links & 95A TPU Foot Boots (x6)",
+      "subtitle": "Press 6x M3x5 heat-set inserts into tibia ankle tips, slip on the 6x support-free 95A TPU foot boots (M3x10/12 SHCS), and couple each tibia_link to its tibia front + rear aluminum horns (4+4x M3x6).",
       "camera_preset": "iso"
     },
     {
@@ -2795,7 +2853,48 @@
       ],
       "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
       "material": "PETG (or PLA+)",
-      "mass_g": 19.854,
+      "mass_g": 19.963,
+      "leg": "FL",
+      "servo_id": null
+    },
+    {
+      "instance_id": "foot_boot_tpu_FL",
+      "part_id": "foot_boot_tpu",
+      "label": "FL 95A TPU Foot Boot",
+      "mesh_path": "stl/foot_boot_tpu_x6.stl",
+      "category": "printed",
+      "color_hex": "#1e293b",
+      "assembly_step": 10,
+      "position_mm": [
+        156.764,
+        142.764,
+        -76.927
+      ],
+      "rotation_rpy_deg": [
+        -0.0,
+        -5.0,
+        45.0
+      ],
+      "quaternion_wxyz": [
+        0.923,
+        0.016692,
+        -0.040299,
+        0.382319
+      ],
+      "quaternion_xyzw": [
+        0.016692,
+        -0.040299,
+        0.382319,
+        0.923
+      ],
+      "explode_dir_mm": [
+        116.673,
+        116.673,
+        -34.0
+      ],
+      "fasteners": "Slip-on 95A TPU foot boot + 1x M3x10/12 SHCS into tibia ankle M3 heat-set insert",
+      "material": "95A TPU",
+      "mass_g": 6.142,
       "leg": "FL",
       "servo_id": null
     },
@@ -3164,7 +3263,48 @@
       ],
       "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
       "material": "PETG (or PLA+)",
-      "mass_g": 19.854,
+      "mass_g": 19.963,
+      "leg": "ML",
+      "servo_id": null
+    },
+    {
+      "instance_id": "foot_boot_tpu_ML",
+      "part_id": "foot_boot_tpu",
+      "label": "ML 95A TPU Foot Boot",
+      "mesh_path": "stl/foot_boot_tpu_x6.stl",
+      "category": "printed",
+      "color_hex": "#1e293b",
+      "assembly_step": 10,
+      "position_mm": [
+        0.0,
+        194.36,
+        -76.927
+      ],
+      "rotation_rpy_deg": [
+        -0.0,
+        -5.0,
+        90.0
+      ],
+      "quaternion_wxyz": [
+        0.706434,
+        0.030844,
+        -0.030844,
+        0.706434
+      ],
+      "quaternion_xyzw": [
+        0.030844,
+        -0.030844,
+        0.706434,
+        0.706434
+      ],
+      "explode_dir_mm": [
+        0.0,
+        165.0,
+        -34.0
+      ],
+      "fasteners": "Slip-on 95A TPU foot boot + 1x M3x10/12 SHCS into tibia ankle M3 heat-set insert",
+      "material": "95A TPU",
+      "mass_g": 6.142,
       "leg": "ML",
       "servo_id": null
     },
@@ -3533,7 +3673,48 @@
       ],
       "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
       "material": "PETG (or PLA+)",
-      "mass_g": 19.854,
+      "mass_g": 19.963,
+      "leg": "RL",
+      "servo_id": null
+    },
+    {
+      "instance_id": "foot_boot_tpu_RL",
+      "part_id": "foot_boot_tpu",
+      "label": "RL 95A TPU Foot Boot",
+      "mesh_path": "stl/foot_boot_tpu_x6.stl",
+      "category": "printed",
+      "color_hex": "#1e293b",
+      "assembly_step": 10,
+      "position_mm": [
+        -156.764,
+        142.764,
+        -76.927
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        -5.0,
+        135.0
+      ],
+      "quaternion_wxyz": [
+        0.382319,
+        0.040299,
+        -0.016692,
+        0.923
+      ],
+      "quaternion_xyzw": [
+        0.040299,
+        -0.016692,
+        0.923,
+        0.382319
+      ],
+      "explode_dir_mm": [
+        -116.673,
+        116.673,
+        -34.0
+      ],
+      "fasteners": "Slip-on 95A TPU foot boot + 1x M3x10/12 SHCS into tibia ankle M3 heat-set insert",
+      "material": "95A TPU",
+      "mass_g": 6.142,
       "leg": "RL",
       "servo_id": null
     },
@@ -3902,7 +4083,48 @@
       ],
       "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
       "material": "PETG (or PLA+)",
-      "mass_g": 19.854,
+      "mass_g": 19.963,
+      "leg": "FR",
+      "servo_id": null
+    },
+    {
+      "instance_id": "foot_boot_tpu_FR",
+      "part_id": "foot_boot_tpu",
+      "label": "FR 95A TPU Foot Boot",
+      "mesh_path": "stl/foot_boot_tpu_x6.stl",
+      "category": "printed",
+      "color_hex": "#1e293b",
+      "assembly_step": 10,
+      "position_mm": [
+        156.764,
+        -142.764,
+        -76.927
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        -5.0,
+        -45.0
+      ],
+      "quaternion_wxyz": [
+        0.923,
+        -0.016692,
+        -0.040299,
+        -0.382319
+      ],
+      "quaternion_xyzw": [
+        -0.016692,
+        -0.040299,
+        -0.382319,
+        0.923
+      ],
+      "explode_dir_mm": [
+        116.673,
+        -116.673,
+        -34.0
+      ],
+      "fasteners": "Slip-on 95A TPU foot boot + 1x M3x10/12 SHCS into tibia ankle M3 heat-set insert",
+      "material": "95A TPU",
+      "mass_g": 6.142,
       "leg": "FR",
       "servo_id": null
     },
@@ -4271,7 +4493,48 @@
       ],
       "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
       "material": "PETG (or PLA+)",
-      "mass_g": 19.854,
+      "mass_g": 19.963,
+      "leg": "MR",
+      "servo_id": null
+    },
+    {
+      "instance_id": "foot_boot_tpu_MR",
+      "part_id": "foot_boot_tpu",
+      "label": "MR 95A TPU Foot Boot",
+      "mesh_path": "stl/foot_boot_tpu_x6.stl",
+      "category": "printed",
+      "color_hex": "#1e293b",
+      "assembly_step": 10,
+      "position_mm": [
+        0.0,
+        -194.36,
+        -76.927
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        -5.0,
+        -90.0
+      ],
+      "quaternion_wxyz": [
+        0.706434,
+        -0.030844,
+        -0.030844,
+        -0.706434
+      ],
+      "quaternion_xyzw": [
+        -0.030844,
+        -0.030844,
+        -0.706434,
+        0.706434
+      ],
+      "explode_dir_mm": [
+        0.0,
+        -165.0,
+        -34.0
+      ],
+      "fasteners": "Slip-on 95A TPU foot boot + 1x M3x10/12 SHCS into tibia ankle M3 heat-set insert",
+      "material": "95A TPU",
+      "mass_g": 6.142,
       "leg": "MR",
       "servo_id": null
     },
@@ -4640,7 +4903,48 @@
       ],
       "fasteners": "4+4x M3x6 horn bolts (front 25T horn + rear idler horn)",
       "material": "PETG (or PLA+)",
-      "mass_g": 19.854,
+      "mass_g": 19.963,
+      "leg": "RR",
+      "servo_id": null
+    },
+    {
+      "instance_id": "foot_boot_tpu_RR",
+      "part_id": "foot_boot_tpu",
+      "label": "RR 95A TPU Foot Boot",
+      "mesh_path": "stl/foot_boot_tpu_x6.stl",
+      "category": "printed",
+      "color_hex": "#1e293b",
+      "assembly_step": 10,
+      "position_mm": [
+        -156.764,
+        -142.764,
+        -76.927
+      ],
+      "rotation_rpy_deg": [
+        0.0,
+        -5.0,
+        -135.0
+      ],
+      "quaternion_wxyz": [
+        0.382319,
+        -0.040299,
+        -0.016692,
+        -0.923
+      ],
+      "quaternion_xyzw": [
+        -0.040299,
+        -0.016692,
+        -0.923,
+        0.382319
+      ],
+      "explode_dir_mm": [
+        -116.673,
+        -116.673,
+        -34.0
+      ],
+      "fasteners": "Slip-on 95A TPU foot boot + 1x M3x10/12 SHCS into tibia ankle M3 heat-set insert",
+      "material": "95A TPU",
+      "mass_g": 6.142,
       "leg": "RR",
       "servo_id": null
     }

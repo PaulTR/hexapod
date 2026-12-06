@@ -310,9 +310,9 @@ class LegKinematicsSpec:
 
     l_coxa_mm: float = 46.0
     l_femur_mm: float = 78.0           # +6 mm bump gives +5.67 mm clearance around 35.11 mm femur servo tail at +75 deg
-    l_tibia_mm: float = 94.0           # Tibia pitch axis to distal Ø14.8 mm ankle tip of tibia_link_x6.stl
-    foot_radius_mm: float = 7.4        # Ø14.8 mm integrated tibia ankle tip radius (no separate TPU foot ball)
-    l_tibia_sphere_center_mm: float = 86.6  # 94.0 - 7.4
+    l_tibia_mm: float = 104.0          # Tibia pitch axis to distal 95A TPU foot boot traction pad (94.0 mm tibia + 10.0 mm boot)
+    foot_radius_mm: float = 10.0       # 95A TPU slip-on foot boot effective contact dome radius
+    l_tibia_sphere_center_mm: float = 94.0  # 104.0 - 10.0 (centered right at distal tibia ankle tip)
 
     # Joint limits (degrees)
     coxa_limits_deg: Tuple[float, float] = (-45.0, 45.0)
@@ -324,8 +324,8 @@ class LegKinematicsSpec:
     neutral_femur_deg: float = 20.0
     neutral_tibia_deg: float = -105.0
 
-    # Default walking body height above ground (chassis midplane Z in mm; +31.5 mm under battery cradle)
-    standing_body_height_mm: float = 78.0
+    # Default walking body height above ground (chassis midplane Z in mm; +37.5 mm under battery cradle)
+    standing_body_height_mm: float = 84.0
 
     @property
     def l_coxa_m(self) -> float:

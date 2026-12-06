@@ -583,6 +583,7 @@ class BlinktStatusDisplay:
         warn_temp: bool = False,
         fault_active: bool = False,
         trick_name: str = "",
+        look_active: bool = False,
         now: Optional[float] = None,
     ) -> List[Pixel]:
         """Render the live ``WalkRuntime`` state onto the 8 Blinkt! LEDs."""
@@ -628,6 +629,14 @@ class BlinktStatusDisplay:
                     hue = (t * 0.65 + i / float(NUM_PIXELS)) % 1.0
                     r, g, b = _hsv_to_rgb255(hue, 1.0, 1.0)
                     pixels.append((r, g, b, min(0.30, self.brightness * 1.25)))
+            elif look_active:
+                # Crisp cool-white / ice-cyan headlight bar while aiming the front camera (RT held)
+                pixels = [
+                    (180, 235, 255, min(0.28, self.brightness * 1.25))
+                    if 1 <= i <= 6
+                    else (0, 190, 255, self.brightness)
+                    for i in range(NUM_PIXELS)
+                ]
             else:
                 base = POLICY_COLOR if policy_active else GAIT_COLORS.get(gait_mode, GAIT_COLORS["tripod"])
                 if moving:

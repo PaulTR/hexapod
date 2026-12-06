@@ -36,10 +36,10 @@ _ACTION_LABELS = {
     "speed_up": "RB (Speed Up)",
     "height_up": "D-Pad Up (Height +)",
     "height_down": "D-Pad Down (Height -)",
-    "trick_wave_hello": "LT/RT + A (Trick: Wave Hello)",
-    "trick_bow": "LT/RT + X (Trick: Play Bow)",
-    "trick_dance": "LT/RT + Y (Trick: Groove Dance)",
-    "trick_stretch": "LT/RT + View (Trick: Crouch & Stretch)",
+    "trick_wave_hello": "LT + A (Trick: Wave Hello)",
+    "trick_bow": "LT + X (Trick: Play Bow)",
+    "trick_dance": "LT + Y (Trick: Groove Dance)",
+    "trick_stretch": "LT + View (Trick: Crouch & Stretch)",
 }
 
 
