@@ -1483,3 +1483,80 @@ def test_faster_ripple_gait_cadence_and_mid_ripple_shutdown_disarm() -> None:
     assert bus.torque_events[-1] is False
     assert rt.vx_cmd == 0.0 and rt.vy_cmd == 0.0 and rt.wz_cmd == 0.0
     bus.close()
+
+
+# ---------------------------------------------------------------------------
+# 14. Optional 95A TPU Shoes Flag (Default OFF in config.py)
+# ---------------------------------------------------------------------------
+def test_tpu_shoes_optional_flag_defaults_off_and_updates_kinematics(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify ENABLE_TPU_SHOES defaults False, CLI/env overrides work, and IK/heights switch cleanly."""
+    assert pi_config.ENABLE_TPU_SHOES is False
+
+    # Precedence: CLI flag > HEXAPOD_TPU_SHOES env > config default
+    monkeypatch.delenv("HEXAPOD_TPU_SHOES", raising=False)
+    assert pi_config.resolve_tpu_shoes_enabled() is False
+    assert pi_config.resolve_tpu_shoes_enabled(tpu_shoes_flag=True) is True
+    assert pi_config.resolve_tpu_shoes_enabled(default_enabled=True, tpu_shoes_flag=False) is False
+
+    monkeypatch.setenv("HEXAPOD_TPU_SHOES", "1")
+    assert pi_config.resolve_tpu_shoes_enabled() is True
+    assert pi_config.resolve_tpu_shoes_enabled(tpu_shoes_flag=False) is False
+
+    monkeypatch.setenv("HEXAPOD_TPU_SHOES", "false")
+    assert pi_config.resolve_tpu_shoes_enabled(default_enabled=True) is False
+    assert pi_config.resolve_tpu_shoes_enabled(default_enabled=False, tpu_shoes_flag=True) is True
+
+    # CLI parser flags: omitted -> None, --tpu-shoes -> True, --no-tpu-shoes -> False
+    parser = pi_walk.build_arg_parser()
+    assert parser.parse_args([]).tpu_shoes is None
+    assert parser.parse_args(["--tpu-shoes"]).tpu_shoes is True
+    assert parser.parse_args(["--no-tpu-shoes"]).tpu_shoes is False
+
+    # Bare (default) vs TPU-shoed WalkRuntime profiles, IK & D-pad height clamps
+    cal = pi_bus.CalibrationMap.from_file(PI_DIR / "calibration.example.json")
+
+    bus_bare = pi_bus.VirtualServoBus(voltage_v=12.1, temp_c=35.0)
+    bus_bare.open()
+    ctrl_bare = MockController(connected=True)
+    rt_bare = pi_walk.WalkRuntime(bus=bus_bare, controller=ctrl_bare, calibration=cal, arm_ramp_s=0.1, output_fn=lambda _: None)
+    assert rt_bare.tpu_shoes is False
+    assert rt_bare.foot_profile.l_tibia_mm == pytest.approx(94.0)
+    assert rt_bare.gait.params.body_height == pytest.approx(0.078)
+    assert rt_bare.gait.params.l_tibia_m == pytest.approx(0.094)
+
+    bus_tpu = pi_bus.VirtualServoBus(voltage_v=12.1, temp_c=35.0)
+    bus_tpu.open()
+    ctrl_tpu = MockController(connected=True)
+    rt_tpu = pi_walk.WalkRuntime(
+        bus=bus_tpu, controller=ctrl_tpu, calibration=cal, arm_ramp_s=0.1, output_fn=lambda _: None, tpu_shoes=True
+    )
+    assert rt_tpu.tpu_shoes is True
+    assert rt_tpu.foot_profile.l_tibia_mm == pytest.approx(104.0)
+    assert rt_tpu.gait.params.body_height == pytest.approx(0.084)
+    assert rt_tpu.gait.params.l_tibia_m == pytest.approx(0.104)
+
+    # Bare tibia FK/IK round-trip at 94 mm matches within 1e-9 rad
+    q_test = (math.radians(10.0), math.radians(18.0), math.radians(-102.0))
+    p_bare = pi_kin.forward_kinematics_leg(*q_test, l_tibia_m=0.094)
+    q_back = pi_kin.inverse_kinematics_leg(p_bare, clamp=False, l_tibia_m=0.094)
+    assert max(abs(a - b) for a, b in zip(q_test, q_back)) < 1e-9
+
+    # D-pad height clamps respect active profile (bare max 96 mm vs TPU max 104 mm)
+    for _ in range(12):
+        ctrl_bare.push_event("height_up")
+        ctrl_tpu.push_event("height_up")
+        rt_bare.step(0.02)
+        rt_tpu.step(0.02)
+    assert rt_bare.gait.params.body_height == pytest.approx(0.096)
+    assert rt_tpu.gait.params.body_height == pytest.approx(0.104)
+
+    for _ in range(20):
+        ctrl_bare.push_event("height_down")
+        ctrl_tpu.push_event("height_down")
+        rt_bare.step(0.02)
+        rt_tpu.step(0.02)
+    assert rt_bare.gait.params.body_height == pytest.approx(0.056)
+    assert rt_tpu.gait.params.body_height == pytest.approx(0.062)
+
+    bus_bare.close()
+    bus_tpu.close()

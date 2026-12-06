@@ -13,13 +13,13 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Dict, List, Literal, Sequence, Tuple
+from typing import Dict, List, Literal, Optional, Sequence, Tuple
 
 if __package__:
-    from .config import LEG_CONFIGS
+    from .config import LEG_CONFIGS, MAX_BODY_HEIGHT_M, MIN_BODY_HEIGHT_M
     from .kinematics import Vec3, neutral_foot_targets_body, solve_all_legs
 else:
-    from config import LEG_CONFIGS
+    from config import LEG_CONFIGS, MAX_BODY_HEIGHT_M, MIN_BODY_HEIGHT_M
     from kinematics import Vec3, neutral_foot_targets_body, solve_all_legs
 
 GaitMode = Literal["stand", "tripod", "wave", "ripple", "pose"]
@@ -38,6 +38,9 @@ class GaitParams:
     step_height: float = 0.013    # Peak foot clearance during swing (m)
     cycle_freq_hz: float = 0.72   # Step cycles per second (tripod default)
     stance_scale: float = 0.90    # Radial stance width multiplier (Pi 5 BMS-safe lever arm)
+    l_tibia_m: Optional[float] = None  # Active tibia reach (m); None = KINEMATICS.l_tibia_m
+    min_body_height: float = MIN_BODY_HEIGHT_M
+    max_body_height: float = MAX_BODY_HEIGHT_M
 
 
 # Normalized phase offsets in [0, 1), duty factors, default cycle frequencies, and max stride (m)
@@ -135,6 +138,7 @@ class GaitController:
         self._neutral_targets: Dict[str, Vec3] = neutral_foot_targets_body(
             body_height_m=None,
             stance_radius_scale=1.0,
+            l_tibia_m=self.params.l_tibia_m,
         )
         self._base_targets: Dict[str, Vec3] = {}
         self._foot_xy: Dict[str, Tuple[float, float]] = {}
@@ -152,10 +156,11 @@ class GaitController:
             self._in_swing[leg.name] = False
 
     def _refresh_base_targets(self) -> None:
-        h = max(0.062, min(0.104, float(self.params.body_height)))
+        h = max(self.params.min_body_height, min(self.params.max_body_height, float(self.params.body_height)))
         self._base_targets = neutral_foot_targets_body(
             body_height_m=h,
             stance_radius_scale=self.params.stance_scale,
+            l_tibia_m=self.params.l_tibia_m,
         )
 
     def reset(self) -> None:
@@ -200,7 +205,9 @@ class GaitController:
         if wz is not None:
             self.params.wz = float(max(-1.6, min(1.6, wz)))
         if body_height is not None:
-            self.params.body_height = float(max(0.062, min(0.104, body_height)))
+            self.params.body_height = float(
+                max(self.params.min_body_height, min(self.params.max_body_height, body_height))
+            )
             self._refresh_base_targets()
         if step_height is not None:
             self.params.step_height = float(max(0.008, min(0.045, step_height)))
@@ -231,7 +238,7 @@ class GaitController:
             for leg in LEG_CONFIGS:
                 xy = self._foot_xy[leg.name]
                 targets[leg.name] = (xy[0], xy[1], self._blended_z(leg.name))
-            return solve_all_legs(targets, clamp=True)
+            return solve_all_legs(targets, clamp=True, l_tibia_m=self.params.l_tibia_m)
 
         if mode == "pose":
             # Smooth expressive body motion (heave, pitch, roll, yaw) with all 6 feet planted
@@ -245,7 +252,7 @@ class GaitController:
                 p_planted = (xy[0], xy[1], self._blended_z(leg.name))
                 rx, ry, rz = apply_euler_xyz_inv(roll, pitch, yaw, p_planted)
                 targets[leg.name] = (rx, ry, rz - heave)
-            return solve_all_legs(targets, clamp=True)
+            return solve_all_legs(targets, clamp=True, l_tibia_m=self.params.l_tibia_m)
 
         # Walking gaits: tripod, ripple, wave
         duty, phase_offsets, default_freq, max_stride_m = _GAIT_PROFILES[mode]
@@ -259,7 +266,7 @@ class GaitController:
             for leg in LEG_CONFIGS:
                 xy = self._foot_xy[leg.name]
                 targets[leg.name] = (xy[0], xy[1], self._blended_z(leg.name))
-            return solve_all_legs(targets, clamp=True)
+            return solve_all_legs(targets, clamp=True, l_tibia_m=self.params.l_tibia_m)
 
         # Compute a single uniform velocity scale across all 6 legs so every stance foot
         # translates as one rigid ground plane (zero inter-leg friction scrubbing).
@@ -309,4 +316,4 @@ class GaitController:
             xy = self._foot_xy[leg.name]
             targets[leg.name] = (xy[0], xy[1], z_base + u_z * step_h)
 
-        return solve_all_legs(targets, clamp=True)
+        return solve_all_legs(targets, clamp=True, l_tibia_m=self.params.l_tibia_m)

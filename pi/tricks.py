@@ -77,6 +77,7 @@ def _pose_body_ik(
     roll_rad: float = 0.0,
     pitch_rad: float = 0.0,
     yaw_rad: float = 0.0,
+    l_tibia_m: Optional[float] = None,
 ) -> List[float]:
     """Solve 6-leg IK for a trunk translation/rotation with all 6 feet planted on the ground.
 
@@ -90,13 +91,14 @@ def _pose_body_ik(
         # Ground-fixed foot expressed relative to shifted & rotated trunk frame
         rel = (bx - shift_x, by - shift_y, bz - heave_z)
         targets[leg.name] = apply_euler_xyz_inv(roll_rad, pitch_rad, yaw_rad, rel)
-    return _clamp_q18(solve_all_legs(targets, clamp=True))
+    return _clamp_q18(solve_all_legs(targets, clamp=True, l_tibia_m=l_tibia_m))
 
 
 class TrickRunner:
     """Stateful, smoothstep-blended trick choreographer for ``WalkRuntime``."""
 
-    def __init__(self) -> None:
+    def __init__(self, l_tibia_m: Optional[float] = None) -> None:
+        self._l_tibia_m: Optional[float] = l_tibia_m
         self._active: bool = False
         self._name: str = ""
         self._elapsed: float = 0.0
@@ -140,7 +142,7 @@ class TrickRunner:
             raise ValueError(f"Unknown trick '{trick_name}'; expected one of {VALID_TRICKS}")
 
         self._base_targets = {k: (float(v[0]), float(v[1]), float(v[2])) for k, v in base_targets.items()}
-        self._stand_q18 = _clamp_q18(solve_all_legs(self._base_targets, clamp=True))
+        self._stand_q18 = _clamp_q18(solve_all_legs(self._base_targets, clamp=True, l_tibia_m=self._l_tibia_m))
         if current_q18 is not None and len(current_q18) == 18:
             self._start_q18 = _clamp_q18(current_q18)
         else:
@@ -211,6 +213,7 @@ class TrickRunner:
             roll_rad=math.radians(-4.0) * shift_w,
             pitch_rad=math.radians(-6.5) * shift_w,
             yaw_rad=0.0,
+            l_tibia_m=self._l_tibia_m,
         )
 
         # Override Front-Right (FR) joint angles smoothly between grounded IK and lifted wave pose
@@ -247,6 +250,7 @@ class TrickRunner:
             roll_rad=0.0,
             pitch_rad=math.radians(13.0) * (w + nod),
             yaw_rad=0.0,
+            l_tibia_m=self._l_tibia_m,
         )
 
     def _eval_dance(self, t: float) -> List[float]:
@@ -295,6 +299,7 @@ class TrickRunner:
             roll_rad=roll,
             pitch_rad=pitch,
             yaw_rad=yaw,
+            l_tibia_m=self._l_tibia_m,
         )
 
     def _eval_stretch(self, t: float) -> List[float]:
@@ -329,6 +334,7 @@ class TrickRunner:
             roll_rad=0.0,
             pitch_rad=pitch,
             yaw_rad=0.0,
+            l_tibia_m=self._l_tibia_m,
         )
 
     def step(self, dt: float) -> Tuple[List[float], bool]:

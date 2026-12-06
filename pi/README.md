@@ -59,6 +59,7 @@ cd ~/Documents/pi
 ```
 
 **Handy extra modes:**
+- Enable 95A TPU slip-on foot shoes (`+10 mm` tibia reach → `104 mm`, `H=84 mm`): `./run.sh --tpu-shoes` *(off by default in `config.py`: `ENABLE_TPU_SHOES = False`, or set `HEXAPOD_TPU_SHOES=1` / `EXTRA_ARGS="--tpu-shoes"` in `autostart.conf`; pass `--no-tpu-shoes` to override)*
 - Test your USB camera & check lens focus: `.venv/bin/python test_camera.py` (saves `camera_test.jpg` & prints the exact `scp` command for your Mac)
 - Test your Pimoroni Blinkt! LED bar: `.venv/bin/python blinkt_status.py --demo` (or `--off` to clear)
 - Walk from your laptop keyboard over SSH (no gamepad needed): `./run.sh --keyboard`

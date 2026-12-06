@@ -18,8 +18,9 @@ Coordinate Frame Conventions (Right-Handed, Z-Up):
 from __future__ import annotations
 
 import math
+import os
 from dataclasses import dataclass
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 PROJECT_NAME: str = "Hexapod"
 
@@ -61,6 +62,11 @@ HEIGHT_STEP_M: float = 0.005
 # Enabled by default (harmlessly no-ops if no Pi GPIO backend is present).
 # Set to False (or pass --no-leds / set HEXAPOD_NO_LEDS=1) if you don't use a Blinkt!.
 ENABLE_BLINKT_LEDS: bool = True
+
+# Optional 95A TPU slip-on foot shoes (foot_boot_tpu_x6.stl; adds +10 mm tibia reach).
+# Disabled by default (bare PETG tibia ankle, 94 mm reach, 78 mm default body height).
+# Set to True (or pass --tpu-shoes / set HEXAPOD_TPU_SHOES=1) when TPU shoes are installed.
+ENABLE_TPU_SHOES: bool = False
 
 # Telemetry safety thresholds
 WARN_VOLTAGE_V: float = 10.5
@@ -208,6 +214,68 @@ class RuntimeConfig:
     max_vx: float = MAX_VX_M_S
     max_vy: float = MAX_VY_M_S
     max_wz: float = MAX_WZ_RAD_S
+
+
+@dataclass(frozen=True)
+class FootProfile:
+    """Tibia length and safe walking body-height envelope for bare vs. TPU-shoed feet."""
+
+    tpu_shoes: bool
+    label: str
+    l_tibia_mm: float
+    foot_radius_mm: float
+    l_tibia_sphere_center_mm: float
+    default_body_height_m: float
+    min_body_height_m: float
+    max_body_height_m: float
+
+    @property
+    def l_tibia_m(self) -> float:
+        return self.l_tibia_mm * 1e-3
+
+
+BARE_FOOT_PROFILE = FootProfile(
+    tpu_shoes=False,
+    label="Bare PETG tibia (94 mm)",
+    l_tibia_mm=94.0,
+    foot_radius_mm=7.4,
+    l_tibia_sphere_center_mm=86.6,
+    default_body_height_m=0.078,
+    min_body_height_m=0.056,
+    max_body_height_m=0.096,
+)
+
+TPU_SHOES_FOOT_PROFILE = FootProfile(
+    tpu_shoes=True,
+    label="95A TPU shoes (+10 mm -> 104 mm)",
+    l_tibia_mm=104.0,
+    foot_radius_mm=10.0,
+    l_tibia_sphere_center_mm=94.0,
+    default_body_height_m=0.084,
+    min_body_height_m=0.062,
+    max_body_height_m=0.104,
+)
+
+
+def get_foot_profile(tpu_shoes: bool = ENABLE_TPU_SHOES) -> FootProfile:
+    """Return the active ``FootProfile`` for bare tibia or 95A TPU slip-on shoes."""
+    return TPU_SHOES_FOOT_PROFILE if bool(tpu_shoes) else BARE_FOOT_PROFILE
+
+
+def resolve_tpu_shoes_enabled(
+    *,
+    default_enabled: bool = ENABLE_TPU_SHOES,
+    tpu_shoes_flag: Optional[bool] = None,
+) -> bool:
+    """Resolve effective TPU-shoes setting: CLI flag > HEXAPOD_TPU_SHOES env > config default."""
+    if tpu_shoes_flag is not None:
+        return bool(tpu_shoes_flag)
+    env_val = os.environ.get("HEXAPOD_TPU_SHOES", "").strip().lower()
+    if env_val in ("1", "true", "yes", "on"):
+        return True
+    if env_val in ("0", "false", "no", "off"):
+        return False
+    return bool(default_enabled)
 
 
 KINEMATICS = LegKinematicsSpec()

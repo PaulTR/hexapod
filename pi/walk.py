@@ -43,7 +43,9 @@ if not __package__:
         DEFAULT_STANCE_SCALE,
         DEFAULT_TORQUE_PCT,
         ENABLE_BLINKT_LEDS,
+        ENABLE_TPU_SHOES,
         FAULT_CONSECUTIVE_LIMIT,
+        FootProfile,
         HEIGHT_STEP_M,
         LEG_CONFIGS,
         LINEAR_SLEW_M_S2,
@@ -58,6 +60,8 @@ if not __package__:
         WARN_TEMP_C,
         WARN_VOLTAGE_V,
         YAW_SLEW_RAD_S2,
+        get_foot_profile,
+        resolve_tpu_shoes_enabled,
     )
     from blinkt_status import BlinktStatusDisplay, resolve_leds_enabled
     from gait import GaitController, GaitParams, apply_euler_xyz_inv
@@ -79,7 +83,9 @@ else:
         DEFAULT_STANCE_SCALE,
         DEFAULT_TORQUE_PCT,
         ENABLE_BLINKT_LEDS,
+        ENABLE_TPU_SHOES,
         FAULT_CONSECUTIVE_LIMIT,
+        FootProfile,
         HEIGHT_STEP_M,
         LEG_CONFIGS,
         LINEAR_SLEW_M_S2,
@@ -94,6 +100,8 @@ else:
         WARN_TEMP_C,
         WARN_VOLTAGE_V,
         YAW_SLEW_RAD_S2,
+        get_foot_profile,
+        resolve_tpu_shoes_enabled,
     )
     from .blinkt_status import BlinktStatusDisplay, resolve_leds_enabled
     from .gait import GaitController, GaitParams, apply_euler_xyz_inv
@@ -238,6 +246,7 @@ class WalkRuntime:
         output_fn: Callable[[str], None] = print,
         policy: Optional[OnnxPolicyRunner] = None,
         status_leds: Optional[BlinktStatusDisplay] = None,
+        tpu_shoes: bool = ENABLE_TPU_SHOES,
     ) -> None:
         self.bus = bus
         self.controller = controller
@@ -252,6 +261,8 @@ class WalkRuntime:
         self._output = output_fn
         self.policy: Optional[OnnxPolicyRunner] = policy
         self.status_leds: Optional[BlinktStatusDisplay] = status_leds
+        self.tpu_shoes: bool = bool(tpu_shoes)
+        self.foot_profile: FootProfile = get_foot_profile(self.tpu_shoes)
 
         self.state: str = STATE_DISARMED
         self.speed_presets = SPEED_PRESETS
@@ -263,8 +274,11 @@ class WalkRuntime:
                 vx=0.0,
                 vy=0.0,
                 wz=0.0,
-                body_height=DEFAULT_BODY_HEIGHT_M,
+                body_height=self.foot_profile.default_body_height_m,
                 stance_scale=DEFAULT_STANCE_SCALE,
+                l_tibia_m=self.foot_profile.l_tibia_m,
+                min_body_height=self.foot_profile.min_body_height_m,
+                max_body_height=self.foot_profile.max_body_height_m,
             )
         )
 
@@ -284,7 +298,7 @@ class WalkRuntime:
         self._arm_target_ticks: Dict[int, int] = {}
         self._last_measured_ticks: Dict[int, int] = {}
         self._last_cmd_q18: Optional[list[float]] = None
-        self.tricks = TrickRunner()
+        self.tricks = TrickRunner(l_tibia_m=self.foot_profile.l_tibia_m)
 
         # Telemetry & safety tracking
         self._tick_count: int = 0
@@ -319,7 +333,7 @@ class WalkRuntime:
         for leg in LEG_CONFIGS:
             base = self.gait._base_targets[leg.name]
             targets[leg.name] = apply_euler_xyz_inv(0.0, self.look_pitch_rad, self.look_yaw_rad, base)
-        return solve_all_legs(targets, clamp=True)
+        return solve_all_legs(targets, clamp=True, l_tibia_m=self.foot_profile.l_tibia_m)
 
     def _sync_gait_feet_to_stand(self) -> None:
         """Align GaitController foot trackers cleanly back to standing base targets (zero jump)."""
@@ -419,7 +433,7 @@ class WalkRuntime:
             stand_targets = {
                 leg.name: self.gait._base_targets[leg.name] for leg in LEG_CONFIGS
             }
-            q_stand = solve_all_legs(stand_targets, clamp=True)
+            q_stand = solve_all_legs(stand_targets, clamp=True, l_tibia_m=self.foot_profile.l_tibia_m)
             self._last_cmd_q18 = list(q_stand)
             self._arm_target_ticks = self.calibration.angles_rad_to_ticks(q_stand)
 
@@ -562,10 +576,10 @@ class WalkRuntime:
             elif ev == "speed_up":
                 self.speed_index = min(len(self.speed_presets) - 1, self.speed_index + 1)
             elif ev == "height_up":
-                new_h = min(MAX_BODY_HEIGHT_M, self.gait.params.body_height + HEIGHT_STEP_M)
+                new_h = min(self.foot_profile.max_body_height_m, self.gait.params.body_height + HEIGHT_STEP_M)
                 self.gait.set_command(body_height=new_h)
             elif ev == "height_down":
-                new_h = max(MIN_BODY_HEIGHT_M, self.gait.params.body_height - HEIGHT_STEP_M)
+                new_h = max(self.foot_profile.min_body_height_m, self.gait.params.body_height - HEIGHT_STEP_M)
                 self.gait.set_command(body_height=new_h)
 
         # 3. Arm request (Menu / Space)
@@ -766,8 +780,10 @@ def print_banner(
     dry_run: bool,
     policy: Optional[OnnxPolicyRunner] = None,
     status_leds: Optional[BlinktStatusDisplay] = None,
+    tpu_shoes: bool = ENABLE_TPU_SHOES,
 ) -> None:
     mode_tag = "DRY-RUN (Virtual Bus)" if dry_run else f"HARDWARE ({port})"
+    foot_profile = get_foot_profile(tpu_shoes)
     cal_tag = (
         f"Loaded {calibration.source_path}"
         if calibration.loaded_from_file
@@ -778,6 +794,10 @@ def print_banner(
     print("=========================================================================")
     print(f"  Bus         : {mode_tag}")
     print(f"  Torque Cap  : {torque_pct}% (KBT 12V 5A/10A BMS-safe)")
+    print(
+        f"  Foot Mode   : {foot_profile.label} "
+        f"(H={int(round(foot_profile.default_body_height_m * 1000))}mm)"
+    )
     print(f"  Calibration : {cal_tag}")
     if policy is not None:
         print(f"  Policy      : {policy.policy_path} (task={policy.task}, backend={policy.backend})")
@@ -904,6 +924,21 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Disable Pimoroni Blinkt! GPIO status LEDs",
     )
+    shoes_group = parser.add_mutually_exclusive_group()
+    shoes_group.add_argument(
+        "--tpu-shoes",
+        dest="tpu_shoes",
+        action="store_true",
+        default=None,
+        help="Enable 95A TPU slip-on foot shoes (+10 mm tibia reach -> 104 mm, H=84 mm)",
+    )
+    shoes_group.add_argument(
+        "--no-tpu-shoes",
+        dest="tpu_shoes",
+        action="store_false",
+        default=None,
+        help="Disable TPU shoes (bare PETG tibia 94 mm, H=78 mm; default in config.py)",
+    )
     return parser
 
 
@@ -938,6 +973,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         no_leds_flag=args.no_leds,
         dry_run=args.dry_run,
     )
+    tpu_shoes_enabled = resolve_tpu_shoes_enabled(
+        default_enabled=ENABLE_TPU_SHOES,
+        tpu_shoes_flag=args.tpu_shoes,
+    )
 
     try:
         with BlinktStatusDisplay(enabled=leds_enabled) as status_leds, bus:
@@ -954,6 +993,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 dry_run=args.dry_run,
                 policy=policy,
                 status_leds=status_leds,
+                tpu_shoes=tpu_shoes_enabled,
             )
 
             controller = KeyboardControllerReader() if args.keyboard else XboxControllerReader()
@@ -965,6 +1005,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 rate_hz=args.rate,
                 policy=policy,
                 status_leds=status_leds,
+                tpu_shoes=tpu_shoes_enabled,
             )
             runtime.initialize_safe_state()
 
