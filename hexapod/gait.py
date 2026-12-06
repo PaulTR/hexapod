@@ -52,8 +52,8 @@ _GAIT_PROFILES: Dict[str, Tuple[float, Dict[str, float], float, float, float]] =
         0.50,
         {"FL": 0.0, "MR": 0.0, "RL": 0.0, "FR": 0.5, "ML": 0.5, "RR": 0.5},
         0.72,
-        1.25,
-        0.082,
+        1.40,
+        0.095,
     ),
     "ripple": (
         2.0 / 3.0,

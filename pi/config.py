@@ -40,7 +40,7 @@ TICKS_PER_DEG: float = TICKS_PER_REV / 360.0
 # BMS-safe runtime defaults (KBT 12V 5200mAh 5A continuous / 10A peak + Raspberry Pi 5)
 DEFAULT_BAUDRATE: int = 1_000_000
 DEFAULT_TORQUE_PCT: int = 75
-DEFAULT_ACCELERATION: int = 70
+DEFAULT_ACCELERATION: int = 120
 DEFAULT_RATE_HZ: float = 50.0
 DEFAULT_BODY_HEIGHT_M: float = 0.084
 MIN_BODY_HEIGHT_M: float = 0.062
@@ -48,14 +48,14 @@ MAX_BODY_HEIGHT_M: float = 0.104
 DEFAULT_STEP_HEIGHT_M: float = 0.015
 DEFAULT_STANCE_PRELOAD_M: float = 0.004
 DEFAULT_STANCE_SCALE: float = 0.90
-MAX_VX_M_S: float = 0.180
-MAX_VY_M_S: float = 0.110
-MAX_WZ_RAD_S: float = 1.00
+MAX_VX_M_S: float = 0.240
+MAX_VY_M_S: float = 0.140
+MAX_WZ_RAD_S: float = 1.25
 
 SPEED_PRESETS: Tuple[float, ...] = (0.40, 0.60, 0.80, 1.00)
-DEFAULT_SPEED_INDEX: int = 1  # 60% brisk cruise (~0.108 m/s; RB up to 100% = 0.180 m/s sprint)
-LINEAR_SLEW_M_S2: float = 0.60
-YAW_SLEW_RAD_S2: float = 3.0
+DEFAULT_SPEED_INDEX: int = 1  # 60% brisk cruise (~0.144 m/s; RB up to 100% = 0.240 m/s turbo)
+LINEAR_SLEW_M_S2: float = 0.75
+YAW_SLEW_RAD_S2: float = 3.5
 ARM_RAMP_DURATION_S: float = 1.0
 HEIGHT_STEP_M: float = 0.005
 
