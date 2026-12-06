@@ -1,0 +1,829 @@
+#!/usr/bin/env python3
+"""Main 50 Hz Raspberry Pi 5 walking runtime & safety state machine for the Hexapod.
+
+Self-contained pure-Python runtime (zero NumPy/SciPy/MuJoCo/Rich).
+
+Usage:
+    python3 walk.py                              # Normal Xbox controller walking mode
+    python3 walk.py --policy policies/stand.onnx # Run trained ONNX RL policy
+    python3 walk.py --scan                       # Scan all 18 STS3215 servos & exit
+    python3 walk.py --keyboard                   # Walk over SSH using keyboard fallback
+    python3 walk.py --dry-run --scan             # Bench-test without hardware serial port
+"""
+
+from __future__ import annotations
+
+import argparse
+import signal
+import sys
+import time
+from pathlib import Path
+from typing import Callable, Dict, Optional, Sequence
+
+if not __package__:
+    _HERE = str(Path(__file__).resolve().parent)
+    if _HERE not in sys.path:
+        sys.path.insert(0, _HERE)
+    from config import (
+        ARM_RAMP_DURATION_S,
+        CUTOFF_TEMP_C,
+        CUTOFF_VOLTAGE_V,
+        DEFAULT_ACCELERATION,
+        DEFAULT_BAUDRATE,
+        DEFAULT_BODY_HEIGHT_M,
+        DEFAULT_RATE_HZ,
+        DEFAULT_SPEED_INDEX,
+        DEFAULT_STANCE_SCALE,
+        DEFAULT_TORQUE_PCT,
+        FAULT_CONSECUTIVE_LIMIT,
+        HEIGHT_STEP_M,
+        LEG_CONFIGS,
+        LINEAR_SLEW_M_S2,
+        MAX_BODY_HEIGHT_M,
+        MAX_VX_M_S,
+        MAX_VY_M_S,
+        MAX_WZ_RAD_S,
+        MIN_BODY_HEIGHT_M,
+        SERVO_SLOTS,
+        SPEED_PRESETS,
+        TELEMETRY_POLL_INTERVAL_TICKS,
+        WARN_TEMP_C,
+        WARN_VOLTAGE_V,
+        YAW_SLEW_RAD_S2,
+    )
+    from blinkt_status import BlinktStatusDisplay
+    from gait import GaitController, GaitParams
+    from kinematics import solve_all_legs
+    from policy_runner import OnnxPolicyRunner
+    from servo_bus import CalibrationMap, STS3215Bus, VirtualServoBus
+    from tricks import TRICK_LABELS, TrickRunner
+    from xbox_controller import ControllerState, KeyboardControllerReader, XboxControllerReader
+else:
+    from .config import (
+        ARM_RAMP_DURATION_S,
+        CUTOFF_TEMP_C,
+        CUTOFF_VOLTAGE_V,
+        DEFAULT_ACCELERATION,
+        DEFAULT_BAUDRATE,
+        DEFAULT_BODY_HEIGHT_M,
+        DEFAULT_RATE_HZ,
+        DEFAULT_SPEED_INDEX,
+        DEFAULT_STANCE_SCALE,
+        DEFAULT_TORQUE_PCT,
+        FAULT_CONSECUTIVE_LIMIT,
+        HEIGHT_STEP_M,
+        LEG_CONFIGS,
+        LINEAR_SLEW_M_S2,
+        MAX_BODY_HEIGHT_M,
+        MAX_VX_M_S,
+        MAX_VY_M_S,
+        MAX_WZ_RAD_S,
+        MIN_BODY_HEIGHT_M,
+        SERVO_SLOTS,
+        SPEED_PRESETS,
+        TELEMETRY_POLL_INTERVAL_TICKS,
+        WARN_TEMP_C,
+        WARN_VOLTAGE_V,
+        YAW_SLEW_RAD_S2,
+    )
+    from .blinkt_status import BlinktStatusDisplay
+    from .gait import GaitController, GaitParams
+    from .kinematics import solve_all_legs
+    from .policy_runner import OnnxPolicyRunner
+    from .servo_bus import CalibrationMap, STS3215Bus, VirtualServoBus
+    from .tricks import TRICK_LABELS, TrickRunner
+    from .xbox_controller import ControllerState, KeyboardControllerReader, XboxControllerReader
+
+STATE_DISARMED = "DISARMED"
+STATE_ARMING = "ARMING"
+STATE_ARMED = "ARMED"
+
+TRICK_EVENT_MAP: Dict[str, str] = {
+    "trick_wave_hello": "wave_hello",
+    "trick_bow": "bow",
+    "trick_dance": "dance",
+    "trick_stretch": "stretch",
+}
+
+
+def default_serial_port() -> str:
+    """Return ``/dev/hexapod_servos`` if udev symlink exists, else ``/dev/ttyACM0``."""
+    if Path("/dev/hexapod_servos").exists():
+        return "/dev/hexapod_servos"
+    return "/dev/ttyACM0"
+
+
+def _slew_limit(current: float, target: float, max_delta: float) -> float:
+    delta = target - current
+    if delta > max_delta:
+        return current + max_delta
+    if delta < -max_delta:
+        return current - max_delta
+    return target
+
+
+class WalkRuntime:
+    """50 Hz hexapod walking controller and BMS/safety state machine.
+
+    States:
+      - ``DISARMED``: Torque OFF on all 18 servos (safe idle / post E-stop).
+      - ``ARMING``  : Torque ON with RAM torque cap + smooth 1.0 s interpolation
+                      from current measured positions to neutral standing pose.
+      - ``ARMED``   : Live stick-driven walking with slew-rate limiting, 50 Hz
+                      single-burst ``SYNC_WRITE``, disconnect safety stop, and
+                      round-robin voltage/temperature telemetry protection.
+    """
+
+    def __init__(
+        self,
+        bus,
+        controller,
+        calibration: Optional[CalibrationMap] = None,
+        torque_pct: int = DEFAULT_TORQUE_PCT,
+        rate_hz: float = DEFAULT_RATE_HZ,
+        acceleration: int = DEFAULT_ACCELERATION,
+        arm_ramp_s: float = ARM_RAMP_DURATION_S,
+        telemetry_poll_interval: int = TELEMETRY_POLL_INTERVAL_TICKS,
+        output_fn: Callable[[str], None] = print,
+        policy: Optional[OnnxPolicyRunner] = None,
+        status_leds: Optional[BlinktStatusDisplay] = None,
+    ) -> None:
+        self.bus = bus
+        self.controller = controller
+        self.calibration: CalibrationMap = (
+            calibration if calibration is not None else CalibrationMap.default()
+        )
+        self.torque_pct: int = int(torque_pct)
+        self.rate_hz: float = float(rate_hz)
+        self.acceleration: int = int(acceleration)
+        self.arm_ramp_s: float = max(0.05, float(arm_ramp_s))
+        self.telemetry_poll_interval: int = max(1, int(telemetry_poll_interval))
+        self._output = output_fn
+        self.policy: Optional[OnnxPolicyRunner] = policy
+        self.status_leds: Optional[BlinktStatusDisplay] = status_leds
+
+        self.state: str = STATE_DISARMED
+        self.speed_presets = SPEED_PRESETS
+        self.speed_index: int = DEFAULT_SPEED_INDEX
+
+        self.gait = GaitController(
+            GaitParams(
+                mode="tripod",
+                vx=0.0,
+                vy=0.0,
+                wz=0.0,
+                body_height=DEFAULT_BODY_HEIGHT_M,
+                stance_scale=DEFAULT_STANCE_SCALE,
+            )
+        )
+
+        # Slew-limited active velocity commands
+        self.vx_cmd: float = 0.0
+        self.vy_cmd: float = 0.0
+        self.wz_cmd: float = 0.0
+
+        # Arming ramp & encoder tracking state
+        self._arm_elapsed: float = 0.0
+        self._arm_start_ticks: Dict[int, int] = {}
+        self._arm_target_ticks: Dict[int, int] = {}
+        self._last_measured_ticks: Dict[int, int] = {}
+        self._last_cmd_q18: Optional[list[float]] = None
+        self.tricks = TrickRunner()
+
+        # Telemetry & safety tracking
+        self._tick_count: int = 0
+        self._telemetry_cursor: int = 0
+        self.last_voltage_v: Optional[float] = None
+        self.servo_temps: Dict[int, float] = {}
+        self.max_temp_c: Optional[float] = None
+        self._low_v_fault_count: int = 0
+        self._high_temp_fault_count: int = 0
+        self.last_warning: str = ""
+        self.last_disarm_reason: str = ""
+        self._fault_active: bool = False
+        self._was_disconnected_while_armed: bool = False
+        self._last_ctrl_state: ControllerState = ControllerState()
+
+    @property
+    def speed_scale(self) -> float:
+        return self.speed_presets[self.speed_index]
+
+    def _update_status_leds(self, *, force_fault: bool = False) -> None:
+        if self.status_leds is None:
+            return
+        if force_fault or self._fault_active:
+            self.status_leds.show_fault(force=force_fault)
+            return
+        warn_batt = (
+            self.last_voltage_v is not None
+            and self.last_voltage_v > 0.0
+            and self.last_voltage_v < WARN_VOLTAGE_V
+        )
+        warn_temp = self.max_temp_c is not None and self.max_temp_c > WARN_TEMP_C
+        moving = (abs(self.vx_cmd) > 1e-3) or (abs(self.vy_cmd) > 1e-3) or (abs(self.wz_cmd) > 1e-3)
+        arm_prog = min(1.0, self._arm_elapsed / self.arm_ramp_s) if self.state == STATE_ARMING else 0.0
+        self.status_leds.update_walk_state(
+            self.state,
+            controller_connected=self._last_ctrl_state.connected,
+            gait_mode=self.gait.params.mode,
+            policy_active=(self.policy is not None),
+            arm_progress=arm_prog,
+            speed_scale=self.speed_scale,
+            moving=moving,
+            warn_battery=warn_batt,
+            warn_temp=warn_temp,
+            fault_active=False,
+            trick_name=self.tricks.name if self.tricks.active else "",
+        )
+
+    def initialize_safe_state(self) -> None:
+        """Ensure robot starts DISARMED with torque explicitly OFF on all 18 servos."""
+        self.state = STATE_DISARMED
+        self._fault_active = False
+        self.tricks.abort_immediate()
+        self.vx_cmd = 0.0
+        self.vy_cmd = 0.0
+        self.wz_cmd = 0.0
+        self.bus.set_torque_all(False)
+        self._update_status_leds()
+
+    def disarm(self, reason: str = "Disarmed", *, fault: bool = False) -> None:
+        """Immediately cut torque on all 18 servos and enter DISARMED state."""
+        self.state = STATE_DISARMED
+        self.tricks.abort_immediate()
+        self.vx_cmd = 0.0
+        self.vy_cmd = 0.0
+        self.wz_cmd = 0.0
+        self.last_disarm_reason = reason
+        self._fault_active = bool(fault)
+        self._was_disconnected_while_armed = False
+        self.bus.set_torque_all(False)
+        self._output(f"\n[SAFETY] {reason} -> DISARMED (Torque OFF)")
+        self._update_status_leds(force_fault=bool(fault))
+
+    def _begin_arming(self) -> None:
+        """Read current positions, enable safe RAM limits, and start 1.0 s stand ramp."""
+        cal_ticks = self.calibration.calibration_pose_ticks()
+        measured = self.bus.read_present_positions()
+        self._arm_start_ticks = {
+            slot.servo_id: (
+                int(measured[slot.servo_id])
+                if measured.get(slot.servo_id) is not None
+                else cal_ticks[slot.servo_id]
+            )
+            for slot in SERVO_SLOTS
+        }
+        self._last_measured_ticks = dict(self._arm_start_ticks)
+
+        if self.policy is not None:
+            self._arm_target_ticks = self.calibration.angles_rad_to_ticks(self.policy.neutral_q_rad)
+        else:
+            # Prepare GaitController cleanly at configured standing height with zero jump
+            self.gait.reset()
+            self.gait._posture_blend = 1.0
+            for leg in LEG_CONFIGS:
+                base = self.gait._base_targets[leg.name]
+                self.gait._foot_xy[leg.name] = (base[0], base[1])
+                self.gait._swing_start_xy[leg.name] = (base[0], base[1])
+                self.gait._in_swing[leg.name] = False
+
+            stand_targets = {
+                leg.name: self.gait._base_targets[leg.name] for leg in LEG_CONFIGS
+            }
+            q_stand = solve_all_legs(stand_targets, clamp=True)
+            self._last_cmd_q18 = list(q_stand)
+            self._arm_target_ticks = self.calibration.angles_rad_to_ticks(q_stand)
+
+        # Hold measured positions BEFORE enabling torque so servos never snap on engage
+        self.bus.sync_write_positions(self._arm_start_ticks)
+        self.bus.configure_runtime_limits(
+            torque_pct=self.torque_pct,
+            acceleration=self.acceleration,
+        )
+        self.bus.set_torque_all(True)
+
+        self.vx_cmd = 0.0
+        self.vy_cmd = 0.0
+        self.wz_cmd = 0.0
+        self._arm_elapsed = 0.0
+        self._low_v_fault_count = 0
+        self._high_temp_fault_count = 0
+        self._fault_active = False
+        self.state = STATE_ARMING
+        self._output(
+            f"\n[ARMING] Torque ON ({self.torque_pct}% cap, accel {self.acceleration}) "
+            f"— smoothly standing over {self.arm_ramp_s:.1f}s..."
+        )
+
+    def _poll_controller(self) -> tuple[ControllerState, list[str]]:
+        if hasattr(self.controller, "poll"):
+            st = self.controller.poll()
+            return st, list(st.events)
+        st, events = self.controller.snapshot()
+        return st, list(events)
+
+    def poll_telemetry_once(self) -> bool:
+        """Poll one servo in round-robin order. Returns False if a safety cutoff disarmed."""
+        sid = (self._telemetry_cursor % 18) + 1
+        self._telemetry_cursor = (self._telemetry_cursor + 1) % 18
+
+        voltage_v, temp_c = self.bus.read_telemetry_one(sid)
+
+        if voltage_v is not None and voltage_v > 0.0:
+            self.last_voltage_v = voltage_v
+            if voltage_v < CUTOFF_VOLTAGE_V:
+                self._low_v_fault_count += 1
+            else:
+                self._low_v_fault_count = 0
+            if voltage_v < WARN_VOLTAGE_V:
+                self.last_warning = f"LOW BATTERY {voltage_v:.1f}V (ID {sid})"
+
+        if temp_c is not None:
+            self.servo_temps[sid] = temp_c
+            self.max_temp_c = max(self.servo_temps.values())
+            if temp_c > CUTOFF_TEMP_C:
+                self._high_temp_fault_count += 1
+            else:
+                self._high_temp_fault_count = 0
+            if temp_c > WARN_TEMP_C:
+                self.last_warning = f"HIGH TEMP {temp_c:.0f}C (ID {sid})"
+
+        if self._low_v_fault_count >= FAULT_CONSECUTIVE_LIMIT:
+            if self.state != STATE_DISARMED:
+                self.disarm(
+                    reason=(
+                        f"LOW BATTERY AUTO-CUTOFF ({self.last_voltage_v:.1f}V < "
+                        f"{CUTOFF_VOLTAGE_V:.1f}V x{FAULT_CONSECUTIVE_LIMIT})"
+                    ),
+                    fault=True,
+                )
+            else:
+                self._fault_active = True
+                self._update_status_leds(force_fault=True)
+            return False
+
+        if self._high_temp_fault_count >= FAULT_CONSECUTIVE_LIMIT:
+            if self.state != STATE_DISARMED:
+                self.disarm(
+                    reason=(
+                        f"OVER-TEMPERATURE AUTO-CUTOFF ({self.max_temp_c:.0f}C > "
+                        f"{CUTOFF_TEMP_C:.0f}C x{FAULT_CONSECUTIVE_LIMIT})"
+                    ),
+                    fault=True,
+                )
+            else:
+                self._fault_active = True
+                self._update_status_leds(force_fault=True)
+            return False
+
+        return True
+
+    def step(self, dt: float) -> str:
+        """Execute a single deterministic control tick of duration ``dt`` seconds."""
+        ctrl_state, events = self._poll_controller()
+        self._last_ctrl_state = ctrl_state
+
+        # 1. Highest priority: Emergency Stop (B / Esc)
+        if "estop" in events:
+            self.disarm(reason="Emergency Stop (B)", fault=True)
+            self._tick_count += 1
+            return self.state
+
+        # 2. Mode / speed / height / trick adjustments
+        for ev in events:
+            if ev in TRICK_EVENT_MAP:
+                trick_key = TRICK_EVENT_MAP[ev]
+                if self.state == STATE_ARMED and self.policy is None:
+                    self.vx_cmd = 0.0
+                    self.vy_cmd = 0.0
+                    self.wz_cmd = 0.0
+                    self.tricks.start(
+                        trick_key,
+                        self.gait._base_targets,
+                        current_q18=self._last_cmd_q18,
+                    )
+                    self._output(
+                        f"\n[TRICK] Starting {TRICK_LABELS.get(trick_key, trick_key)} "
+                        "(move stick to blend out, B = E-Stop)"
+                    )
+                elif self.state != STATE_ARMED:
+                    self._output("\n[INFO] Arm the robot first (Menu / Space) before running tricks.")
+                continue
+
+            if ev == "gait_tripod":
+                self.tricks.request_cancel()
+                self.gait.set_mode("tripod")
+            elif ev == "gait_wave":
+                self.tricks.request_cancel()
+                self.gait.set_mode("wave")
+            elif ev == "gait_ripple":
+                self.tricks.request_cancel()
+                self.gait.set_mode("ripple")
+            elif ev == "toggle_pose":
+                self.tricks.request_cancel()
+                if self.gait.params.mode == "pose":
+                    self.gait.set_mode("stand")
+                else:
+                    self.gait.set_mode("pose")
+            elif ev == "speed_down":
+                self.speed_index = max(0, self.speed_index - 1)
+            elif ev == "speed_up":
+                self.speed_index = min(len(self.speed_presets) - 1, self.speed_index + 1)
+            elif ev == "height_up":
+                new_h = min(MAX_BODY_HEIGHT_M, self.gait.params.body_height + HEIGHT_STEP_M)
+                self.gait.set_command(body_height=new_h)
+            elif ev == "height_down":
+                new_h = max(MIN_BODY_HEIGHT_M, self.gait.params.body_height - HEIGHT_STEP_M)
+                self.gait.set_command(body_height=new_h)
+
+        # 3. Arm request (Menu / Space)
+        if "arm" in events and self.state == STATE_DISARMED:
+            self._begin_arming()
+
+        # 4. Round-robin telemetry safety check (1 servo every 25 ticks = 2 Hz @ 50 Hz)
+        if self._tick_count % self.telemetry_poll_interval == 0:
+            ok = self.poll_telemetry_once()
+            if not ok:
+                self._tick_count += 1
+                return self.state
+
+        # 5. State machine execution
+        if self.state == STATE_ARMING:
+            self._arm_elapsed += dt
+            alpha = min(1.0, self._arm_elapsed / self.arm_ramp_s)
+            smooth = alpha * alpha * (3.0 - 2.0 * alpha)
+            interp: Dict[int, int] = {}
+            for slot in SERVO_SLOTS:
+                sid = slot.servo_id
+                start_t = self._arm_start_ticks[sid]
+                end_t = self._arm_target_ticks[sid]
+                interp[sid] = int(round((1.0 - smooth) * start_t + smooth * end_t))
+            self.bus.sync_write_positions(interp)
+            self._last_measured_ticks = dict(interp)
+
+            if alpha >= 1.0:
+                if self.policy is not None:
+                    if hasattr(self.bus, "read_present_positions_fast"):
+                        measured_ticks = self.bus.read_present_positions_fast(
+                            fallback_ticks=self._last_measured_ticks
+                        )
+                    else:
+                        raw = self.bus.read_present_positions()
+                        measured_ticks = {
+                            slot.servo_id: (
+                                int(raw[slot.servo_id])
+                                if raw.get(slot.servo_id) is not None
+                                else self._last_measured_ticks[slot.servo_id]
+                            )
+                            for slot in SERVO_SLOTS
+                        }
+                    self._last_measured_ticks = dict(measured_ticks)
+                    q_measured = self.calibration.ticks_to_angles_rad(measured_ticks)
+                    self.policy.reset(q_measured)
+                    self.state = STATE_ARMED
+                    self._output(
+                        f"\n[ARMED] Policy active ({self.policy.task}/{self.policy.backend_short}) "
+                        "— move sticks gently (B = E-Stop)"
+                    )
+                else:
+                    self.state = STATE_ARMED
+                    self._output("\n[ARMED] Standing ready — move sticks gently to walk (B = E-Stop)")
+
+        elif self.state == STATE_ARMED:
+            if not ctrl_state.connected:
+                self.vx_cmd = 0.0
+                self.vy_cmd = 0.0
+                self.wz_cmd = 0.0
+                if not self._was_disconnected_while_armed:
+                    self._was_disconnected_while_armed = True
+                    self._output(
+                        "\n[WARN] Controller disconnected — velocity zeroed, holding calm stand..."
+                    )
+            else:
+                if self._was_disconnected_while_armed:
+                    self._was_disconnected_while_armed = False
+                    self._output("\n[INFO] Controller reconnected — ready to walk.")
+                scale = self.speed_scale
+                vx_des = -ctrl_state.ly * MAX_VX_M_S * scale
+                vy_des = -ctrl_state.lx * MAX_VY_M_S * scale
+                wz_des = -ctrl_state.rx * MAX_WZ_RAD_S * scale
+                self.vx_cmd = _slew_limit(self.vx_cmd, vx_des, LINEAR_SLEW_M_S2 * dt)
+                self.vy_cmd = _slew_limit(self.vy_cmd, vy_des, LINEAR_SLEW_M_S2 * dt)
+                self.wz_cmd = _slew_limit(self.wz_cmd, wz_des, YAW_SLEW_RAD_S2 * dt)
+
+            if self.policy is not None:
+                measured_ticks = self.bus.read_present_positions_fast(
+                    fallback_ticks=self._last_measured_ticks
+                )
+                self._last_measured_ticks = dict(measured_ticks)
+                q_measured = self.calibration.ticks_to_angles_rad(measured_ticks)
+                q18 = self.policy.step(
+                    q_measured,
+                    (self.vx_cmd, self.vy_cmd, self.wz_cmd),
+                    dt=dt,
+                )
+                self._last_cmd_q18 = list(q18)
+                ticks = self.calibration.angles_rad_to_ticks(q18)
+                self.bus.sync_write_positions(ticks)
+            elif self.tricks.active:
+                # Smoothly settle back to standing if controller disconnects or user moves sticks
+                if (
+                    not ctrl_state.connected
+                    or max(abs(ctrl_state.lx), abs(ctrl_state.ly), abs(ctrl_state.rx)) > 0.25
+                ):
+                    self.tricks.request_cancel()
+                self.vx_cmd = 0.0
+                self.vy_cmd = 0.0
+                self.wz_cmd = 0.0
+                q18, finished = self.tricks.step(dt)
+                self._last_cmd_q18 = list(q18)
+                ticks = self.calibration.angles_rad_to_ticks(q18)
+                self.bus.sync_write_positions(ticks)
+                if finished:
+                    # Sync GaitController feet cleanly back to standing base targets (zero jump)
+                    self.gait._posture_blend = 1.0
+                    for leg in LEG_CONFIGS:
+                        base = self.gait._base_targets[leg.name]
+                        self.gait._foot_xy[leg.name] = (base[0], base[1])
+                        self.gait._swing_start_xy[leg.name] = (base[0], base[1])
+                        self.gait._in_swing[leg.name] = False
+            else:
+                self.gait.set_command(vx=self.vx_cmd, vy=self.vy_cmd, wz=self.wz_cmd)
+                q18 = self.gait.step(dt)
+                self._last_cmd_q18 = list(q18)
+                ticks = self.calibration.angles_rad_to_ticks(q18)
+                self.bus.sync_write_positions(ticks)
+
+        self._tick_count += 1
+        self._update_status_leds()
+        return self.state
+
+    def format_status_line(self) -> str:
+        """Compact single-line telemetry HUD updated at ~4 Hz."""
+        v_str = f"{self.last_voltage_v:.1f}V" if self.last_voltage_v is not None else "--.-V"
+        t_str = f"{self.max_temp_c:.0f}C" if self.max_temp_c is not None else "--C"
+        ctrl_str = (
+            self._last_ctrl_state.device_name[:18]
+            if self._last_ctrl_state.connected
+            else "NO CTRL"
+        )
+        if self.policy is not None:
+            mode_str = f"Policy:{self.policy.task}/{self.policy.backend_short}"
+            return (
+                f"[{self.state:<8}] "
+                f"{mode_str:<17} "
+                f"Spd:{int(round(self.speed_scale * 100)):>3}% "
+                f"v=({self.vx_cmd:+.2f},{self.vy_cmd:+.2f},{self.wz_cmd:+.2f}) "
+                f"Batt:{v_str} MaxT:{t_str} "
+                f"Ctrl:{ctrl_str}"
+            )
+        if self.tricks.active:
+            return (
+                f"[{self.state:<8}] "
+                f"Trick:{self.tricks.name:<10} "
+                f"({int(round(self.tricks.progress * 100)):>3}%) "
+                f"H:{int(round(self.gait.params.body_height * 1000)):>3}mm "
+                f"Batt:{v_str} MaxT:{t_str} "
+                f"Ctrl:{ctrl_str}"
+            )
+        return (
+            f"[{self.state:<8}] "
+            f"Gait:{self.gait.params.mode:<6} "
+            f"Spd:{int(round(self.speed_scale * 100)):>3}% "
+            f"H:{int(round(self.gait.params.body_height * 1000)):>3}mm "
+            f"v=({self.vx_cmd:+.2f},{self.vy_cmd:+.2f},{self.wz_cmd:+.2f}) "
+            f"Batt:{v_str} MaxT:{t_str} "
+            f"Ctrl:{ctrl_str}"
+        )
+
+
+def print_banner(
+    port: str,
+    calibration: CalibrationMap,
+    torque_pct: int,
+    keyboard_mode: bool,
+    dry_run: bool,
+    policy: Optional[OnnxPolicyRunner] = None,
+    status_leds: Optional[BlinktStatusDisplay] = None,
+) -> None:
+    mode_tag = "DRY-RUN (Virtual Bus)" if dry_run else f"HARDWARE ({port})"
+    cal_tag = (
+        f"Loaded {calibration.source_path}"
+        if calibration.loaded_from_file
+        else "DEFAULT 2048 (calibration.json not found!)"
+    )
+    print("=========================================================================")
+    print("  18-DOF STS3215 Hexapod — Raspberry Pi 5 Walking Runtime")
+    print("=========================================================================")
+    print(f"  Bus         : {mode_tag}")
+    print(f"  Torque Cap  : {torque_pct}% (KBT 12V 5A/10A BMS-safe)")
+    print(f"  Calibration : {cal_tag}")
+    if policy is not None:
+        print(f"  Policy      : {policy.policy_path} (task={policy.task}, backend={policy.backend})")
+    if status_leds is not None and status_leds.active:
+        print(f"  Status LEDs : Pimoroni Blinkt! ({status_leds.backend_name}, BCM23/24)")
+    for w in calibration.warnings:
+        print(f"  WARNING     : {w}")
+    print("-------------------------------------------------------------------------")
+    if keyboard_mode:
+        print("  KEYBOARD CONTROLS (Starts DISARMED / Torque OFF):")
+        print("    Space       : Arm & smoothly stand up (1.0 s ramp)")
+        print("    b / Esc     : EMERGENCY STOP (Torque OFF immediately)")
+        print("    w/s/a/d     : Walk Forward/Back & Strafe Left/Right   q/e : Turn")
+        print("    1/2/3/4     : Tripod / Wave / Ripple / Toggle Pose    x   : Stop")
+        print("    5/6/7/8     : Tricks: Wave Hello / Bow / Dance / Stretch")
+        print("    [ / ]       : Speed down/up (starts 60%)   r/f : Height  Ctrl+C: Quit")
+    else:
+        print("  XBOX SERIES X CONTROLS (Starts DISARMED / Torque OFF):")
+        print("    Menu (≡)    : Arm & smoothly stand up (1.0 s ramp)")
+        print("    B           : EMERGENCY STOP (Torque OFF immediately)")
+        print("    Left Stick  : Walk Forward/Back & Strafe Left/Right")
+        print("    Right Stick : Turn Left / Right")
+        print("    LB / RB     : Speed down / up (starts at 60% Beginner)")
+        print("    D-Pad U/D   : Raise / Lower body height")
+        print("    A / X / Y   : Tripod / Wave / Ripple   |   View (⧉) : Pose / Stand")
+        print("    Hold LT/RT + A/X/Y/View : Tricks (Wave Hello / Bow / Dance / Stretch)")
+    print("=========================================================================")
+
+
+def run_scan(bus, status_leds: Optional[BlinktStatusDisplay] = None) -> int:
+    """Scan IDs 1..18 and print a plain-text status table."""
+    print(f"Scanning STS3215 bus on {bus.port} @ {bus.baudrate} bps...")
+    print(f"{'ID':>3}  {'Leg / Joint':<12}  {'Port':<13}  {'Status':<8}  {'Pos':>5}  {'Volt':>6}  {'Temp':>5}")
+    print("-" * 64)
+    online = 0
+    for slot in SERVO_SLOTS:
+        ok = bus.ping(slot.servo_id)
+        if ok:
+            online += 1
+            pos_map = bus.read_present_positions([slot.servo_id])
+            pos = pos_map.get(slot.servo_id)
+            v, t = bus.read_telemetry_one(slot.servo_id)
+            status = "ONLINE"
+            pos_str = str(pos) if pos is not None else "?"
+            v_str = f"{v:.1f}V" if v is not None else "?"
+            t_str = f"{t:.0f}C" if t is not None else "?"
+        else:
+            status = "MISSING"
+            pos_str = "-"
+            v_str = "-"
+            t_str = "-"
+        if status_leds is not None:
+            status_leds.update_scan(online, len(SERVO_SLOTS), finished=False)
+        print(
+            f"{slot.servo_id:>3}  {slot.label:<12}  Port {slot.bus_port} ({slot.side:<5})  "
+            f"{status:<8}  {pos_str:>5}  {v_str:>6}  {t_str:>5}"
+        )
+    print("-" * 64)
+    print(f"Summary: {online}/18 servos online.")
+    if status_leds is not None:
+        status_leds.update_scan(online, len(SERVO_SLOTS), finished=True)
+        if status_leds.active:
+            time.sleep(1.5)
+    return 0 if online == 18 else 1
+
+
+def build_arg_parser() -> argparse.ArgumentParser:
+    script_dir = Path(__file__).resolve().parent
+    parser = argparse.ArgumentParser(
+        prog="walk.py",
+        description="18-DOF STS3215 Hexapod Raspberry Pi 5 walking runtime.",
+    )
+    parser.add_argument(
+        "--port",
+        default=None,
+        help="Serial port (default: /dev/hexapod_servos if present, else /dev/ttyACM0)",
+    )
+    parser.add_argument(
+        "--baudrate",
+        type=int,
+        default=DEFAULT_BAUDRATE,
+        help="Serial baud rate (default: 1000000)",
+    )
+    parser.add_argument(
+        "--calibration",
+        default=str(script_dir / "calibration.json"),
+        help="Path to calibration.json (default: <script_dir>/calibration.json)",
+    )
+    parser.add_argument(
+        "--torque-pct",
+        type=int,
+        default=DEFAULT_TORQUE_PCT,
+        help="RAM torque limit percentage (default: 60 for KBT 5A BMS safety)",
+    )
+    parser.add_argument(
+        "--rate",
+        type=float,
+        default=DEFAULT_RATE_HZ,
+        help="Control loop rate in Hz (default: 50.0)",
+    )
+    parser.add_argument(
+        "--scan",
+        action="store_true",
+        help="Scan bus for servos 1..18, print status table, and exit",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Use VirtualServoBus (no serial hardware required)",
+    )
+    parser.add_argument(
+        "--keyboard",
+        action="store_true",
+        help="Use non-blocking SSH keyboard controls instead of Xbox gamepad",
+    )
+    parser.add_argument(
+        "--policy",
+        default=None,
+        help="Path to trained RL policy (.onnx or .policy.json); omit for analytical IK gait",
+    )
+    parser.add_argument(
+        "--no-leds",
+        action="store_true",
+        help="Disable Pimoroni Blinkt! GPIO status LEDs",
+    )
+    return parser
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    parser = build_arg_parser()
+    args = parser.parse_args(argv)
+
+    port = args.port if args.port is not None else default_serial_port()
+    bus = (
+        VirtualServoBus(port="virtual://dry-run", baudrate=args.baudrate)
+        if args.dry_run
+        else STS3215Bus(port=port, baudrate=args.baudrate)
+    )
+    leds_enabled = (not args.no_leds) and (not args.dry_run)
+
+    with BlinktStatusDisplay(enabled=leds_enabled) as status_leds, bus:
+        if args.scan:
+            return run_scan(bus, status_leds=status_leds)
+
+        calibration = CalibrationMap.from_file(args.calibration)
+        policy = OnnxPolicyRunner(args.policy) if args.policy else None
+        print_banner(
+            port=bus.port,
+            calibration=calibration,
+            torque_pct=args.torque_pct,
+            keyboard_mode=args.keyboard,
+            dry_run=args.dry_run,
+            policy=policy,
+            status_leds=status_leds,
+        )
+
+        controller = KeyboardControllerReader() if args.keyboard else XboxControllerReader()
+        runtime = WalkRuntime(
+            bus=bus,
+            controller=controller,
+            calibration=calibration,
+            torque_pct=args.torque_pct,
+            rate_hz=args.rate,
+            policy=policy,
+            status_leds=status_leds,
+        )
+        runtime.initialize_safe_state()
+
+        stop_flag = False
+
+        def _handle_signal(signum, frame) -> None:
+            nonlocal stop_flag
+            stop_flag = True
+
+        prev_sigint = signal.signal(signal.SIGINT, _handle_signal)
+        prev_sigterm = signal.signal(signal.SIGTERM, _handle_signal)
+
+        dt_target = 1.0 / max(1.0, float(args.rate))
+        status_interval = 0.25  # ~4 Hz HUD refresh
+        last_status_t = 0.0
+
+        try:
+            with controller:
+                next_t = time.monotonic()
+                while not stop_flag and not getattr(controller, "quit_requested", False):
+                    now = time.monotonic()
+                    runtime.step(dt_target)
+
+                    if (now - last_status_t) >= status_interval:
+                        sys.stdout.write("\r" + runtime.format_status_line().ljust(108))
+                        sys.stdout.flush()
+                        last_status_t = now
+
+                    next_t += dt_target
+                    sleep_s = next_t - time.monotonic()
+                    if sleep_s > 0.0:
+                        time.sleep(sleep_s)
+                    else:
+                        next_t = time.monotonic()
+        finally:
+            runtime.disarm(reason="Shutdown")
+            signal.signal(signal.SIGINT, prev_sigint)
+            signal.signal(signal.SIGTERM, prev_sigterm)
+            print("")
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

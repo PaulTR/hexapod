@@ -1,0 +1,25 @@
+# OS / editor metadata
+.DS_Store
+._*
+Thumbs.db
+
+# Python bytecode, virtualenvs, test & build caches
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+uv.lock
+
+# Raspberry Pi runtime local state
+pi/calibration.json
+pi/.venv/
+
+# RL training artifacts & exported policies
+models/policies/*.pt
+models/policies/*.onnx
+runs/
+
+# Generated simulation media
+dist/sim_demo.mp4
+dist/sim_renders/
