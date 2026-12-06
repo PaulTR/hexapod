@@ -45,20 +45,18 @@ class GaitParams:
     stance_scale: float = 0.90    # Radial stance width multiplier (Pi 5 BMS-safe lever arm)
 
 
-# Normalized phase offsets in [0, 1), duty factors, base/max cycle frequencies, and max stride (m)
-_GAIT_PROFILES: Dict[str, Tuple[float, Dict[str, float], float, float, float]] = {
-    # (duty_factor, {leg: phase_offset}, base_freq_hz, max_freq_hz, max_stride_m)
+# Normalized phase offsets in [0, 1), duty factors, default cycle frequencies, and max stride (m)
+_GAIT_PROFILES: Dict[str, Tuple[float, Dict[str, float], float, float]] = {
+    # (duty_factor, {leg: phase_offset}, default_freq_hz, max_stride_m)
     "tripod": (
         0.50,
         {"FL": 0.0, "MR": 0.0, "RL": 0.0, "FR": 0.5, "ML": 0.5, "RR": 0.5},
         0.72,
-        1.40,
-        0.095,
+        0.068,
     ),
     "ripple": (
         2.0 / 3.0,
         {"FL": 0.0, "RR": 0.0, "MR": 1.0 / 3.0, "ML": 1.0 / 3.0, "RL": 2.0 / 3.0, "FR": 2.0 / 3.0},
-        0.72,
         0.80,
         0.054,
     ),
@@ -73,7 +71,6 @@ _GAIT_PROFILES: Dict[str, Tuple[float, Dict[str, float], float, float, float]] =
             "FR": 5.0 / 6.0,
         },
         0.38,
-        0.44,
         0.082,
     ),
 }
@@ -238,8 +235,9 @@ class GaitController:
             return solve_all_legs(targets, clamp=True)
 
         # Walking gaits: tripod, ripple, wave
-        duty, phase_offsets, default_freq, max_freq, max_stride_m = _GAIT_PROFILES[mode]
-        base_freq = self.params.cycle_freq_hz if self.params.cycle_freq_hz > 0 else default_freq
+        duty, phase_offsets, default_freq, max_stride_m = _GAIT_PROFILES[mode]
+        freq = self.params.cycle_freq_hz if self.params.cycle_freq_hz > 0 else default_freq
+        period = 1.0 / freq
 
         # Check if command is essentially zero BEFORE advancing phase so feet settle gently
         # and stale swing targets can never snap back when walking resumes.
@@ -258,25 +256,17 @@ class GaitController:
                 )
             return solve_all_legs(targets, clamp=True)
 
-        # Speed-adaptive cadence: stay at BMS-safe base_freq for slow/cruise walking, and
-        # smoothly ramp up toward max_freq when commanding high sprint speeds so every leg
-        # stays within max_stride_m and STS3215 velocity limits.
-        max_leg_vel = 0.0
-        for leg in LEG_CONFIGS:
-            bxy = self._base_targets[leg.name][:2]
-            v_fx = self.params.vx - self.params.wz * float(bxy[1])
-            v_fy = self.params.vy + self.params.wz * float(bxy[0])
-            max_leg_vel = max(max_leg_vel, math.hypot(v_fx, v_fy))
-
-        freq_needed = (max_leg_vel * duty) / max_stride_m if max_stride_m > 1e-6 else base_freq
-        freq = max(base_freq, min(max(base_freq, max_freq), freq_needed))
-        period = 1.0 / freq
         self.phase = (self.phase + dt * freq) % 1.0
 
         # Compute a single uniform velocity scale across all 6 legs so every stance foot
         # translates as one rigid ground plane (zero inter-leg friction scrubbing).
         t_stance = period * duty
-        max_leg_stride = max_leg_vel * t_stance
+        max_leg_stride = 0.0
+        for leg in LEG_CONFIGS:
+            bxy = self._base_targets[leg.name][:2]
+            v_fx = self.params.vx - self.params.wz * float(bxy[1])
+            v_fy = self.params.vy + self.params.wz * float(bxy[0])
+            max_leg_stride = max(max_leg_stride, math.hypot(v_fx, v_fy) * t_stance)
 
         vel_scale = min(1.0, max_stride_m / max_leg_stride) if max_leg_stride > max_stride_m else 1.0
         vx_eff = self.params.vx * vel_scale * self._ramp

@@ -1444,18 +1444,16 @@ def test_single_instance_lock_prevents_duplicate_walk_processes(tmp_path: Path) 
 def test_faster_ripple_gait_cadence_and_mid_ripple_shutdown_disarm() -> None:
     """Verify ripple/tripod speed profiles, stance preload, and immediate shutdown disarm."""
     assert pi_gait._GAIT_PROFILES["tripod"][2] == pytest.approx(0.72)
-    assert pi_gait._GAIT_PROFILES["tripod"][3] == pytest.approx(1.40)
-    assert pi_gait._GAIT_PROFILES["tripod"][4] == pytest.approx(0.095)
-    assert pi_gait._GAIT_PROFILES["ripple"][2] == pytest.approx(0.72)
-    assert hex_gait._GAIT_PROFILES["ripple"][2] == pytest.approx(0.72)
-    assert pi_gait._GAIT_PROFILES["ripple"][3] == pytest.approx(0.80)
-    assert pi_gait._GAIT_PROFILES["ripple"][4] == pytest.approx(0.054)
-    assert hex_gait._GAIT_PROFILES["ripple"][4] == pytest.approx(0.054)
-    assert pi_config.MAX_VX_M_S == pytest.approx(0.240)
-    assert pi_config.MAX_VY_M_S == pytest.approx(0.140)
-    assert pi_config.MAX_WZ_RAD_S == pytest.approx(1.25)
+    assert pi_gait._GAIT_PROFILES["tripod"][3] == pytest.approx(0.068)
+    assert pi_gait._GAIT_PROFILES["ripple"][2] == pytest.approx(0.80)
+    assert hex_gait._GAIT_PROFILES["ripple"][2] == pytest.approx(0.80)
+    assert pi_gait._GAIT_PROFILES["ripple"][3] == pytest.approx(0.054)
+    assert hex_gait._GAIT_PROFILES["ripple"][3] == pytest.approx(0.054)
+    assert pi_config.MAX_VX_M_S == pytest.approx(0.095)
+    assert pi_config.MAX_VY_M_S == pytest.approx(0.065)
+    assert pi_config.MAX_WZ_RAD_S == pytest.approx(0.65)
     assert pi_config.DEFAULT_TORQUE_PCT == 75
-    assert pi_config.DEFAULT_ACCELERATION == 120
+    assert pi_config.DEFAULT_ACCELERATION == 70
     assert pi_config.DEFAULT_STANCE_PRELOAD_M == pytest.approx(0.004)
     assert pi_config.DEFAULT_STEP_HEIGHT_M == pytest.approx(0.015)
 
@@ -1478,7 +1476,7 @@ def test_faster_ripple_gait_cadence_and_mid_ripple_shutdown_disarm() -> None:
     assert rt.state == pi_walk.STATE_ARMED
     assert bus.torque_enabled is True
     assert bus.torque_pct == 75
-    assert bus.acceleration == 120
+    assert bus.acceleration == 70
 
     # Enter ripple gait and walk actively
     ctrl.push_event("gait_ripple")
@@ -1486,7 +1484,7 @@ def test_faster_ripple_gait_cadence_and_mid_ripple_shutdown_disarm() -> None:
     for _ in range(25):
         rt.step(0.02)
     assert rt.gait.params.mode == "ripple"
-    assert rt.gait.params.cycle_freq_hz == pytest.approx(0.72)
+    assert rt.gait.params.cycle_freq_hz == pytest.approx(0.80)
     assert rt.vx_cmd > 0.0
     assert min(rt.gait._foot_z_lift.values()) < -0.002
 
@@ -1579,7 +1577,7 @@ def test_tpu_shoes_optional_flag_defaults_off_and_updates_kinematics(monkeypatch
 
 
 def test_gait_and_mode_transitions_have_no_twitch_or_stale_pose_snaps() -> None:
-    """Verify stopping mid-stride, switching gaits, exiting pose, and RT look stay smooth (< 5.0 deg/tick)."""
+    """Verify stopping mid-stride, switching gaits, exiting pose, and RT look stay smooth (< 3.5 deg/tick)."""
     bus = pi_bus.VirtualServoBus(voltage_v=12.1, temp_c=35.0)
     bus.open()
     ctrl = MockController(connected=True)
@@ -1599,7 +1597,7 @@ def test_gait_and_mode_transitions_have_no_twitch_or_stale_pose_snaps() -> None:
     assert rt.state == pi_walk.STATE_ARMED
     prev = list(rt._last_cmd_q18)
 
-    def _run_and_assert_smooth(label: str, steps: int, max_deg: float = 5.0) -> None:
+    def _run_and_assert_smooth(label: str, steps: int, max_deg: float = 3.5) -> None:
         nonlocal prev
         worst = 0.0
         for _ in range(steps):
