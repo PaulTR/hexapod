@@ -48,14 +48,14 @@ MAX_BODY_HEIGHT_M: float = 0.104
 DEFAULT_STEP_HEIGHT_M: float = 0.015
 DEFAULT_STANCE_PRELOAD_M: float = 0.004
 DEFAULT_STANCE_SCALE: float = 0.90
-MAX_VX_M_S: float = 0.095
-MAX_VY_M_S: float = 0.065
-MAX_WZ_RAD_S: float = 0.65
+MAX_VX_M_S: float = 0.180
+MAX_VY_M_S: float = 0.110
+MAX_WZ_RAD_S: float = 1.00
 
 SPEED_PRESETS: Tuple[float, ...] = (0.40, 0.60, 0.80, 1.00)
-DEFAULT_SPEED_INDEX: int = 1  # 60% beginner speed
-LINEAR_SLEW_M_S2: float = 0.45
-YAW_SLEW_RAD_S2: float = 2.5
+DEFAULT_SPEED_INDEX: int = 1  # 60% brisk cruise (~0.108 m/s; RB up to 100% = 0.180 m/s sprint)
+LINEAR_SLEW_M_S2: float = 0.60
+YAW_SLEW_RAD_S2: float = 3.0
 ARM_RAMP_DURATION_S: float = 1.0
 HEIGHT_STEP_M: float = 0.005
 

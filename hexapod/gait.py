@@ -39,25 +39,28 @@ class GaitParams:
     vy: float = 0.0               # Lateral strafe velocity command (m/s)
     wz: float = 0.0               # Yaw turn rate command (rad/s)
     body_height: float = 0.084    # Trunk midplane height above ground (m; +37.5 mm battery clearance with TPU feet)
-    step_height: float = 0.013    # Peak foot clearance during swing (m)
+    step_height: float = 0.015    # Peak foot clearance above neutral during swing (m)
+    stance_preload: float = 0.004 # Downward stance foot press (m) to counter droop & TPU flex
     cycle_freq_hz: float = 0.72   # Step cycles per second (tripod default)
     stance_scale: float = 0.90    # Radial stance width multiplier (Pi 5 BMS-safe lever arm)
 
 
-# Normalized phase offsets in [0, 1), duty factors, default cycle frequencies, and max stride (m)
-_GAIT_PROFILES: Dict[str, Tuple[float, Dict[str, float], float, float]] = {
-    # (duty_factor, {leg: phase_offset}, default_freq_hz, max_stride_m)
+# Normalized phase offsets in [0, 1), duty factors, base/max cycle frequencies, and max stride (m)
+_GAIT_PROFILES: Dict[str, Tuple[float, Dict[str, float], float, float, float]] = {
+    # (duty_factor, {leg: phase_offset}, base_freq_hz, max_freq_hz, max_stride_m)
     "tripod": (
         0.50,
         {"FL": 0.0, "MR": 0.0, "RL": 0.0, "FR": 0.5, "ML": 0.5, "RR": 0.5},
         0.72,
-        0.068,
+        1.25,
+        0.082,
     ),
     "ripple": (
         2.0 / 3.0,
         {"FL": 0.0, "RR": 0.0, "MR": 1.0 / 3.0, "ML": 1.0 / 3.0, "RL": 2.0 / 3.0, "FR": 2.0 / 3.0},
-        0.85,
-        0.055,
+        0.72,
+        0.80,
+        0.054,
     ),
     "wave": (
         5.0 / 6.0,
@@ -70,6 +73,7 @@ _GAIT_PROFILES: Dict[str, Tuple[float, Dict[str, float], float, float]] = {
             "FR": 5.0 / 6.0,
         },
         0.38,
+        0.44,
         0.082,
     ),
 }
@@ -177,6 +181,15 @@ class GaitController:
         u_z = 0.5 * (1.0 - math.cos(theta))
         return w_xy, u_z
 
+    @staticmethod
+    def _approach(current: float, target: float, max_delta: float) -> float:
+        delta = target - current
+        if delta > max_delta:
+            return current + max_delta
+        if delta < -max_delta:
+            return current - max_delta
+        return target
+
     def step(self, dt: float) -> np.ndarray:
         """Advance gait phase by ``dt`` seconds and return 18-DOF target joint angles (rad)."""
         self.time += dt
@@ -187,13 +200,14 @@ class GaitController:
 
         mode = self.params.mode
         targets: Dict[str, np.ndarray] = {}
+        z_settle_step = 0.10 * dt
 
         if mode == "stand":
             for leg in LEG_CONFIGS:
                 self._in_swing[leg.name] = False
                 self._swing_entry_s[leg.name] = 0.0
                 self._swing_start_xy[leg.name] = self._foot_xy[leg.name].copy()
-                self._foot_z_lift[leg.name] = max(0.0, self._foot_z_lift[leg.name] - 0.10 * dt)
+                self._foot_z_lift[leg.name] = self._approach(self._foot_z_lift[leg.name], 0.0, z_settle_step)
                 xy = self._foot_xy[leg.name]
                 targets[leg.name] = np.array(
                     [xy[0], xy[1], self._blended_z(leg.name) + self._foot_z_lift[leg.name]],
@@ -214,7 +228,7 @@ class GaitController:
                 self._in_swing[leg.name] = False
                 self._swing_entry_s[leg.name] = 0.0
                 self._swing_start_xy[leg.name] = self._foot_xy[leg.name].copy()
-                self._foot_z_lift[leg.name] = max(0.0, self._foot_z_lift[leg.name] - 0.10 * dt)
+                self._foot_z_lift[leg.name] = self._approach(self._foot_z_lift[leg.name], 0.0, z_settle_step)
                 xy = self._foot_xy[leg.name]
                 p_planted = np.array(
                     [xy[0], xy[1], self._blended_z(leg.name) + self._foot_z_lift[leg.name]],
@@ -224,9 +238,8 @@ class GaitController:
             return solve_all_legs(targets, clamp=True)
 
         # Walking gaits: tripod, ripple, wave
-        duty, phase_offsets, default_freq, max_stride_m = _GAIT_PROFILES[mode]
-        freq = self.params.cycle_freq_hz if self.params.cycle_freq_hz > 0 else default_freq
-        period = 1.0 / freq
+        duty, phase_offsets, default_freq, max_freq, max_stride_m = _GAIT_PROFILES[mode]
+        base_freq = self.params.cycle_freq_hz if self.params.cycle_freq_hz > 0 else default_freq
 
         # Check if command is essentially zero BEFORE advancing phase so feet settle gently
         # and stale swing targets can never snap back when walking resumes.
@@ -237,7 +250,7 @@ class GaitController:
                 self._in_swing[leg.name] = False
                 self._swing_entry_s[leg.name] = 0.0
                 self._swing_start_xy[leg.name] = self._foot_xy[leg.name].copy()
-                self._foot_z_lift[leg.name] = max(0.0, self._foot_z_lift[leg.name] - 0.10 * dt)
+                self._foot_z_lift[leg.name] = self._approach(self._foot_z_lift[leg.name], 0.0, z_settle_step)
                 xy = self._foot_xy[leg.name]
                 targets[leg.name] = np.array(
                     [xy[0], xy[1], self._blended_z(leg.name) + self._foot_z_lift[leg.name]],
@@ -245,23 +258,32 @@ class GaitController:
                 )
             return solve_all_legs(targets, clamp=True)
 
+        # Speed-adaptive cadence: stay at BMS-safe base_freq for slow/cruise walking, and
+        # smoothly ramp up toward max_freq when commanding high sprint speeds so every leg
+        # stays within max_stride_m and STS3215 velocity limits.
+        max_leg_vel = 0.0
+        for leg in LEG_CONFIGS:
+            bxy = self._base_targets[leg.name][:2]
+            v_fx = self.params.vx - self.params.wz * float(bxy[1])
+            v_fy = self.params.vy + self.params.wz * float(bxy[0])
+            max_leg_vel = max(max_leg_vel, math.hypot(v_fx, v_fy))
+
+        freq_needed = (max_leg_vel * duty) / max_stride_m if max_stride_m > 1e-6 else base_freq
+        freq = max(base_freq, min(max(base_freq, max_freq), freq_needed))
+        period = 1.0 / freq
         self.phase = (self.phase + dt * freq) % 1.0
 
         # Compute a single uniform velocity scale across all 6 legs so every stance foot
         # translates as one rigid ground plane (zero inter-leg friction scrubbing).
         t_stance = period * duty
-        max_leg_stride = 0.0
-        for leg in LEG_CONFIGS:
-            bxy = self._base_targets[leg.name][:2]
-            v_fx = self.params.vx - self.params.wz * float(bxy[1])
-            v_fy = self.params.vy + self.params.wz * float(bxy[0])
-            max_leg_stride = max(max_leg_stride, math.hypot(v_fx, v_fy) * t_stance)
+        max_leg_stride = max_leg_vel * t_stance
 
         vel_scale = min(1.0, max_stride_m / max_leg_stride) if max_leg_stride > max_stride_m else 1.0
         vx_eff = self.params.vx * vel_scale * self._ramp
         vy_eff = self.params.vy * vel_scale * self._ramp
         wz_eff = self.params.wz * vel_scale * self._ramp
         step_h = self.params.step_height * self._ramp
+        preload = max(0.0, float(self.params.stance_preload)) * self._ramp
 
         for leg in LEG_CONFIGS:
             phi = (self.phase + phase_offsets[leg.name]) % 1.0
@@ -271,7 +293,7 @@ class GaitController:
             if not in_swing:
                 self._in_swing[leg.name] = False
                 self._swing_entry_s[leg.name] = 0.0
-                self._foot_z_lift[leg.name] = max(0.0, self._foot_z_lift[leg.name] - 0.10 * dt)
+                self._foot_z_lift[leg.name] = self._approach(self._foot_z_lift[leg.name], -preload, z_settle_step)
                 fx, fy = float(self._foot_xy[leg.name][0]), float(self._foot_xy[leg.name][1])
                 v_fx = vx_eff - wz_eff * fy
                 v_fy = vy_eff + wz_eff * fx
@@ -285,7 +307,7 @@ class GaitController:
                 s0 = self._swing_entry_s[leg.name]
                 s_eff = 1.0 if s0 >= 0.999 else max(0.0, min(1.0, (s - s0) / (1.0 - s0)))
                 w_xy, u_z = self._cycloid_swing(s_eff)
-                self._foot_z_lift[leg.name] = u_z * step_h
+                self._foot_z_lift[leg.name] = -preload + u_z * (step_h + preload)
                 bxy = self._base_targets[leg.name][:2]
                 v_bx = vx_eff - wz_eff * float(bxy[1])
                 v_by = vy_eff + wz_eff * float(bxy[0])

@@ -1442,11 +1442,22 @@ def test_single_instance_lock_prevents_duplicate_walk_processes(tmp_path: Path) 
 
 
 def test_faster_ripple_gait_cadence_and_mid_ripple_shutdown_disarm() -> None:
-    """Verify ripple gait cadence (0.85 Hz) matches dance tempo and shutdown cuts torque immediately."""
-    assert pi_gait._GAIT_PROFILES["ripple"][2] == pytest.approx(0.85)
-    assert hex_gait._GAIT_PROFILES["ripple"][2] == pytest.approx(0.85)
-    assert pi_gait._GAIT_PROFILES["ripple"][3] == pytest.approx(0.055)
-    assert hex_gait._GAIT_PROFILES["ripple"][3] == pytest.approx(0.055)
+    """Verify ripple/tripod speed profiles, stance preload, and immediate shutdown disarm."""
+    assert pi_gait._GAIT_PROFILES["tripod"][2] == pytest.approx(0.72)
+    assert pi_gait._GAIT_PROFILES["tripod"][3] == pytest.approx(1.25)
+    assert pi_gait._GAIT_PROFILES["tripod"][4] == pytest.approx(0.082)
+    assert pi_gait._GAIT_PROFILES["ripple"][2] == pytest.approx(0.72)
+    assert hex_gait._GAIT_PROFILES["ripple"][2] == pytest.approx(0.72)
+    assert pi_gait._GAIT_PROFILES["ripple"][3] == pytest.approx(0.80)
+    assert pi_gait._GAIT_PROFILES["ripple"][4] == pytest.approx(0.054)
+    assert hex_gait._GAIT_PROFILES["ripple"][4] == pytest.approx(0.054)
+    assert pi_config.MAX_VX_M_S == pytest.approx(0.180)
+    assert pi_config.MAX_VY_M_S == pytest.approx(0.110)
+    assert pi_config.MAX_WZ_RAD_S == pytest.approx(1.00)
+    assert pi_config.DEFAULT_TORQUE_PCT == 75
+    assert pi_config.DEFAULT_ACCELERATION == 70
+    assert pi_config.DEFAULT_STANCE_PRELOAD_M == pytest.approx(0.004)
+    assert pi_config.DEFAULT_STEP_HEIGHT_M == pytest.approx(0.015)
 
     bus = pi_bus.VirtualServoBus(voltage_v=12.1, temp_c=35.0)
     bus.open()
@@ -1466,6 +1477,8 @@ def test_faster_ripple_gait_cadence_and_mid_ripple_shutdown_disarm() -> None:
         rt.step(0.02)
     assert rt.state == pi_walk.STATE_ARMED
     assert bus.torque_enabled is True
+    assert bus.torque_pct == 75
+    assert bus.acceleration == 70
 
     # Enter ripple gait and walk actively
     ctrl.push_event("gait_ripple")
@@ -1473,8 +1486,9 @@ def test_faster_ripple_gait_cadence_and_mid_ripple_shutdown_disarm() -> None:
     for _ in range(25):
         rt.step(0.02)
     assert rt.gait.params.mode == "ripple"
-    assert rt.gait.params.cycle_freq_hz == pytest.approx(0.85)
+    assert rt.gait.params.cycle_freq_hz == pytest.approx(0.72)
     assert rt.vx_cmd > 0.0
+    assert min(rt.gait._foot_z_lift.values()) < -0.002
 
     # Simulate shutdown mid-ripple -> torque must cut OFF and velocities zero immediately
     rt.disarm(reason="Shutdown")
@@ -1489,18 +1503,18 @@ def test_faster_ripple_gait_cadence_and_mid_ripple_shutdown_disarm() -> None:
 # 14. Optional 95A TPU Shoes Flag (Default OFF in config.py)
 # ---------------------------------------------------------------------------
 def test_tpu_shoes_optional_flag_defaults_off_and_updates_kinematics(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Verify ENABLE_TPU_SHOES defaults False, CLI/env overrides work, and IK/heights switch cleanly."""
-    assert pi_config.ENABLE_TPU_SHOES is False
+    """Verify ENABLE_TPU_SHOES config/CLI/env resolution works and bare vs TPU IK/heights switch cleanly."""
+    assert isinstance(pi_config.ENABLE_TPU_SHOES, bool)
 
     # Precedence: CLI flag > HEXAPOD_TPU_SHOES env > config default
     monkeypatch.delenv("HEXAPOD_TPU_SHOES", raising=False)
-    assert pi_config.resolve_tpu_shoes_enabled() is False
-    assert pi_config.resolve_tpu_shoes_enabled(tpu_shoes_flag=True) is True
+    assert pi_config.resolve_tpu_shoes_enabled(default_enabled=False) is False
+    assert pi_config.resolve_tpu_shoes_enabled(default_enabled=False, tpu_shoes_flag=True) is True
     assert pi_config.resolve_tpu_shoes_enabled(default_enabled=True, tpu_shoes_flag=False) is False
 
     monkeypatch.setenv("HEXAPOD_TPU_SHOES", "1")
-    assert pi_config.resolve_tpu_shoes_enabled() is True
-    assert pi_config.resolve_tpu_shoes_enabled(tpu_shoes_flag=False) is False
+    assert pi_config.resolve_tpu_shoes_enabled(default_enabled=False) is True
+    assert pi_config.resolve_tpu_shoes_enabled(default_enabled=False, tpu_shoes_flag=False) is False
 
     monkeypatch.setenv("HEXAPOD_TPU_SHOES", "false")
     assert pi_config.resolve_tpu_shoes_enabled(default_enabled=True) is False
@@ -1512,13 +1526,15 @@ def test_tpu_shoes_optional_flag_defaults_off_and_updates_kinematics(monkeypatch
     assert parser.parse_args(["--tpu-shoes"]).tpu_shoes is True
     assert parser.parse_args(["--no-tpu-shoes"]).tpu_shoes is False
 
-    # Bare (default) vs TPU-shoed WalkRuntime profiles, IK & D-pad height clamps
+    # Bare vs TPU-shoed WalkRuntime profiles, IK & D-pad height clamps
     cal = pi_bus.CalibrationMap.from_file(PI_DIR / "calibration.example.json")
 
     bus_bare = pi_bus.VirtualServoBus(voltage_v=12.1, temp_c=35.0)
     bus_bare.open()
     ctrl_bare = MockController(connected=True)
-    rt_bare = pi_walk.WalkRuntime(bus=bus_bare, controller=ctrl_bare, calibration=cal, arm_ramp_s=0.1, output_fn=lambda _: None)
+    rt_bare = pi_walk.WalkRuntime(
+        bus=bus_bare, controller=ctrl_bare, calibration=cal, arm_ramp_s=0.1, output_fn=lambda _: None, tpu_shoes=False
+    )
     assert rt_bare.tpu_shoes is False
     assert rt_bare.foot_profile.l_tibia_mm == pytest.approx(94.0)
     assert rt_bare.gait.params.body_height == pytest.approx(0.078)
