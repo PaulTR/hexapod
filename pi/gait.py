@@ -241,12 +241,12 @@ class GaitController:
             return solve_all_legs(targets, clamp=True, l_tibia_m=self.params.l_tibia_m)
 
         if mode == "pose":
-            # Smooth expressive body motion (heave, pitch, roll, yaw) with all 6 feet planted
+            # Lively dance-paced expressive body motion (heave, pitch, roll, yaw) with all 6 feet planted
             t = self.time
-            heave = 0.015 * math.sin(1.4 * t) * self._ramp
-            roll = math.radians(7.5) * math.sin(0.95 * t) * self._ramp
-            pitch = math.radians(7.0) * math.cos(0.95 * t) * self._ramp
-            yaw = math.radians(8.0) * math.sin(0.65 * t) * self._ramp
+            heave = 0.011 * math.sin(5.2 * t) * self._ramp
+            roll = math.radians(6.5) * math.sin(4.8 * t) * self._ramp
+            pitch = math.radians(6.0) * math.cos(4.8 * t) * self._ramp
+            yaw = math.radians(7.5) * math.sin(3.2 * t) * self._ramp
             for leg in LEG_CONFIGS:
                 xy = self._foot_xy[leg.name]
                 p_planted = (xy[0], xy[1], self._blended_z(leg.name))
