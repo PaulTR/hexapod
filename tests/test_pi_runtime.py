@@ -1560,3 +1560,65 @@ def test_tpu_shoes_optional_flag_defaults_off_and_updates_kinematics(monkeypatch
 
     bus_bare.close()
     bus_tpu.close()
+
+
+def test_gait_and_mode_transitions_have_no_twitch_or_stale_pose_snaps() -> None:
+    """Verify stopping mid-stride, switching gaits, exiting pose, and RT look stay smooth (< 3.5 deg/tick)."""
+    bus = pi_bus.VirtualServoBus(voltage_v=12.1, temp_c=35.0)
+    bus.open()
+    ctrl = MockController(connected=True)
+    cal = pi_bus.CalibrationMap.from_file(PI_DIR / "calibration.example.json")
+    rt = pi_walk.WalkRuntime(
+        bus=bus,
+        controller=ctrl,
+        calibration=cal,
+        arm_ramp_s=0.1,
+        telemetry_poll_interval=100,
+        output_fn=lambda _: None,
+    )
+    rt.initialize_safe_state()
+    ctrl.push_event("arm")
+    for _ in range(8):
+        rt.step(0.02)
+    assert rt.state == pi_walk.STATE_ARMED
+    prev = list(rt._last_cmd_q18)
+
+    def _run_and_assert_smooth(label: str, steps: int, max_deg: float = 3.5) -> None:
+        nonlocal prev
+        worst = 0.0
+        for _ in range(steps):
+            rt.step(0.02)
+            q = list(rt._last_cmd_q18)
+            worst = max(worst, max(abs(a - b) for a, b in zip(q, prev)) * 57.29577951308232)
+            prev = q
+        assert worst < max_deg, f"Transition '{label}' snapped {worst:.2f} deg in one tick (limit {max_deg})"
+
+    # Walk -> stop mid-swing -> wait (phase must stay frozen!) -> resume
+    ctrl.set_axes(ly=-1.0)
+    _run_and_assert_smooth("walk tripod", 35)
+    ctrl.set_axes(ly=0.0)
+    _run_and_assert_smooth("stop mid-stride", 30)
+    phase_at_rest = rt.gait.phase
+    _run_and_assert_smooth("idle rest", 40)
+    assert rt.gait.phase == pytest.approx(phase_at_rest), "Gait phase must freeze while stopped"
+    ctrl.set_axes(ly=-1.0)
+    _run_and_assert_smooth("resume walk", 35)
+
+    # Switch to ripple mid-walk, then toggle pose ON & OFF, then walk -> RT Look -> release
+    ctrl.push_event("gait_ripple")
+    _run_and_assert_smooth("tripod -> ripple", 40)
+    ctrl.set_axes(ly=0.0)
+    ctrl.push_event("toggle_pose")
+    _run_and_assert_smooth("ripple -> pose", 50)
+    ctrl.push_event("toggle_pose")
+    _run_and_assert_smooth("pose -> stand", 30)
+    ctrl.push_event("gait_tripod")
+    ctrl.set_axes(ly=-1.0)
+    _run_and_assert_smooth("stand -> walk", 30)
+    ctrl.state.rt = 1.0
+    ctrl.set_axes(ly=-1.0, lx=-1.0)
+    _run_and_assert_smooth("walk -> RT look", 30)
+    ctrl.state.rt = 0.0
+    ctrl.set_axes(ly=0.0, lx=0.0)
+    _run_and_assert_smooth("RT look -> release", 35)
+    bus.close()

@@ -139,22 +139,55 @@ def default_serial_port() -> str:
 DEFAULT_LOCK_PATH: Path = Path(tempfile.gettempdir()) / "hexapod-walk.lock"
 
 
+def find_other_walk_pids(my_pid: Optional[int] = None) -> list[int]:
+    """Scan Linux ``/proc`` for any other live hardware ``walk.py`` instance (even pre-lockfile)."""
+    proc_root = Path("/proc")
+    if not proc_root.is_dir():
+        return []
+    me = os.getpid() if my_pid is None else int(my_pid)
+    others: list[int] = []
+    for entry in proc_root.iterdir():
+        if not entry.name.isdigit():
+            continue
+        pid = int(entry.name)
+        if pid == me:
+            continue
+        try:
+            raw = (entry / "cmdline").read_bytes()
+        except OSError:
+            continue
+        if not raw:
+            continue
+        parts = [p for p in raw.decode("utf-8", errors="ignore").split("\x00") if p]
+        if not parts:
+            continue
+        if any(Path(arg).name == "walk.py" for arg in parts) and "--dry-run" not in parts:
+            others.append(pid)
+    return sorted(others)
+
+
 class SingleInstanceLock:
     """Non-blocking POSIX file lock preventing two ``walk.py`` processes from sharing the bus.
 
     Without an exclusive lock, launching ``./run.sh`` manually while the boot service
     (``hexapod-walk.service``) is already running opens ``/dev/hexapod_servos`` twice:
-    stopping the foreground script sends torque-off, and 20 ms later the background
-    service sends ``SYNC_WRITE`` ``Goal_Position`` — immediately re-enabling torque and
-    keeping the robot moving.
+    both instances read the Xbox controller and alternate writing conflicting poses at
+    50 Hz (causing violent twitching and jumping back to older poses), and stopping the
+    foreground script leaves the background service driving the robot.
     """
 
-    def __init__(self, path: Path | str = DEFAULT_LOCK_PATH) -> None:
+    def __init__(self, path: Path | str = DEFAULT_LOCK_PATH, *, check_proc: bool = True) -> None:
         self.path = Path(path)
+        self._check_proc = bool(check_proc)
         self._fd: Optional[int] = None
         self.holder_pid: Optional[int] = None
 
     def acquire(self) -> bool:
+        if self._check_proc:
+            other_pids = find_other_walk_pids()
+            if other_pids:
+                self.holder_pid = other_pids[0]
+                return False
         if fcntl is None:
             return True
         if self._fd is not None:
@@ -292,12 +325,16 @@ class WalkRuntime:
         self.look_yaw_rad: float = 0.0
         self._look_held: bool = False
 
-        # Arming ramp & encoder tracking state
+        # Arming ramp, smooth mode-transition blend & encoder tracking state
         self._arm_elapsed: float = 0.0
         self._arm_start_ticks: Dict[int, int] = {}
         self._arm_target_ticks: Dict[int, int] = {}
         self._last_measured_ticks: Dict[int, int] = {}
         self._last_cmd_q18: Optional[list[float]] = None
+        self._blend_from_q18: Optional[list[float]] = None
+        self._blend_elapsed: float = 0.0
+        self._blend_duration: float = 0.0
+        self._was_look_active: bool = False
         self.tricks = TrickRunner(l_tibia_m=self.foot_profile.l_tibia_m)
 
         # Telemetry & safety tracking
@@ -343,6 +380,27 @@ class WalkRuntime:
             self.gait._foot_xy[leg.name] = (base[0], base[1])
             self.gait._swing_start_xy[leg.name] = (base[0], base[1])
             self.gait._in_swing[leg.name] = False
+            self.gait._swing_entry_s[leg.name] = 0.0
+            self.gait._foot_z_lift[leg.name] = 0.0
+
+    def _start_transition_blend(self, duration_s: float = 0.35) -> None:
+        """Smoothstep-blend joint commands from ``_last_cmd_q18`` over ``duration_s`` (zero mode-switch snap)."""
+        if self._last_cmd_q18 is not None and len(self._last_cmd_q18) == 18:
+            self._blend_from_q18 = list(self._last_cmd_q18)
+            self._blend_elapsed = 0.0
+            self._blend_duration = max(0.05, float(duration_s))
+
+    def _apply_transition_blend(self, q_target: Sequence[float], dt: float) -> list[float]:
+        if self._blend_from_q18 is None or self._blend_duration <= 0.0:
+            return list(q_target)
+        self._blend_elapsed += dt
+        if self._blend_elapsed >= self._blend_duration:
+            self._blend_from_q18 = None
+            self._blend_duration = 0.0
+            return list(q_target)
+        u = self._blend_elapsed / self._blend_duration
+        w = u * u * (3.0 - 2.0 * u)
+        return [(1.0 - w) * a + w * b for a, b in zip(self._blend_from_q18, q_target)]
 
     def _update_status_leds(self, *, force_fault: bool = False) -> None:
         if self.status_leds is None:
@@ -384,6 +442,9 @@ class WalkRuntime:
         self.look_pitch_rad = 0.0
         self.look_yaw_rad = 0.0
         self._look_held = False
+        self._was_look_active = False
+        self._blend_from_q18 = None
+        self._blend_duration = 0.0
         self.bus.set_torque_all(False)
         self._update_status_leds()
 
@@ -397,6 +458,9 @@ class WalkRuntime:
         self.look_pitch_rad = 0.0
         self.look_yaw_rad = 0.0
         self._look_held = False
+        self._was_look_active = False
+        self._blend_from_q18 = None
+        self._blend_duration = 0.0
         self.last_disarm_reason = reason
         self._fault_active = bool(fault)
         self._was_disconnected_while_armed = False
@@ -558,15 +622,22 @@ class WalkRuntime:
 
             if ev == "gait_tripod":
                 self.tricks.request_cancel()
+                if self.gait.params.mode != "tripod":
+                    self._start_transition_blend(0.35)
                 self.gait.set_mode("tripod")
             elif ev == "gait_wave":
                 self.tricks.request_cancel()
+                if self.gait.params.mode != "wave":
+                    self._start_transition_blend(0.35)
                 self.gait.set_mode("wave")
             elif ev == "gait_ripple":
                 self.tricks.request_cancel()
+                if self.gait.params.mode != "ripple":
+                    self._start_transition_blend(0.35)
                 self.gait.set_mode("ripple")
             elif ev == "toggle_pose":
                 self.tricks.request_cancel()
+                self._start_transition_blend(0.35)
                 if self.gait.params.mode == "pose":
                     self.gait.set_mode("stand")
                 else:
@@ -691,6 +762,9 @@ class WalkRuntime:
                 rt_held = ctrl_state.connected and (ctrl_state.rt >= LOOK_TRIGGER_THRESHOLD)
                 self._look_held = rt_held
                 if rt_held or self.look_active:
+                    if not self._was_look_active:
+                        self._start_transition_blend(0.30)
+                        self._was_look_active = True
                     # Camera Look / Body-Aim mode: keep all 6 feet planted, smoothly aim front nose
                     self.vx_cmd = 0.0
                     self.vy_cmd = 0.0
@@ -706,15 +780,17 @@ class WalkRuntime:
                         target_yaw = 0.0
                     self.look_pitch_rad = _slew_limit(self.look_pitch_rad, target_pitch, LOOK_SLEW_RAD_S * dt)
                     self.look_yaw_rad = _slew_limit(self.look_yaw_rad, target_yaw, LOOK_SLEW_RAD_S * dt)
-                    q18 = self._solve_look_pose_q18()
+                    q18 = self._apply_transition_blend(self._solve_look_pose_q18(), dt)
                     self._last_cmd_q18 = list(q18)
                     ticks = self.calibration.angles_rad_to_ticks(q18)
                     self.bus.sync_write_positions(ticks)
                     if not rt_held and not self.look_active:
+                        self._was_look_active = False
                         self._sync_gait_feet_to_stand()
                 else:
+                    self._was_look_active = False
                     self.gait.set_command(vx=self.vx_cmd, vy=self.vy_cmd, wz=self.wz_cmd)
-                    q18 = self.gait.step(dt)
+                    q18 = self._apply_transition_blend(self.gait.step(dt), dt)
                     self._last_cmd_q18 = list(q18)
                     ticks = self.calibration.angles_rad_to_ticks(q18)
                     self.bus.sync_write_positions(ticks)
