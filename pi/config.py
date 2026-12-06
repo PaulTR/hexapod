@@ -57,6 +57,11 @@ YAW_SLEW_RAD_S2: float = 2.5
 ARM_RAMP_DURATION_S: float = 1.0
 HEIGHT_STEP_M: float = 0.005
 
+# Optional Pimoroni Blinkt! 8-LED GPIO status bar (BCM23/24).
+# Enabled by default (harmlessly no-ops if no Pi GPIO backend is present).
+# Set to False (or pass --no-leds / set HEXAPOD_NO_LEDS=1) if you don't use a Blinkt!.
+ENABLE_BLINKT_LEDS: bool = True
+
 # Telemetry safety thresholds
 WARN_VOLTAGE_V: float = 10.5
 CUTOFF_VOLTAGE_V: float = 9.8

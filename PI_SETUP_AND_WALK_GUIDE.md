@@ -357,7 +357,12 @@ Or run a trained **ONNX RL standing/walking policy** (see **[RL_TRAINING_GUIDE.m
 
 ### Optional Pimoroni Blinkt! Status LED Bar (40-Pin GPIO, `BCM23` / `BCM24`)
 
-If you plug an optional **Pimoroni Blinkt!** (8× APA102 RGB LED bar) onto the Raspberry Pi 5's 40-pin GPIO header (rounded corners facing up/outward toward the front nose), `walk.py` and `stand.py` drive it automatically via native Pi 5 `lgpio`/`gpiod` and clear all LEDs cleanly on exit (pass `--no-leds` to disable).
+Support for an optional **Pimoroni Blinkt!** (8× APA102 RGB LED bar) is **enabled by default** (`ENABLE_BLINKT_LEDS = True` in `pi/config.py`). If you plug one onto the Raspberry Pi 5's 40-pin GPIO header (rounded corners facing up/outward toward the front nose), `walk.py` and `stand.py` drive it automatically via native Pi 5 `lgpio`/`gpiod` and clear all LEDs cleanly on exit.
+
+**Don't have a Blinkt! LED strip?** Everything works without it — you can leave it alone (it harmlessly no-ops if no GPIO driver is active) or explicitly turn it off so `BCM23`/`BCM24` are never touched:
+- **Per run:** add `--no-leds` (`~/Documents/pi/run.sh --no-leds` or `~/Documents/pi/stand.sh --no-leds`)
+- **Per shell session:** `export HEXAPOD_NO_LEDS=1`
+- **Permanently:** change `ENABLE_BLINKT_LEDS = False` in `~/Documents/pi/config.py`
 
 Test all animations on the bench anytime:
 

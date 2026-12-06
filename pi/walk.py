@@ -35,6 +35,7 @@ if not __package__:
         DEFAULT_SPEED_INDEX,
         DEFAULT_STANCE_SCALE,
         DEFAULT_TORQUE_PCT,
+        ENABLE_BLINKT_LEDS,
         FAULT_CONSECUTIVE_LIMIT,
         HEIGHT_STEP_M,
         LEG_CONFIGS,
@@ -51,7 +52,7 @@ if not __package__:
         WARN_VOLTAGE_V,
         YAW_SLEW_RAD_S2,
     )
-    from blinkt_status import BlinktStatusDisplay
+    from blinkt_status import BlinktStatusDisplay, resolve_leds_enabled
     from gait import GaitController, GaitParams
     from kinematics import solve_all_legs
     from policy_runner import OnnxPolicyRunner
@@ -70,6 +71,7 @@ else:
         DEFAULT_SPEED_INDEX,
         DEFAULT_STANCE_SCALE,
         DEFAULT_TORQUE_PCT,
+        ENABLE_BLINKT_LEDS,
         FAULT_CONSECUTIVE_LIMIT,
         HEIGHT_STEP_M,
         LEG_CONFIGS,
@@ -86,7 +88,7 @@ else:
         WARN_VOLTAGE_V,
         YAW_SLEW_RAD_S2,
     )
-    from .blinkt_status import BlinktStatusDisplay
+    from .blinkt_status import BlinktStatusDisplay, resolve_leds_enabled
     from .gait import GaitController, GaitParams
     from .kinematics import solve_all_legs
     from .policy_runner import OnnxPolicyRunner
@@ -755,7 +757,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if args.dry_run
         else STS3215Bus(port=port, baudrate=args.baudrate)
     )
-    leds_enabled = (not args.no_leds) and (not args.dry_run)
+    leds_enabled = resolve_leds_enabled(
+        default_enabled=ENABLE_BLINKT_LEDS,
+        no_leds_flag=args.no_leds,
+        dry_run=args.dry_run,
+    )
 
     with BlinktStatusDisplay(enabled=leds_enabled) as status_leds, bus:
         if args.scan:

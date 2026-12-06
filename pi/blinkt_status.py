@@ -346,6 +346,29 @@ class PimoroniBlinktBackend(BlinktBackend):
             pass
 
 
+def resolve_leds_enabled(
+    *,
+    default_enabled: bool = True,
+    no_leds_flag: bool = False,
+    dry_run: bool = False,
+    env: Optional[dict] = None,
+) -> bool:
+    """Resolve whether Pimoroni Blinkt! LEDs should be enabled for a run.
+
+    Defaults to ``default_enabled`` (``True`` in ``pi/config.py``), and disables cleanly when:
+      - ``--no-leds`` is passed, OR
+      - ``--dry-run`` is active, OR
+      - ``HEXAPOD_NO_LEDS`` env var is set to a truthy value (``1``, ``true``, ``yes``, ``on``).
+    """
+    if dry_run or no_leds_flag or not default_enabled:
+        return False
+    environ = os.environ if env is None else env
+    raw = str(environ.get("HEXAPOD_NO_LEDS", "")).strip().lower()
+    if raw in ("1", "true", "yes", "on"):
+        return False
+    return True
+
+
 def create_blinkt_backend(enabled: bool = True) -> BlinktBackend:
     """Auto-detect the best available Raspberry Pi 5 Blinkt! backend (never raises)."""
     if not enabled:

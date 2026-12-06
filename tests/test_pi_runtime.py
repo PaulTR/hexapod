@@ -1073,6 +1073,16 @@ def test_blinkt_apa102_frame_encoding_and_patterns() -> None:
     assert backend.show_count >= 10
     assert all((r, g, b) == (0, 0, 0) for r, g, b, _ in backend.last_pixels)
 
+    # 3. Default-ON config + disable overrides (--no-leds, HEXAPOD_NO_LEDS=1, dry_run, config flag)
+    assert pi_config.ENABLE_BLINKT_LEDS is True
+    assert pi_blinkt.resolve_leds_enabled(default_enabled=True, env={}) is True
+    assert pi_blinkt.resolve_leds_enabled(default_enabled=False, env={}) is False
+    assert pi_blinkt.resolve_leds_enabled(default_enabled=True, no_leds_flag=True, env={}) is False
+    assert pi_blinkt.resolve_leds_enabled(default_enabled=True, dry_run=True, env={}) is False
+    assert pi_blinkt.resolve_leds_enabled(default_enabled=True, env={"HEXAPOD_NO_LEDS": "1"}) is False
+    assert pi_blinkt.resolve_leds_enabled(default_enabled=True, env={"HEXAPOD_NO_LEDS": "true"}) is False
+    assert pi_blinkt.resolve_leds_enabled(default_enabled=True, env={"HEXAPOD_NO_LEDS": "0"}) is True
+
 
 def test_blinkt_walk_runtime_and_stand_integration() -> None:
     """Verify WalkRuntime and stand.py push live status updates to BlinktStatusDisplay."""

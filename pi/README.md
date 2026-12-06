@@ -50,9 +50,14 @@ cd ~/Documents/pi
 
 ---
 
-## Pimoroni Blinkt! Status LEDs (40-Pin GPIO, BCM23/24)
+## Optional Pimoroni Blinkt! Status LEDs (40-Pin GPIO, BCM23/24)
 
-Plug the Blinkt! onto the Pi 5's 40-pin GPIO header (rounded corners facing up/outward; faces the front of the hexapod). Both `walk.py` and `stand.py` drive it automatically via native Pi 5 `lgpio`/`gpiod` and turn all LEDs off cleanly on exit:
+Blinkt! support is **enabled by default** (`ENABLE_BLINKT_LEDS = True` in `config.py`). Plug the Blinkt! onto the Pi 5's 40-pin GPIO header (rounded corners facing up/outward; faces the front of the hexapod) and `walk.py` / `stand.py` drive it automatically via native Pi 5 `lgpio`/`gpiod`, turning all LEDs off cleanly on exit.
+
+**Don't have a Blinkt!?** You can disable it anytime so `BCM23`/`BCM24` are never claimed:
+- **Single run:** `./run.sh --no-leds` or `./stand.sh --no-leds`
+- **Environment variable:** `export HEXAPOD_NO_LEDS=1`
+- **Permanently:** set `ENABLE_BLINKT_LEDS = False` in `config.py`
 
 | LED Pattern | Robot Status |
 |---|---|

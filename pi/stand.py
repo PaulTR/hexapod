@@ -38,22 +38,24 @@ if not __package__:
         DEFAULT_BAUDRATE,
         DEFAULT_RATE_HZ,
         DEFAULT_TORQUE_PCT,
+        ENABLE_BLINKT_LEDS,
         JOINT_SIM_TO_REAL,
         KINEMATICS,
         SERVO_SLOTS,
     )
-    from blinkt_status import BlinktStatusDisplay
+    from blinkt_status import BlinktStatusDisplay, resolve_leds_enabled
     from servo_bus import CalibrationMap, STS3215Bus, VirtualServoBus
 else:
     from .config import (
         DEFAULT_BAUDRATE,
         DEFAULT_RATE_HZ,
         DEFAULT_TORQUE_PCT,
+        ENABLE_BLINKT_LEDS,
         JOINT_SIM_TO_REAL,
         KINEMATICS,
         SERVO_SLOTS,
     )
-    from .blinkt_status import BlinktStatusDisplay
+    from .blinkt_status import BlinktStatusDisplay, resolve_leds_enabled
     from .servo_bus import CalibrationMap, STS3215Bus, VirtualServoBus
 
 POSE_STAND = "stand"
@@ -329,7 +331,11 @@ def main(
 
     prev_sigterm = signal.signal(signal.SIGTERM, _raise_keyboard_interrupt)
 
-    leds_enabled = (not args.no_leds) and (not args.dry_run)
+    leds_enabled = resolve_leds_enabled(
+        default_enabled=ENABLE_BLINKT_LEDS,
+        no_leds_flag=args.no_leds,
+        dry_run=args.dry_run,
+    )
 
     with BlinktStatusDisplay(enabled=leds_enabled) as status_leds, bus:
         if status_leds.active:

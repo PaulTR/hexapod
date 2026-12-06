@@ -1,5 +1,9 @@
 # STS3215 18-DOF Hexapod Robot
 
+<p align="center">
+  <img src="assets/hexapod_walk.gif" alt="18-DOF STS3215 Hexapod walking in MuJoCo simulation" width="600" />
+</p>
+
 A complete, real-world-buildable **18-DOF hexapod robot** designed around 18× Feetech STS3215 (1:345) serial bus servos, **Raspberry Pi 5**, Waveshare Bus Servo Adapter (A), a front 32×32 mm 120° DFOV USB camera, and a **12V→5V straight USB-C power harness** powered by a KBT 12V 5200mAh Li-ion battery. Released under the **Apache-2.0 License** ([LICENSE](LICENSE)).
 
 ## Build Your Own Hexapod in 5 Steps
@@ -84,6 +88,7 @@ uv run pytest -v
 | **Top-Deck Layout** | **100% top-down serviceable**: Pi 5 front-center `(+41, -10)` on `4× M2.5` blind heat-sets (`USB-C` at `(+13.0, +21.3)` facing `-X` across `26.5 mm` corridor, `~39 mm` buck run), Waveshare rear-left `(-30, +31)` on `4×` SO-ARM101 `Ø5.00 mm` teardrop press-in sockets (for included brass standoffs), KLUNOXJ buck rear-mid `(-24, -15)` on coplanar `+2 mm` bed (`2× M3` blind heat-sets @ `56 mm` pitch), 2× WAGO 221-413 rear snap-in cradles `(-70, ±21)` (open top levers, zero zip ties on electronics) |
 | **Power & Safety** | KBT 12V 5200mAh (`5A` cont / `10A` peak BMS) → 2× WAGO 221-413 snap-in cradles → Waveshare 12V (Jumper B) + KLUNOXJ 12V→5V 5A buck → **short `~39 mm` straight USB-C into Pi 5 native USB-C port** (`~8.0 W` Pi 5 + camera draw modeled) |
 | **Bus Topology** | Split 2-branch TTL serial: **Port 1 (Left)** `FL (1–3) → ML (4–6) → RL (7–9)`, **Port 2 (Right)** `FR (10–12) → MR (13–15) → RR (16–18)` |
+| **Status LEDs (Optional)** | **Pimoroni Blinkt!** (`BCM23`/`BCM24`, **enabled by default**; no hardware required — disable anytime via `--no-leds`, `HEXAPOD_NO_LEDS=1`, or `ENABLE_BLINKT_LEDS = False` in `pi/config.py`) |
 | **Vision** | 720P 120° DFOV `32×32 mm` USB UVC camera top-mounted above front nose deck (`(80, ±14)` M3 holes, `Z = +51 mm`), pitched `-10°` downward with unobstructed rear USB cable routing |
 
 See **[BOM_AND_PRINT_GUIDE.md](BOM_AND_PRINT_GUIDE.md)** for the full slicer profile, clickable STL table, audited screw/nut BOM, Pi 5 USB-C power & OS setup (`usb_max_current_enable=1`, `POWER_OFF_ON_HALT=1`, `udev` rules), wiring diagrams, KBT BMS current budget, and real-world troubleshooting contingencies.
@@ -96,6 +101,7 @@ See **[BOM_AND_PRINT_GUIDE.md](BOM_AND_PRINT_GUIDE.md)** for the full slicer pro
 .
 ├── LICENSE                         # Apache License 2.0
 ├── pyproject.toml                  # uv project & CLI scripts (hexapod-build, hexapod-sim, hexapod-guide, hexapod-setup-servos, hexapod-train, hexapod-eval, hexapod-export-onnx)
+├── assets/                         # README graphics (hexapod_walk.gif MuJoCo tripod-walk preview)
 ├── assembly_guide/                 # Self-contained Three.js 3D interactive assembly guide (works directly over file://)
 │   ├── index.html                  # Double-click to open the interactive 12-step 3D viewer (zero server!)
 │   ├── app.js                      # Step-by-step animation, explode slider, servo IDs & STL download logic
