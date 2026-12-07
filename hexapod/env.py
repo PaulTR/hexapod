@@ -17,8 +17,80 @@ from typing import Any, Dict, Optional, Sequence, Tuple
 import mujoco
 import numpy as np
 
+from hexapod.ik import forward_kinematics_body
 from hexapod.mjcf_builder import build_mjcf
-from hexapod.spec import BATTERY, KINEMATICS, LEG_CONFIGS, SERVO, estimate_battery_current_a
+from hexapod.spec import BATTERY, CAMERA, KINEMATICS, LEG_CONFIGS, SERVO, estimate_battery_current_a
+
+VALID_RL_TASKS: Tuple[str, ...] = ("stand", "walk", "rough_walk", "crab_walk", "crawl")
+
+# Task-specific 18-D neutral joint poses (LEG_CONFIGS order: FL, ML, RL, FR, MR, RR x coxa, femur, tibia)
+STANDARD_NEUTRAL_Q_RAD: np.ndarray = np.tile(
+    np.asarray(KINEMATICS.neutral_angles_rad, dtype=np.float64), 6
+)
+STANDARD_NEUTRAL_Q_RAD.setflags(write=False)
+
+# Crab-walk stance: FL/FR lifted forward & inward like crab claws; ML/MR swept forward
+# (ML yaw=+90 deg -> -coxa moves +X forward; MR yaw=-90 deg -> +coxa moves +X forward)
+# with >50 mm forward CoM stability margin; RL/RR planted slightly wider/lower for proud nose-up posture.
+CRAB_NEUTRAL_Q_RAD: np.ndarray = np.array(
+    [
+        math.radians(-18.0), math.radians(52.0), math.radians(-55.0),   # FL (raised crab claw)
+        math.radians(-34.0), math.radians(14.0), math.radians(-105.0),  # ML (swept forward)
+        math.radians(-8.0),  math.radians(26.0), math.radians(-105.0),  # RL (rear wide/lower)
+        math.radians(18.0),  math.radians(52.0), math.radians(-55.0),   # FR (raised crab claw)
+        math.radians(34.0),  math.radians(14.0), math.radians(-105.0),  # MR (swept forward)
+        math.radians(8.0),   math.radians(26.0), math.radians(-105.0),  # RR (rear wide/lower)
+    ],
+    dtype=np.float64,
+)
+CRAB_NEUTRAL_Q_RAD.setflags(write=False)
+
+# Low-profile crawl stance: wide flat crouch settling at ~57.6 mm trunk height
+# (~11 mm safe clearance under the -46.5 mm battery hatch, camera top ~124.6 mm < 132 mm ceiling).
+CRAWL_NEUTRAL_Q_RAD: np.ndarray = np.tile(
+    np.array([0.0, math.radians(32.0), math.radians(-105.0)], dtype=np.float64), 6
+)
+CRAWL_NEUTRAL_Q_RAD.setflags(write=False)
+
+
+def default_neutral_q_for_task(task: str) -> np.ndarray:
+    """Return a fresh 18-D float64 neutral joint pose (rad) for ``task``."""
+    if task not in VALID_RL_TASKS:
+        raise ValueError(f"Unsupported task {task!r}; expected one of {VALID_RL_TASKS}.")
+    if task == "crab_walk":
+        return CRAB_NEUTRAL_Q_RAD.copy()
+    if task == "crawl":
+        return CRAWL_NEUTRAL_Q_RAD.copy()
+    return STANDARD_NEUTRAL_Q_RAD.copy()
+
+
+def _compute_initial_trunk_pose(task: str, neutral_q: np.ndarray, default_z: float) -> Tuple[float, np.ndarray]:
+    """Compute initial trunk height (m) and quaternion (w, x, y, z) for gentle touchdown."""
+    if task == "crawl":
+        qf = float(neutral_q[1])
+        qt = float(neutral_q[2])
+        foot_z_bot = (
+            KINEMATICS.l_femur_m * math.sin(qf)
+            + KINEMATICS.l_tibia_sphere_center_mm * 1e-3 * math.sin(qf + qt)
+            - KINEMATICS.foot_radius_m
+        )
+        return float(-foot_z_bot + 0.001), np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float64)
+
+    if task == "crab_walk":
+        p_ml = forward_kinematics_body("ML", neutral_q[3:6])
+        p_rl = forward_kinematics_body("RL", neutral_q[6:9])
+        pitch0 = math.atan2(float(p_ml[2] - p_rl[2]), float(p_ml[0] - p_rl[0]))
+        z_ml_bot = (
+            KINEMATICS.l_femur_m * math.sin(float(neutral_q[4]))
+            + KINEMATICS.l_tibia_sphere_center_mm * 1e-3 * math.sin(float(neutral_q[4] + neutral_q[5]))
+            - KINEMATICS.foot_radius_m
+        )
+        foot_z_world = -float(p_ml[0]) * math.sin(pitch0) + z_ml_bot * math.cos(pitch0)
+        init_z = float(-foot_z_world + 0.001)
+        quat = np.array([math.cos(0.5 * pitch0), 0.0, math.sin(0.5 * pitch0), 0.0], dtype=np.float64)
+        return init_z, quat
+
+    return float(default_z), np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float64)
 
 
 def quat_wxyz_to_rpy(quat_wxyz: Sequence[float]) -> Tuple[float, float, float]:
@@ -68,24 +140,39 @@ class HexapodEnv:
         task: str = "walk",
         obs_mode: str = "full",
         history_len: int = 3,
+        terrain_level: float = 1.0,
     ) -> None:
-        if task not in ("walk", "stand"):
-            raise ValueError(f"Unsupported task {task!r}; expected 'walk' or 'stand'.")
+        if task not in VALID_RL_TASKS:
+            raise ValueError(f"Unsupported task {task!r}; expected one of {VALID_RL_TASKS}.")
         if obs_mode not in ("full", "proprio"):
             raise ValueError(f"Unsupported obs_mode {obs_mode!r}; expected 'full' or 'proprio'.")
 
+        self.task = str(task)
+        uses_terrain = self.task in ("rough_walk", "crawl")
+
         root = Path(__file__).resolve().parent.parent
-        xml_path = Path(model_path).resolve() if model_path is not None else (root / "models" / "hexapod.xml")
+        if model_path is not None:
+            xml_path = Path(model_path).resolve()
+        elif uses_terrain:
+            xml_path = root / "models" / "hexapod_terrain.xml"
+        else:
+            xml_path = root / "models" / "hexapod.xml"
+
         if not xml_path.exists():
-            build_mjcf(root, torque_limit_ratio=torque_limit_ratio, output_path=xml_path)
+            build_mjcf(
+                root,
+                torque_limit_ratio=torque_limit_ratio,
+                output_path=xml_path,
+                include_terrain_boxes=uses_terrain,
+            )
 
         self.model_path = xml_path
         self.model = mujoco.MjModel.from_xml_path(str(xml_path))
         self.data = mujoco.MjData(self.model)
 
-        self.task = str(task)
         self.obs_mode = str(obs_mode)
         self.history_len = max(1, int(history_len))
+        self.terrain_level = float(np.clip(float(terrain_level), 0.0, 1.0))
         self.control_dt = float(control_dt)
         self.n_substeps = max(1, int(round(self.control_dt / self.model.opt.timestep)))
         self.max_steps = int(max_steps)
@@ -119,10 +206,36 @@ class HexapodEnv:
         trunk_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "trunk")
         self._trunk_body_id = int(trunk_id) if trunk_id >= 0 else 1
 
-        # Cache nominal dynamics for clean domain randomization resets
+        # Cache terrain obstacle & overhead ceiling geom IDs (present in hexapod_terrain.xml)
+        self._terrain_box_ids: list[int] = []
+        self._terrain_ceiling_ids: list[int] = []
+        for gid in range(self.model.ngeom):
+            gname = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_GEOM, gid)
+            if not gname:
+                continue
+            if gname.startswith("terrain_box_"):
+                self._terrain_box_ids.append(gid)
+            elif gname.startswith("terrain_ceiling_"):
+                self._terrain_ceiling_ids.append(gid)
+        self._terrain_ceiling_id_set = set(self._terrain_ceiling_ids)
+        self._active_boxes: list[Tuple[float, float, float, float, float, float, float]] = []
+        self._active_ceilings: list[Tuple[float, float, float, float, float]] = []
+
+        # Cache foot site IDs for swing-clearance calculations
+        self._foot_site_ids: list[int] = [
+            int(mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_SITE, f"foot_{leg.name}"))
+            for leg in LEG_CONFIGS
+        ]
+
+        # Cache nominal dynamics & geometry for clean domain randomization and terrain resets
         self._nominal_body_mass = self.model.body_mass.copy()
         self._nominal_body_inertia = self.model.body_inertia.copy()
         self._nominal_geom_friction = self.model.geom_friction.copy()
+        self._nominal_geom_pos = self.model.geom_pos.copy()
+        self._nominal_geom_quat = self.model.geom_quat.copy()
+        self._nominal_geom_size = self.model.geom_size.copy()
+        self._nominal_geom_rbound = self.model.geom_rbound.copy()
+        self._nominal_geom_aabb = self.model.geom_aabb.copy()
         self._nominal_actuator_gain = self.model.actuator_gainprm.copy()
         self._nominal_actuator_bias = self.model.actuator_biasprm.copy()
         self._nominal_actuator_forcerange = self.model.actuator_forcerange.copy()
@@ -130,11 +243,23 @@ class HexapodEnv:
         # Apply requested torque limit ratio
         self.set_torque_limit_ratio(torque_limit_ratio)
 
-        # Neutral stance & joint limits
-        self.neutral_q = np.tile(np.asarray(KINEMATICS.neutral_angles_rad, dtype=np.float64), 6)
+        # Task-specific neutral stance, joint limits, and target trunk height
+        self.neutral_q = default_neutral_q_for_task(self.task)
         self.ctrl_low = self.model.actuator_ctrlrange[:, 0].copy()
         self.ctrl_high = self.model.actuator_ctrlrange[:, 1].copy()
-        self.target_height = float(self.model.key_qpos[0, 2]) if self.model.nkey > 0 else 0.082
+        home_z = float(self.model.key_qpos[0, 2]) if self.model.nkey > 0 else 0.082
+        self._init_trunk_z, self._init_trunk_quat = _compute_initial_trunk_pose(
+            self.task, self.neutral_q, home_z
+        )
+        if self.task == "crawl":
+            self.target_height = 0.058
+        elif self.task == "crab_walk":
+            self.target_height = 0.078
+        else:
+            self.target_height = home_z
+        self._crab_target_pitch_rad = math.radians(-7.0)
+        self._camera_top_offset_m = (CAMERA.center_mm[2] + 0.5 * CAMERA.board_height_mm) * 1e-3
+        self._camera_x_offset_m = CAMERA.center_mm[0] * 1e-3
 
         # Cache sensor slices for fast O(1) observation reads
         self._sensor_slices: Dict[str, slice] = {}
@@ -182,6 +307,10 @@ class HexapodEnv:
         self.model.actuator_forcerange[:, 1] = lim
         self._nominal_actuator_forcerange = self.model.actuator_forcerange.copy()
 
+    def set_terrain_level(self, level: float) -> None:
+        """Set procedural terrain/ceiling difficulty level clamped to [0.0, 1.0]."""
+        self.terrain_level = float(np.clip(float(level), 0.0, 1.0))
+
     def set_velocity_command(self, vx: float, vy: float = 0.0, wz: float = 0.0) -> None:
         if self.task == "stand":
             self.vel_cmd = np.zeros(3, dtype=np.float64)
@@ -189,7 +318,31 @@ class HexapodEnv:
             self.vel_cmd = np.array([float(vx), float(vy), float(wz)], dtype=np.float64)
 
     def _sample_random_vel_cmd(self) -> np.ndarray:
-        """Sample randomized walk velocity command with 20% probability of calm stand."""
+        """Sample randomized task-appropriate velocity command."""
+        if self.task == "stand":
+            return np.zeros(3, dtype=np.float64)
+        if self.task in ("crab_walk", "crawl"):
+            if self._rng.random() < 0.15:
+                return np.zeros(3, dtype=np.float64)
+            return np.array(
+                [
+                    float(self._rng.uniform(-0.10, 0.12)),
+                    float(self._rng.uniform(-0.08, 0.08)),
+                    float(self._rng.uniform(-0.60, 0.60)),
+                ],
+                dtype=np.float64,
+            )
+        if self.task == "rough_walk":
+            if self._rng.random() < 0.15:
+                return np.zeros(3, dtype=np.float64)
+            return np.array(
+                [
+                    float(self._rng.uniform(-0.14, 0.18)),
+                    float(self._rng.uniform(-0.10, 0.10)),
+                    float(self._rng.uniform(-0.60, 0.60)),
+                ],
+                dtype=np.float64,
+            )
         if self._rng.random() < 0.20:
             return np.zeros(3, dtype=np.float64)
         return np.array(
@@ -200,6 +353,133 @@ class HexapodEnv:
             ],
             dtype=np.float64,
         )
+
+    def _set_static_box_geom(
+        self,
+        gid: int,
+        pos: Tuple[float, float, float],
+        quat: Tuple[float, float, float, float],
+        half_size: Tuple[float, float, float],
+    ) -> None:
+        hx, hy, hz = float(half_size[0]), float(half_size[1]), float(half_size[2])
+        self.model.geom_pos[gid] = (float(pos[0]), float(pos[1]), float(pos[2]))
+        self.model.geom_quat[gid] = (float(quat[0]), float(quat[1]), float(quat[2]), float(quat[3]))
+        self.model.geom_size[gid] = (hx, hy, hz)
+        self.model.geom_rbound[gid] = math.sqrt(hx * hx + hy * hy + hz * hz)
+        self.model.geom_aabb[gid] = (0.0, 0.0, 0.0, hx, hy, hz)
+
+    def _reset_terrain(self) -> None:
+        """Park all unused terrain/ceiling geoms underground and place task obstacles."""
+        self._active_boxes = []
+        self._active_ceilings = []
+        if not self._terrain_box_ids and not self._terrain_ceiling_ids:
+            return
+
+        # Park every terrain box & ceiling beam cleanly underground at z = -2.0
+        for gid in self._terrain_box_ids:
+            self._set_static_box_geom(gid, (0.0, 0.0, -2.0), (1.0, 0.0, 0.0, 0.0), (0.10, 0.08, 0.01))
+        for gid in self._terrain_ceiling_ids:
+            self._set_static_box_geom(gid, (0.0, 0.0, -2.0), (1.0, 0.0, 0.0, 0.0), (0.12, 0.80, 0.015))
+
+        if self.task == "rough_walk" and self._terrain_box_ids:
+            lvl = self.terrain_level
+            h_min = 0.0005 + 0.0095 * lvl  # 0.5 mm -> 10.0 mm
+            h_max = 0.0060 + 0.0260 * lvl  # 6.0 mm -> 32.0 mm
+            spawn_clear_r = 0.35
+            placed_xy: list[Tuple[float, float]] = []
+
+            for idx, gid in enumerate(self._terrain_box_ids):
+                length = float(self._rng.uniform(0.14, 0.34))
+                width = float(self._rng.uniform(0.12, 0.24))
+                box_h = float(self._rng.uniform(h_min, h_max))
+                hx = 0.5 * length
+                hy = 0.5 * width
+                hz = 0.5 * box_h
+                box_r = math.hypot(hx, hy)
+                min_center_r = spawn_clear_r + box_r
+
+                # Concentrate half the books in the forward corridor, half all around the arena
+                cx, cy = min_center_r + 0.15, 0.0
+                for _ in range(16):
+                    if idx < len(self._terrain_box_ids) // 2:
+                        rad = float(self._rng.uniform(min_center_r, 1.85))
+                        ang = float(self._rng.uniform(-0.48 * math.pi, 0.48 * math.pi))
+                    else:
+                        rad = float(self._rng.uniform(min_center_r, 2.25))
+                        ang = float(self._rng.uniform(-math.pi, math.pi))
+                    cand_x = rad * math.cos(ang)
+                    cand_y = rad * math.sin(ang)
+                    if all(math.hypot(cand_x - px, cand_y - py) >= 0.20 for px, py in placed_xy):
+                        cx, cy = cand_x, cand_y
+                        break
+                    cx, cy = cand_x, cand_y
+
+                placed_xy.append((cx, cy))
+                yaw = float(self._rng.uniform(-math.pi, math.pi))
+                quat = (math.cos(0.5 * yaw), 0.0, 0.0, math.sin(0.5 * yaw))
+                self._set_static_box_geom(gid, (cx, cy, hz), quat, (hx, hy, hz))
+                if self.dr.enabled:
+                    self.model.geom_friction[gid, 0] = float(self._rng.uniform(0.70, 1.30))
+                self._active_boxes.append((cx, cy, math.cos(yaw), math.sin(yaw), hx, hy, box_h))
+
+        elif self.task == "crawl" and self._terrain_ceiling_ids:
+            # Overhead low-clearance beams across forward/backward paths:
+            # bottom clearance goes from 158 mm (level=0.0) down to 132 mm (level=1.0).
+            x_positions = (-0.85, -0.35, 0.35, 0.85)
+            base_clearance = 0.158 - 0.026 * self.terrain_level
+            hx, hy, hz = 0.12, 0.80, 0.015
+            for idx, gid in enumerate(self._terrain_ceiling_ids):
+                cx = x_positions[idx % len(x_positions)]
+                jitter = float(self._rng.uniform(-0.004, 0.004)) if self.dr.enabled else 0.0
+                clearance_z = max(0.115, base_clearance + jitter)
+                cz = clearance_z + hz
+                self._set_static_box_geom(gid, (cx, 0.0, cz), (1.0, 0.0, 0.0, 0.0), (hx, hy, hz))
+                self._active_ceilings.append((cx, 0.0, hx, hy, clearance_z))
+
+        # Rebuild MuJoCo's static worldbody BVH so moved/resized geoms collide accurately
+        mujoco.mj_setConst(self.model, self.data)
+
+    def _local_terrain_height(self, x: float, y: float) -> float:
+        """Return top surface height (m) of any active terrain box directly under world (x, y)."""
+        if not self._active_boxes:
+            return 0.0
+        ground_z = 0.0
+        for cx, cy, cos_y, sin_y, hx, hy, top_z in self._active_boxes:
+            dx = x - cx
+            dy = y - cy
+            lx = cos_y * dx + sin_y * dy
+            if abs(lx) > hx:
+                continue
+            ly = -sin_y * dx + cos_y * dy
+            if abs(ly) <= hy and top_z > ground_z:
+                ground_z = top_z
+        return ground_z
+
+    def _check_ceiling_contact(self, trunk_x: float, trunk_y: float, trunk_z: float, yaw: float) -> Tuple[bool, float]:
+        """Return (physical_ceiling_contact, camera_top_intrusion_m) for active ceiling beams."""
+        if not self._active_ceilings:
+            return False, 0.0
+        contact = False
+        ncon = int(self.data.ncon)
+        if ncon > 0:
+            c_g1 = self.data.contact.geom1
+            c_g2 = self.data.contact.geom2
+            ceil_set = self._terrain_ceiling_id_set
+            for i in range(ncon):
+                if int(c_g1[i]) in ceil_set or int(c_g2[i]) in ceil_set:
+                    contact = True
+                    break
+
+        cam_x = trunk_x + self._camera_x_offset_m * math.cos(yaw)
+        cam_y = trunk_y + self._camera_x_offset_m * math.sin(yaw)
+        cam_top_z = trunk_z + self._camera_top_offset_m
+        intrusion = 0.0
+        for cx, cy, hx, hy, clearance_z in self._active_ceilings:
+            if abs(cam_x - cx) <= (hx + 0.02) and abs(cam_y - cy) <= hy:
+                over = cam_top_z - clearance_z
+                if over > intrusion:
+                    intrusion = over
+        return contact, intrusion
 
     def _apply_domain_randomization(self) -> None:
         self.model.body_mass[:] = self._nominal_body_mass
@@ -315,15 +595,25 @@ class HexapodEnv:
             self._rng = np.random.default_rng(seed)
 
         self._apply_domain_randomization()
+        self._reset_terrain()
         mujoco.mj_resetDataKeyframe(self.model, self.data, 0)
         self.data.xfrc_applied[:] = 0.0
 
+        # Apply task-specific initial trunk pose and neutral joint configuration
+        self.data.qpos[2] = self._init_trunk_z
+        self.data.qpos[3:7] = self._init_trunk_quat
+        self.data.qpos[7:25] = self.neutral_q
+        self.data.ctrl[:] = self.neutral_q
+
         if self.dr.enabled:
-            init_noise = (
-                max(float(self.dr.init_pos_noise_rad), 0.15)
-                if self.task == "stand"
-                else float(self.dr.init_pos_noise_rad)
-            )
+            if self.task == "stand":
+                init_noise = max(float(self.dr.init_pos_noise_rad), 0.15)
+            elif self.task == "crawl":
+                init_noise = min(float(self.dr.init_pos_noise_rad), 0.025)
+            elif self.task == "crab_walk":
+                init_noise = min(float(self.dr.init_pos_noise_rad), 0.03)
+            else:
+                init_noise = float(self.dr.init_pos_noise_rad)
             if init_noise > 0.0:
                 noise = self._rng.uniform(-init_noise, init_noise, size=18)
                 self.data.qpos[7:25] = np.clip(self.neutral_q + noise, self.ctrl_low, self.ctrl_high)
@@ -368,8 +658,18 @@ class HexapodEnv:
         od: Dict[str, np.ndarray],
         q_meas: Optional[np.ndarray] = None,
         push_active: bool = False,
+        ceiling_contact: Optional[bool] = None,
+        local_ground_z: Optional[float] = None,
     ) -> Dict[str, Any]:
         roll, pitch, yaw = quat_wxyz_to_rpy(self.data.qpos[3:7])
+        trunk_x = float(self.data.qpos[0])
+        trunk_y = float(self.data.qpos[1])
+        trunk_z = float(self.data.qpos[2])
+        if local_ground_z is None:
+            local_ground_z = self._local_terrain_height(trunk_x, trunk_y)
+        if ceiling_contact is None:
+            ceiling_contact, _ = self._check_ceiling_contact(trunk_x, trunk_y, trunk_z, yaw)
+        claw_contacts = int((od["foot_contacts"][0] > 0.5) + (od["foot_contacts"][3] > 0.5))
         torques = od["actuator_torque"]
         current_a = estimate_battery_current_a(torques)
         active_push = self._push_force_xy.copy() if push_active else np.zeros(2, dtype=np.float64)
@@ -386,6 +686,10 @@ class HexapodEnv:
             "push_active": bool(push_active),
             "push_force_xy": active_push,
             "push_count": int(self._push_count),
+            "terrain_level": float(self.terrain_level),
+            "ceiling_contact": bool(ceiling_contact),
+            "claw_contacts": int(claw_contacts),
+            "local_ground_z": float(local_ground_z),
             "task": self.task,
             "obs_mode": self.obs_mode,
             "obs_dict": od,
@@ -446,9 +750,9 @@ class HexapodEnv:
 
         self._step_count += 1
 
-        # Optional mid-episode velocity command resampling during randomized walk training
+        # Optional mid-episode velocity command resampling during randomized locomotion training
         if (
-            self.task == "walk"
+            self.task != "stand"
             and self.dr.enabled
             and self.dr.randomize_vel_cmd
             and self._step_count % 250 == 0
@@ -459,17 +763,28 @@ class HexapodEnv:
         self._prev_action = norm_act.copy()
 
         obs, od, q_meas = self._get_obs(is_reset=False)
-        info = self._build_info(od, q_meas=q_meas, push_active=push_active)
+        roll, pitch, yaw = quat_wxyz_to_rpy(self.data.qpos[3:7])
+        trunk_x = float(self.data.qpos[0])
+        trunk_y = float(self.data.qpos[1])
+        height = float(self.data.qpos[2])
+        local_ground_z = self._local_terrain_height(trunk_x, trunk_y)
+        ceiling_contact, cam_intrusion = self._check_ceiling_contact(trunk_x, trunk_y, height, yaw)
+
+        info = self._build_info(
+            od,
+            q_meas=q_meas,
+            push_active=push_active,
+            ceiling_contact=ceiling_contact,
+            local_ground_z=local_ground_z,
+        )
 
         # Compute body-frame horizontal velocity
-        roll, pitch, yaw = info["trunk_rpy_rad"]
         cy, sy = math.cos(yaw), math.sin(yaw)
         vx_w, vy_w = float(self.data.qvel[0]), float(self.data.qvel[1])
         vx_b = cy * vx_w + sy * vy_w
         vy_b = -sy * vx_w + cy * vy_w
         wz_b = float(self.data.qvel[5])
 
-        height = float(self.data.qpos[2])
         action_delta = norm_act - old_prev_action
         r_smooth = -0.05 * float(np.dot(action_delta, action_delta))
 
@@ -492,8 +807,77 @@ class HexapodEnv:
             q_err = od["joint_pos"] - self.neutral_q
             r_pose = -0.08 * float(np.dot(q_err, q_err))
             reward = float(r_height + r_upright + r_drift + r_pose + r_smooth + r_energy + 0.5)
+            terminated = bool(
+                abs(roll) > math.radians(60.0)
+                or abs(pitch) > math.radians(60.0)
+                or height < 0.035
+            )
+        elif self.task == "rough_walk":
+            target_z = local_ground_z + self.target_height
+            lin_err_sq = (vx_b - self.vel_cmd[0]) ** 2 + (vy_b - self.vel_cmd[1]) ** 2
+            yaw_err_sq = (wz_b - self.vel_cmd[2]) ** 2
+            r_vel = 2.0 * math.exp(-lin_err_sq / 0.04) + 0.5 * math.exp(-yaw_err_sq / 0.25)
+            r_upright = -1.6 * (roll * roll + pitch * pitch) + 0.45 * math.exp(
+                -((height - target_z) ** 2) / 0.0005
+            )
+            # Foot-clearance swing bonus when commanded to move, encouraging clean steps over books
+            r_clearance = 0.0
+            cmd_mag = math.hypot(float(self.vel_cmd[0]), float(self.vel_cmd[1])) + 0.15 * abs(float(self.vel_cmd[2]))
+            if cmd_mag > 0.02:
+                swing_sum = 0.0
+                swing_count = 0
+                contacts = od["foot_contacts"]
+                for i, sid in enumerate(self._foot_site_ids):
+                    if contacts[i] < 0.5 and sid >= 0:
+                        fpos = self.data.site_xpos[sid]
+                        fg = self._local_terrain_height(float(fpos[0]), float(fpos[1]))
+                        clr = max(0.0, float(fpos[2]) - fg)
+                        swing_sum += min(clr, 0.035) / 0.035
+                        swing_count += 1
+                if swing_count > 0:
+                    r_clearance = 0.08 * (swing_sum / swing_count)
+            reward = float(r_vel + r_upright + r_clearance + r_smooth + r_energy + 0.25)
+            terminated = bool(
+                abs(roll) > math.radians(60.0)
+                or abs(pitch) > math.radians(60.0)
+                or (height - local_ground_z) < 0.035
+            )
+        elif self.task == "crab_walk":
+            lin_err_sq = (vx_b - self.vel_cmd[0]) ** 2 + (vy_b - self.vel_cmd[1]) ** 2
+            yaw_err_sq = (wz_b - self.vel_cmd[2]) ** 2
+            r_vel = 2.0 * math.exp(-lin_err_sq / 0.03) + 0.5 * math.exp(-yaw_err_sq / 0.25)
+            r_claw_ground = -2.5 * float(info["claw_contacts"])
+            q_pos = od["joint_pos"]
+            claw_err_fl = q_pos[0:3] - self.neutral_q[0:3]
+            claw_err_fr = q_pos[9:12] - self.neutral_q[9:12]
+            claw_err_sq = float(np.dot(claw_err_fl, claw_err_fl) + np.dot(claw_err_fr, claw_err_fr))
+            r_claw_pose = 0.45 * math.exp(-claw_err_sq / 0.25)
+            pitch_err = pitch - self._crab_target_pitch_rad
+            r_upright = -2.0 * (roll * roll + pitch_err * pitch_err) + 0.35 * math.exp(
+                -((height - self.target_height) ** 2) / 0.0005
+            )
+            reward = float(r_vel + r_claw_ground + r_claw_pose + r_upright + r_smooth + r_energy + 0.25)
+            terminated = bool(
+                abs(roll) > math.radians(60.0)
+                or abs(pitch) > math.radians(60.0)
+                or height < 0.038
+            )
+        elif self.task == "crawl":
+            lin_err_sq = (vx_b - self.vel_cmd[0]) ** 2 + (vy_b - self.vel_cmd[1]) ** 2
+            yaw_err_sq = (wz_b - self.vel_cmd[2]) ** 2
+            r_vel = 2.0 * math.exp(-lin_err_sq / 0.03) + 0.5 * math.exp(-yaw_err_sq / 0.25)
+            r_upright = -2.2 * (roll * roll + pitch * pitch) + 0.75 * math.exp(
+                -((height - self.target_height) ** 2) / 0.00015
+            )
+            r_ceiling = (-4.0 if ceiling_contact else 0.0) - 30.0 * cam_intrusion
+            reward = float(r_vel + r_upright + r_ceiling + r_smooth + r_energy + 0.25)
+            terminated = bool(
+                abs(roll) > math.radians(60.0)
+                or abs(pitch) > math.radians(60.0)
+                or height < 0.047
+            )
         else:
-            # Dense walking reward
+            # Dense flat walking reward
             lin_err_sq = (vx_b - self.vel_cmd[0]) ** 2 + (vy_b - self.vel_cmd[1]) ** 2
             yaw_err_sq = (wz_b - self.vel_cmd[2]) ** 2
             r_vel = 2.0 * math.exp(-lin_err_sq / 0.04) + 0.5 * math.exp(-yaw_err_sq / 0.25)
@@ -501,12 +885,12 @@ class HexapodEnv:
                 -((height - self.target_height) ** 2) / 0.0004
             )
             reward = float(r_vel + r_upright + r_smooth + r_energy + 0.20)
+            terminated = bool(
+                abs(roll) > math.radians(60.0)
+                or abs(pitch) > math.radians(60.0)
+                or height < 0.035
+            )
 
-        terminated = bool(
-            abs(roll) > math.radians(60.0)
-            or abs(pitch) > math.radians(60.0)
-            or height < 0.035
-        )
         truncated = bool(self._step_count >= self.max_steps)
 
         info["body_vel"] = np.array([vx_b, vy_b, wz_b], dtype=np.float64)

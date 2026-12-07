@@ -184,6 +184,7 @@ def build_mjcf(
     torque_limit_ratio: float = SERVO.safe_torque_ratio,
     output_path: Optional[Path | str] = None,
     timestep: float = 0.002,
+    include_terrain_boxes: bool = False,
 ) -> Path:
     """Generate physics-accurate ``models/hexapod.xml`` from spec and parts manifest.
 
@@ -193,6 +194,10 @@ def build_mjcf(
             to stay safely within KBT 12V 5A continuous / 10A peak BMS envelope).
         output_path: Optional custom XML path; defaults to ``<root>/models/hexapod.xml``.
         timestep: MuJoCo physics integrator timestep in seconds (default 0.002 s = 500 Hz).
+        include_terrain_boxes: When True, add 28 static book/step obstacle boxes
+            (``terrain_box_00``..``terrain_box_27``) and 4 overhead low-clearance
+            ceiling beams (``terrain_ceiling_00``..``terrain_ceiling_03``) directly
+            inside ``<worldbody>``, parked underground at ``z = -2.0`` until placed.
 
     Returns:
         Path to the generated MJCF XML file.
@@ -440,6 +445,49 @@ def build_mjcf(
             "friction": "0.95 0.008 0.0002",
         },
     )
+
+    if include_terrain_boxes:
+        book_wood_palette = (
+            "0.46 0.34 0.24 1.0",  # warm oak
+            "0.22 0.29 0.39 1.0",  # muted navy book
+            "0.48 0.23 0.24 1.0",  # burgundy hardcover
+            "0.26 0.37 0.30 1.0",  # forest green cloth
+            "0.56 0.44 0.31 1.0",  # light beech wood
+            "0.36 0.27 0.21 1.0",  # walnut
+            "0.58 0.48 0.35 1.0",  # linen tan
+            "0.34 0.38 0.44 1.0",  # slate cloth
+        )
+        for idx in range(28):
+            ET.SubElement(
+                world,
+                "geom",
+                {
+                    "name": f"terrain_box_{idx:02d}",
+                    "type": "box",
+                    "pos": "0 0 -2.0",
+                    "size": "0.10 0.08 0.01",
+                    "contype": "1",
+                    "conaffinity": "1",
+                    "condim": "3",
+                    "friction": "0.95 0.008 0.0002",
+                    "rgba": book_wood_palette[idx % len(book_wood_palette)],
+                },
+            )
+        for idx in range(4):
+            ET.SubElement(
+                world,
+                "geom",
+                {
+                    "name": f"terrain_ceiling_{idx:02d}",
+                    "type": "box",
+                    "pos": "0 0 -2.0",
+                    "size": "0.12 0.80 0.015",
+                    "contype": "1",
+                    "conaffinity": "1",
+                    "condim": "3",
+                    "rgba": "0.25 0.35 0.48 0.55",
+                },
+            )
 
     # Neutral standing height (trunk midplane Z above ground)
     qc0, qf0, qt0 = KINEMATICS.neutral_angles_rad

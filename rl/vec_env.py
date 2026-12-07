@@ -34,6 +34,7 @@ class _HexapodEnvFactory:
         task: str = "stand",
         obs_mode: str = "proprio",
         history_len: int = 3,
+        terrain_level: float = 1.0,
     ) -> None:
         self.model_path = str(model_path) if model_path is not None else None
         self.control_dt = float(control_dt)
@@ -44,6 +45,7 @@ class _HexapodEnvFactory:
         self.task = str(task)
         self.obs_mode = str(obs_mode)
         self.history_len = int(history_len)
+        self.terrain_level = float(terrain_level)
 
     def __call__(self) -> HexapodEnv:
         return HexapodEnv(
@@ -56,6 +58,7 @@ class _HexapodEnvFactory:
             task=self.task,
             obs_mode=self.obs_mode,
             history_len=self.history_len,
+            terrain_level=self.terrain_level,
         )
 
 
@@ -70,6 +73,7 @@ def make_hexapod_env_fn(
     task: str = "stand",
     obs_mode: str = "proprio",
     history_len: int = 3,
+    terrain_level: float = 1.0,
 ) -> Callable[[], HexapodEnv]:
     """Return a picklable factory callable creating a configured ``HexapodEnv``."""
     return _HexapodEnvFactory(
@@ -82,6 +86,7 @@ def make_hexapod_env_fn(
         task=task,
         obs_mode=obs_mode,
         history_len=history_len,
+        terrain_level=terrain_level,
     )
 
 
@@ -146,6 +151,13 @@ class DummyVecEnv:
 
         return np.stack(obs_list, axis=0), rewards, terminateds, truncateds, infos
 
+    def set_terrain_level(self, level: float) -> None:
+        """Update procedural terrain difficulty level in [0.0, 1.0] across all sub-envs."""
+        lvl = float(level)
+        for env in self.envs:
+            if hasattr(env, "set_terrain_level"):
+                env.set_terrain_level(lvl)
+
     def close(self) -> None:
         if self._closed:
             return
@@ -194,6 +206,10 @@ def _subproc_worker(
                 remote.send((np.asarray(obs, dtype=np.float32), out_info))
             elif cmd == "get_spaces":
                 remote.send((int(env.obs_dim), int(env.action_dim)))
+            elif cmd == "set_terrain_level":
+                if hasattr(env, "set_terrain_level"):
+                    env.set_terrain_level(float(payload))
+                remote.send(True)
             elif cmd == "close":
                 remote.close()
                 break
@@ -280,6 +296,14 @@ class SubprocVecEnv:
             np.asarray(truncs, dtype=bool),
             list(infos),
         )
+
+    def set_terrain_level(self, level: float) -> None:
+        """Update procedural terrain difficulty level in [0.0, 1.0] across all worker processes."""
+        lvl = float(level)
+        for remote in self._remotes:
+            remote.send(("set_terrain_level", lvl))
+        for remote in self._remotes:
+            remote.recv()
 
     def close(self) -> None:
         if self._closed:

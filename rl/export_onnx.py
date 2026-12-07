@@ -20,6 +20,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from hexapod.env import VALID_RL_TASKS, default_neutral_q_for_task
 from hexapod.spec import KINEMATICS, LEG_CONFIGS, SERVO
 
 POLICY_SCHEMA_VERSION: int = 1
@@ -53,20 +54,21 @@ def build_policy_metadata(
     action_scale: float = 0.45,
     control_dt: float = 0.02,
     no_load_speed_rad_s: float = SERVO.no_load_speed_rad_s,
-    neutral_q_rad: Sequence[float] = DEFAULT_NEUTRAL_Q_RAD,
+    neutral_q_rad: Optional[Sequence[float]] = None,
     joint_order: Sequence[str] = DEFAULT_JOINT_ORDER,
     onnx_input_name: str = "obs",
     onnx_output_name: str = "action",
     obs_norm_baked_in_onnx: bool = True,
 ) -> Dict[str, Any]:
     """Construct canonical schema_version=1 metadata matching ``pi/policy_runner.py``."""
-    if task not in ("stand", "walk"):
-        raise ValueError(f"Unsupported task {task!r}; expected 'stand' or 'walk'.")
+    if task not in VALID_RL_TASKS:
+        raise ValueError(f"Unsupported task {task!r}; expected one of {VALID_RL_TASKS}.")
     if obs_mode != "proprio":
         raise ValueError(f"Exported Pi policy requires obs_mode='proprio', got {obs_mode!r}.")
     h = max(1, int(history_len))
     frame_dim = 57
-    neutral_list = [float(v) for v in neutral_q_rad]
+    resolved_neutral = default_neutral_q_for_task(task) if neutral_q_rad is None else neutral_q_rad
+    neutral_list = [float(v) for v in resolved_neutral]
     joint_list = [str(j) for j in joint_order]
     if len(neutral_list) != 18:
         raise ValueError(f"Expected 18 neutral_q_rad entries, got {len(neutral_list)}.")
@@ -147,7 +149,13 @@ def write_policy_json(
     payload.setdefault("frame_dim", 57)
     payload.setdefault("action_dim", 18)
     payload.setdefault("no_load_speed_rad_s", float(SERVO.no_load_speed_rad_s))
-    payload.setdefault("neutral_q_rad", list(DEFAULT_NEUTRAL_Q_RAD))
+    task_name = payload.get("task")
+    default_neutral = (
+        [float(v) for v in default_neutral_q_for_task(task_name)]
+        if isinstance(task_name, str) and task_name in VALID_RL_TASKS
+        else list(DEFAULT_NEUTRAL_Q_RAD)
+    )
+    payload.setdefault("neutral_q_rad", default_neutral)
     payload.setdefault("joint_order", list(DEFAULT_JOINT_ORDER))
     payload.setdefault("onnx_input_name", "obs")
     payload.setdefault("onnx_output_name", "action")

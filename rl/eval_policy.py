@@ -17,7 +17,7 @@ import numpy as np
 from rich.console import Console
 from rich.table import Table
 
-from hexapod.env import DomainRandomizationConfig, HexapodEnv
+from hexapod.env import DomainRandomizationConfig, HexapodEnv, VALID_RL_TASKS
 from rl.export_onnx import FallbackMLPPolicy, load_policy_json, policy_json_path_for
 
 
@@ -84,6 +84,7 @@ def evaluate_policy(
     vel_cmd: Optional[Tuple[float, float, float]] = None,
     push: bool = False,
     push_force_xy_n: float = 4.0,
+    terrain_level: float = 1.0,
     video_path: Path | str | None = None,
     seed: int = 0,
     model_path: Path | str | None = None,
@@ -91,14 +92,19 @@ def evaluate_policy(
     """Run deterministic MuJoCo evaluation episodes and return aggregated telemetry."""
     predict_fn, meta, backend = load_policy_callable(policy_path)
     eff_task = str(task or meta.get("task", "stand"))
+    if eff_task not in VALID_RL_TASKS:
+        raise ValueError(f"Unsupported task {eff_task!r}; expected one of {VALID_RL_TASKS}.")
     history_len = int(meta["history_len"])
     action_scale = float(meta["action_scale"])
     control_dt = float(meta["control_dt"])
+    eff_terrain_level = float(np.clip(float(terrain_level), 0.0, 1.0))
 
     if eff_task == "stand":
         eff_vel_cmd = (0.0, 0.0, 0.0)
     elif vel_cmd is not None:
         eff_vel_cmd = tuple(float(v) for v in vel_cmd)
+    elif eff_task in ("crab_walk", "crawl"):
+        eff_vel_cmd = (0.09, 0.0, 0.0)
     else:
         eff_vel_cmd = (0.14, 0.0, 0.0)
 
@@ -128,6 +134,7 @@ def evaluate_policy(
         task=eff_task,
         obs_mode="proprio",
         history_len=history_len,
+        terrain_level=eff_terrain_level,
     )
 
     ep_returns: List[float] = []
@@ -137,12 +144,15 @@ def evaluate_policy(
     max_tilt_deg = 0.0
     peak_torque_nm = 0.0
     total_pushes = 0
+    claw_ground_contacts = 0
+    ceiling_contacts = 0
+    max_local_ground_z = 0.0
     frames: List[np.ndarray] = []
 
     try:
         for ep in range(max(1, int(episodes))):
             obs, info = env.reset(seed=int(seed) + ep)
-            if eff_task == "walk":
+            if eff_task != "stand":
                 env.set_velocity_command(*eff_vel_cmd)
             ep_ret = 0.0
             steps = 0
@@ -165,6 +175,10 @@ def evaluate_policy(
                     abs(math.degrees(float(pitch))),
                 )
                 peak_torque_nm = max(peak_torque_nm, float(info["peak_torque_nm"]))
+                claw_ground_contacts += int(info.get("claw_contacts", 0))
+                if bool(info.get("ceiling_contact", False)):
+                    ceiling_contacts += 1
+                max_local_ground_z = max(max_local_ground_z, float(info.get("local_ground_z", 0.0)))
 
                 if record_this_ep and (steps % 2 == 0):
                     frames.append(env.render(camera="track_iso", width=640, height=480))
@@ -192,6 +206,7 @@ def evaluate_policy(
         "policy_path": str(policy_path),
         "backend": backend,
         "task": eff_task,
+        "terrain_level": eff_terrain_level,
         "episodes": len(ep_returns),
         "max_steps": int(max_steps),
         "mean_return": float(np.mean(ep_returns)),
@@ -202,6 +217,9 @@ def evaluate_policy(
         "mean_current_a": float(np.mean(currents_a)) if currents_a else 0.0,
         "peak_current_a": float(np.max(currents_a)) if currents_a else 0.0,
         "total_pushes": int(total_pushes),
+        "claw_ground_contacts": int(claw_ground_contacts),
+        "ceiling_contacts": int(ceiling_contacts),
+        "max_local_ground_mm": float(max_local_ground_z * 1e3),
         "video_path": saved_video,
     }
 
@@ -218,9 +236,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--task",
-        choices=("stand", "walk"),
+        choices=VALID_RL_TASKS,
         default=None,
-        help="Override task from metadata (stand or walk)",
+        help="Override task from metadata (stand, walk, rough_walk, crab_walk, crawl)",
     )
     parser.add_argument("--episodes", type=int, default=3, help="Number of evaluation episodes")
     parser.add_argument("--max-steps", type=int, default=500, help="Steps per episode (500 = 10s @ 50Hz)")
@@ -230,7 +248,13 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         nargs=3,
         default=None,
         metavar=("VX", "VY", "WZ"),
-        help="Velocity command for walk task (m/s, m/s, rad/s)",
+        help="Velocity command for locomotion tasks (m/s, m/s, rad/s)",
+    )
+    parser.add_argument(
+        "--terrain-level",
+        type=float,
+        default=1.0,
+        help="Terrain/clearance difficulty in [0.0, 1.0] for rough_walk & crawl (default: 1.0)",
     )
     parser.add_argument(
         "--push",
@@ -254,6 +278,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         vel_cmd=vel_cmd,
         push=args.push,
         push_force_xy_n=args.push_force,
+        terrain_level=args.terrain_level,
         video_path=args.video,
         seed=args.seed,
     )
@@ -264,6 +289,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     table.add_column("Value", justify="right")
     table.add_row("Policy", results["policy_path"])
     table.add_row("Backend", results["backend"])
+    if results["task"] in ("rough_walk", "crawl"):
+        table.add_row("Terrain Level", f"{results['terrain_level']:.2f}")
     table.add_row("Episodes", str(results["episodes"]))
     table.add_row("Mean Return", f"{results['mean_return']:.2f}")
     table.add_row(
@@ -271,6 +298,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         f"{results['mean_survival_steps']:.1f} / {results['max_steps']}",
     )
     table.add_row("Mean Height", f"{results['mean_height_mm']:.1f} mm")
+    if results["task"] == "rough_walk":
+        table.add_row("Max Local Obstacle Height", f"{results['max_local_ground_mm']:.1f} mm")
+    if results["task"] == "crab_walk":
+        table.add_row("Claw Ground Contacts", str(results["claw_ground_contacts"]))
+    if results["task"] == "crawl":
+        table.add_row("Ceiling Contacts", str(results["ceiling_contacts"]))
     table.add_row("Max Tilt (Roll/Pitch)", f"{results['max_tilt_deg']:.2f} deg")
     table.add_row("Peak Torque", f"{results['peak_torque_nm']:.3f} N*m")
     table.add_row(

@@ -6,13 +6,17 @@ third-party ML packages (falls back cleanly to pure-Python MLP execution when
 directly).
 
 Hardware-Matched Proprioceptive Observation Contract (``obs_mode == "proprio"``):
+  - Supported tasks: ``"stand"``, ``"walk"``, ``"rough_walk"``, ``"crab_walk"``,
+    ``"crawl"``. Only ``"stand"`` forces ``vel_cmd = [0.0, 0.0, 0.0]``; all
+    walking tasks pass live Xbox ``(vx, vy, wz)`` stick commands and smoothly
+    arm into the task-specific ``neutral_q_rad`` exported in ``.policy.json``.
   - ``frame_dim == 57`` (in ``LEG_CONFIGS`` order: FL/ML/RL/FR/MR/RR x coxa/femur/tibia):
       * ``[0:18]``  : ``q_rel = q_measured_rad - neutral_q_rad``
       * ``[18:36]`` : ``dq_norm = clamp((q_t - q_{t-1}) / dt / 4.70, -2.0, 2.0)``
                       (0.0 at ``reset()``)
       * ``[36:54]`` : ``prev_action`` in ``[-1.0, 1.0]`` (0.0 at ``reset()``)
       * ``[54:57]`` : ``vel_cmd = [vx_m_s, vy_m_s, wz_rad_s]``
-                      (forced to ``[0.0, 0.0, 0.0]`` when ``task == "stand"``)
+                      (forced to ``[0.0, 0.0, 0.0]`` only when ``task == "stand"``)
   - Stacked over ``history_len`` frames (default ``3``, ``obs_dim == 171``),
     ordered **newest frame FIRST**: ``[frame_t, frame_{t-1}, ..., frame_{t-H+1}]``.
 """
