@@ -1,0 +1,61 @@
+CRAB (24-DOF STS3215) — 3D PRINT QUANTITIES & UPGRADE CHECKLIST
+==============================================================================
+
+Total Robot Printed Parts: 11 unique STL files | 42 total pieces | ~639.9 g filament
+  -> NEW PRINTS NEEDED (upgrading from hexapod + claws): 6 pieces | ~219.3 g filament
+  -> ALREADY PRINTED / REUSED FROM HEXAPOD + CLAWS:      36 pieces | ~420.7 g filament
+Max footprint: 234.0 x 152.0 mm (fits 256x256 beds: Bambu P1S/X1C/A1, Prusa MK4S <= 240 mm)
+Fasteners: Captive M3 hex nuts (chassis), 64x M2 coxa screws, 4x M2.5 (Pi 5) & 2x M3 (Buck) blind heat-set inserts,
+           4x Waveshare brass standoffs (SO-ARM101 Ø5.00 mm teardrops), 2x tight WAGO 221-413 snap cradles (0.50 mm/side catch).
+
+Global Slicer Profile:
+  - Nozzle: 0.4 mm
+  - Layer Height: 0.20 mm
+  - Walls / Perimeters: 4 walls (~1.6 mm solid around captive nut pockets & WAGO snap-clips)
+  - Top / Bottom Layers: 5 top / 5 bottom
+  - Supports: Organic / Tree supports (auto, build plate only where possible;
+    top Z distance 0.20-0.24 mm, XY separation 0.35 mm for clean removal inside clevises)
+
+==============================================================================
+SECTION 1: NEW PRINTS NEEDED (upgrading from hexapod + printed claws)
+==============================================================================
+PRINT | STL FILENAME                     | MATERIAL       | INFILL         | DIMENSIONS (mm)       | WEIGHT (ea / new total) | NOTES
+------+----------------------------------+----------------+----------------+-----------------------+-------------------------+------
+   1x | chassis_bottom_deck_x1.stl       | PETG (or PLA+) | 40% Gyroid     | 234.0 x 152.0 x 10.4 |  80.1 g /   80.1 g      | Brand-new 24-DOF deck
+   1x | chassis_top_deck_x1.stl          | PETG (or PLA+) | 40% Gyroid     | 234.0 x 152.0 x 18.9 | 101.8 g /  101.8 g      | Brand-new 24-DOF deck
+   2x | chassis_standoff_column_x8.stl   | PETG (or PLA+) | 40% Gyroid     |  14.4 x  14.4 x 40.0 |   2.8 g /    5.5 g      | Print 2 extra (6 reused)
+   2x | coxa_clevis_bracket_x8.stl       | PETG (or PLA+) | 40% Gyroid     |  73.2 x  35.9 x 56.7 |  15.9 g /   31.9 g      | Print 2 extra (6 reused)
+------+----------------------------------+----------------+----------------+-----------------------+-------------------------+------
+   6  | SUBTOTAL NEW PRINTS              | PETG / PLA+    | 40% Gyroid     |                       |             219.3 g      | Only 6 parts to print!
+
+==============================================================================
+SECTION 2: ALREADY PRINTED / REUSED FROM HEXAPOD + CLAWS (ZERO DRIFT)
+==============================================================================
+REUSE | STL FILENAME                     | MATERIAL       | INFILL         | DIMENSIONS (mm)       | WEIGHT (ea / reused)    | SOURCE
+------+----------------------------------+----------------+----------------+-----------------------+-------------------------+------
+   6x | chassis_standoff_column_x8.stl   | PETG (or PLA+) | 40% Gyroid     |  14.4 x  14.4 x 40.0 |   2.8 g /   16.6 g      | Hexapod (6 of 8 total)
+   6x | coxa_clevis_bracket_x8.stl       | PETG (or PLA+) | 40% Gyroid     |  73.2 x  35.9 x 56.7 |  15.9 g /   95.6 g      | Hexapod (6 of 8 total)
+   6x | femur_link_x6.stl                | PETG (or PLA+) | 40% Gyroid     |  88.0 x  47.2 x 30.8 |   9.9 g /   59.4 g      | Hexapod (6 of 6 total)
+   6x | tibia_link_x6.stl                | PETG (or PLA+) | 40% Gyroid     | 105.8 x  44.1 x 23.6 |  20.0 g /  119.8 g      | Hexapod (6 of 6 total)
+   6x | foot_boot_tpu_x6.stl             | 95A TPU*       | 20% Gyroid     |  24.8 x  24.8 x 24.0 |   6.1 g /   36.9 g      | Hexapod (6 of 6 total)
+   1x | battery_cradle_hatch_x1.stl      | PETG (or PLA+) | 40% Gyroid     |  92.0 x  62.6 x 20.5 |  18.8 g /   18.8 g      | Hexapod (1 of 1 total)
+   1x | camera_mount_32x32_x1.stl        | PETG (or PLA+) | 40% Gyroid     |  23.5 x  41.0 x 44.1 |   6.2 g /    6.2 g      | Hexapod (1 of 1 total)
+   2x | claw_femur_fixed_jaw_x2.stl      | PETG (or PLA+) | 40% Gyroid     | 154.0 x  47.2 x 44.4 |  21.5 g /   43.1 g      | Crab claws (exact match)
+   2x | claw_moving_jaw_x2.stl           | PETG (or PLA+) | 40% Gyroid     |  75.8 x  44.1 x 27.3 |  12.1 g /   24.3 g      | Crab claws (exact match)
+------+----------------------------------+----------------+----------------+-----------------------+-------------------------+------
+  36  | SUBTOTAL REUSED PARTS            | PETG + 95A TPU |                |                       |             420.7 g      | 100% zero-drift verified
+
+==============================================================================
+COMPLETE FULL-BUILD ORIENTATION CHECKLIST (ALL 11 UNIQUE STLs)
+==============================================================================
+  [ ]  1x chassis_bottom_deck_x1.stl       [NEW 1x            ] - Flat bottom-down on build plate (Organic / Tree (nut pockets & bores))
+  [ ]  1x chassis_top_deck_x1.stl          [NEW 1x            ] - Flat top-up on build plate (Organic / Tree (underside seats))
+  [ ]  8x chassis_standoff_column_x8.stl   [REUSE 6x + NEW 2x ] - Upright on flange end (Organic / Tree (top flange lip))
+  [ ]  8x coxa_clevis_bracket_x8.stl       [REUSE 6x + NEW 2x ] - Flat spine or side down (strong grain) (Organic / Tree (dual clevis & side plates))
+  [ ]  6x femur_link_x6.stl                [REUSE 6x          ] - Side arm flat on build plate (Organic / Tree (upper clevis & side plates))
+  [ ]  6x tibia_link_x6.stl                [REUSE 6x          ] - Flat side down on build plate (Organic / Tree (upper clevis & taper))
+  [ ]  6x foot_boot_tpu_x6.stl             [REUSE 6x          ] - Flat traction pad down on build plate (Z = 0) (None (100% support-free, all overhangs <= 45 deg))
+  [ ]  1x battery_cradle_hatch_x1.stl      [REUSE 1x          ] - Flat base down on build plate (Organic / Tree (mounting ears & slots))
+  [ ]  1x camera_mount_32x32_x1.stl        [REUSE 1x          ] - Mounting flange down on build plate (Organic / Tree (tilted bezel & brace))
+  [ ]  2x claw_femur_fixed_jaw_x2.stl      [REUSE 2x          ] - Side arm flat on build plate (Organic / Tree (clevis & jaw window))
+  [ ]  2x claw_moving_jaw_x2.stl           [REUSE 2x          ] - Flat side down on build plate (Organic / Tree (clevis arms))
