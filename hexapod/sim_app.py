@@ -32,8 +32,8 @@ from PIL import Image
 from rich.console import Console
 from rich.table import Table
 
-from hexapod.env import quat_wxyz_to_rpy
 from hexapod.gait import VALID_GAITS, GaitController, GaitParams
+from hexapod.ik import quat_wxyz_to_rpy
 from hexapod.mjcf_builder import build_mjcf
 from hexapod.spec import (
     BATTERY,

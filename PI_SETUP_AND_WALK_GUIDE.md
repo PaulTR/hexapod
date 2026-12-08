@@ -319,16 +319,10 @@ Want to smoothly bring the robot from any arbitrary limp/crooked position straig
 ~/Documents/pi/stand.sh --pose cal         # Smoothly move to flat-bench calibration pose (0°, 0°, -90°)
 ```
 
-To start the interactive **Xbox Series X walking controller** (analytical IK gait by default):
+To start the interactive **Xbox Series X walking controller** (analytical inverse kinematics):
 
 ```bash
 ~/Documents/pi/run.sh
-```
-
-Or run a trained **ONNX RL standing/walking policy** (see **[RL_TRAINING_GUIDE.md](RL_TRAINING_GUIDE.md)** for Linux training, MuJoCo evaluation, and `scp` deployment):
-
-```bash
-~/Documents/pi/run.sh --policy ~/Documents/pi/policies/stand_policy.onnx
 ```
 
 - The hexapod starts **DISARMED (Torque OFF)** — motors are completely limp and safe until YOU press **Menu (`≡`)**.
@@ -382,7 +376,6 @@ Test all animations on the bench anytime:
 | **Solid Mint-Green** | `stand.py` target pose reached & holding |
 | **Cool-White / Ice-Cyan** | **Camera Look Mode** (`Hold RT + Stick` to aim front camera with feet planted) |
 | **Rolling Rainbow** | Performing a choreographed **Trick** (`Hold LT + A/X/Y/View`) |
-| **Purple / Magenta glow** | `ARMED` — ONNX RL policy active |
 | **Alternating Amber / Blue** | `ARMED` — controller disconnected (velocity zeroed, holding calm stand) |
 | **Outer LEDs flashing Amber (`0 & 7`)** | Non-fatal warning: low battery (`< 10.6 V`) or warm servo (`>= 60 °C`) |
 | **Flashing Bright Red** | **E-Stop / Safety Cutoff** (low voltage `< 9.8 V`, over-temp `> 70 °C`, or missing servos) |

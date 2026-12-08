@@ -16,11 +16,6 @@ pi/calibration.json
 pi/camera_test*.jpg
 pi/.venv/
 
-# RL training artifacts & exported policies
-models/policies/*.pt
-models/policies/*.onnx
-runs/
-
 # Generated simulation media
 dist/sim_demo.mp4
 dist/sim_renders/

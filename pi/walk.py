@@ -5,7 +5,6 @@ Self-contained pure-Python runtime (zero NumPy/SciPy/MuJoCo/Rich).
 
 Usage:
     python3 walk.py                              # Normal Xbox controller walking mode
-    python3 walk.py --policy policies/stand.onnx # Run trained ONNX RL policy
     python3 walk.py --scan                       # Scan all 18 STS3215 servos & exit
     python3 walk.py --keyboard                   # Walk over SSH using keyboard fallback
     python3 walk.py --dry-run --scan             # Bench-test without hardware serial port
@@ -68,7 +67,6 @@ if not __package__:
     from blinkt_status import BlinktStatusDisplay, resolve_leds_enabled
     from gait import GaitController, GaitParams, apply_euler_xyz_inv
     from kinematics import solve_all_legs
-    from policy_runner import OnnxPolicyRunner
     from servo_bus import CalibrationMap, STS3215Bus, VirtualServoBus
     from tricks import TRICK_LABELS, TrickRunner
     from xbox_controller import ControllerState, KeyboardControllerReader, XboxControllerReader
@@ -110,7 +108,6 @@ else:
     from .blinkt_status import BlinktStatusDisplay, resolve_leds_enabled
     from .gait import GaitController, GaitParams, apply_euler_xyz_inv
     from .kinematics import solve_all_legs
-    from .policy_runner import OnnxPolicyRunner
     from .servo_bus import CalibrationMap, STS3215Bus, VirtualServoBus
     from .tricks import TRICK_LABELS, TrickRunner
     from .xbox_controller import ControllerState, KeyboardControllerReader, XboxControllerReader
@@ -281,7 +278,6 @@ class WalkRuntime:
         arm_ramp_s: float = ARM_RAMP_DURATION_S,
         telemetry_poll_interval: int = TELEMETRY_POLL_INTERVAL_TICKS,
         output_fn: Callable[[str], None] = print,
-        policy: Optional[OnnxPolicyRunner] = None,
         status_leds: Optional[BlinktStatusDisplay] = None,
         tpu_shoes: bool = ENABLE_TPU_SHOES,
     ) -> None:
@@ -296,7 +292,6 @@ class WalkRuntime:
         self.arm_ramp_s: float = max(0.05, float(arm_ramp_s))
         self.telemetry_poll_interval: int = max(1, int(telemetry_poll_interval))
         self._output = output_fn
-        self.policy: Optional[OnnxPolicyRunner] = policy
         self.status_leds: Optional[BlinktStatusDisplay] = status_leds
         self.tpu_shoes: bool = bool(tpu_shoes)
         self.foot_profile: FootProfile = get_foot_profile(self.tpu_shoes)
@@ -426,7 +421,6 @@ class WalkRuntime:
             self.state,
             controller_connected=self._last_ctrl_state.connected,
             gait_mode=self.gait.params.mode,
-            policy_active=(self.policy is not None),
             arm_progress=arm_prog,
             speed_scale=self.speed_scale,
             moving=moving,
@@ -488,24 +482,21 @@ class WalkRuntime:
         }
         self._last_measured_ticks = dict(self._arm_start_ticks)
 
-        if self.policy is not None:
-            self._arm_target_ticks = self.calibration.angles_rad_to_ticks(self.policy.neutral_q_rad)
-        else:
-            # Prepare GaitController cleanly at configured standing height with zero jump
-            self.gait.reset()
-            self.gait._posture_blend = 1.0
-            for leg in LEG_CONFIGS:
-                base = self.gait._base_targets[leg.name]
-                self.gait._foot_xy[leg.name] = (base[0], base[1])
-                self.gait._swing_start_xy[leg.name] = (base[0], base[1])
-                self.gait._in_swing[leg.name] = False
+        # Prepare GaitController cleanly at configured standing height with zero jump
+        self.gait.reset()
+        self.gait._posture_blend = 1.0
+        for leg in LEG_CONFIGS:
+            base = self.gait._base_targets[leg.name]
+            self.gait._foot_xy[leg.name] = (base[0], base[1])
+            self.gait._swing_start_xy[leg.name] = (base[0], base[1])
+            self.gait._in_swing[leg.name] = False
 
-            stand_targets = {
-                leg.name: self.gait._base_targets[leg.name] for leg in LEG_CONFIGS
-            }
-            q_stand = solve_all_legs(stand_targets, clamp=True, l_tibia_m=self.foot_profile.l_tibia_m)
-            self._last_cmd_q18 = list(q_stand)
-            self._arm_target_ticks = self.calibration.angles_rad_to_ticks(q_stand)
+        stand_targets = {
+            leg.name: self.gait._base_targets[leg.name] for leg in LEG_CONFIGS
+        }
+        q_stand = solve_all_legs(stand_targets, clamp=True, l_tibia_m=self.foot_profile.l_tibia_m)
+        self._last_cmd_q18 = list(q_stand)
+        self._arm_target_ticks = self.calibration.angles_rad_to_ticks(q_stand)
 
         # Hold measured positions BEFORE enabling torque so servos never snap on engage
         self.bus.sync_write_positions(self._arm_start_ticks)
@@ -609,7 +600,7 @@ class WalkRuntime:
         for ev in events:
             if ev in TRICK_EVENT_MAP:
                 trick_key = TRICK_EVENT_MAP[ev]
-                if self.state == STATE_ARMED and self.policy is None:
+                if self.state == STATE_ARMED:
                     self.vx_cmd = 0.0
                     self.vy_cmd = 0.0
                     self.wz_cmd = 0.0
@@ -685,32 +676,8 @@ class WalkRuntime:
             self._last_measured_ticks = dict(interp)
 
             if alpha >= 1.0:
-                if self.policy is not None:
-                    if hasattr(self.bus, "read_present_positions_fast"):
-                        measured_ticks = self.bus.read_present_positions_fast(
-                            fallback_ticks=self._last_measured_ticks
-                        )
-                    else:
-                        raw = self.bus.read_present_positions()
-                        measured_ticks = {
-                            slot.servo_id: (
-                                int(raw[slot.servo_id])
-                                if raw.get(slot.servo_id) is not None
-                                else self._last_measured_ticks[slot.servo_id]
-                            )
-                            for slot in SERVO_SLOTS
-                        }
-                    self._last_measured_ticks = dict(measured_ticks)
-                    q_measured = self.calibration.ticks_to_angles_rad(measured_ticks)
-                    self.policy.reset(q_measured)
-                    self.state = STATE_ARMED
-                    self._output(
-                        f"\n[ARMED] Policy active ({self.policy.task}/{self.policy.backend_short}) "
-                        "— move sticks gently (B = E-Stop)"
-                    )
-                else:
-                    self.state = STATE_ARMED
-                    self._output("\n[ARMED] Standing ready — move sticks gently to walk (B = E-Stop)")
+                self.state = STATE_ARMED
+                self._output("\n[ARMED] Standing ready — move sticks gently to walk (B = E-Stop)")
 
         elif self.state == STATE_ARMED:
             if not ctrl_state.connected:
@@ -734,21 +701,7 @@ class WalkRuntime:
                 self.vy_cmd = _slew_limit(self.vy_cmd, vy_des, LINEAR_SLEW_M_S2 * dt)
                 self.wz_cmd = _slew_limit(self.wz_cmd, wz_des, YAW_SLEW_RAD_S2 * dt)
 
-            if self.policy is not None:
-                measured_ticks = self.bus.read_present_positions_fast(
-                    fallback_ticks=self._last_measured_ticks
-                )
-                self._last_measured_ticks = dict(measured_ticks)
-                q_measured = self.calibration.ticks_to_angles_rad(measured_ticks)
-                q18 = self.policy.step(
-                    q_measured,
-                    (self.vx_cmd, self.vy_cmd, self.wz_cmd),
-                    dt=dt,
-                )
-                self._last_cmd_q18 = list(q18)
-                ticks = self.calibration.angles_rad_to_ticks(q18)
-                self.bus.sync_write_positions(ticks)
-            elif self.tricks.active:
+            if self.tricks.active:
                 # Smoothly settle back to standing if controller disconnects or user moves sticks
                 if (
                     not ctrl_state.connected
@@ -814,16 +767,6 @@ class WalkRuntime:
             if self._last_ctrl_state.connected
             else "NO CTRL"
         )
-        if self.policy is not None:
-            mode_str = f"Policy:{self.policy.task}/{self.policy.backend_short}"
-            return (
-                f"[{self.state:<8}] "
-                f"{mode_str:<17} "
-                f"Spd:{int(round(self.speed_scale * 100)):>3}% "
-                f"v=({self.vx_cmd:+.2f},{self.vy_cmd:+.2f},{self.wz_cmd:+.2f}) "
-                f"Batt:{v_str} MaxT:{t_str} "
-                f"Ctrl:{ctrl_str}"
-            )
         if self.tricks.active:
             return (
                 f"[{self.state:<8}] "
@@ -860,7 +803,6 @@ def print_banner(
     torque_pct: int,
     keyboard_mode: bool,
     dry_run: bool,
-    policy: Optional[OnnxPolicyRunner] = None,
     status_leds: Optional[BlinktStatusDisplay] = None,
     tpu_shoes: bool = ENABLE_TPU_SHOES,
 ) -> None:
@@ -881,8 +823,6 @@ def print_banner(
         f"(H={int(round(foot_profile.default_body_height_m * 1000))}mm)"
     )
     print(f"  Calibration : {cal_tag}")
-    if policy is not None:
-        print(f"  Policy      : {policy.policy_path} (task={policy.task}, backend={policy.backend})")
     if status_leds is not None and status_leds.active:
         print(f"  Status LEDs : Pimoroni Blinkt! ({status_leds.backend_name}, BCM23/24)")
     for w in calibration.warnings:
@@ -997,11 +937,6 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Use non-blocking SSH keyboard controls instead of Xbox gamepad",
     )
     parser.add_argument(
-        "--policy",
-        default=None,
-        help="Path to trained RL policy (.onnx or .policy.json); omit for analytical IK gait",
-    )
-    parser.add_argument(
         "--no-leds",
         action="store_true",
         help="Disable Pimoroni Blinkt! GPIO status LEDs",
@@ -1066,14 +1001,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 return run_scan(bus, status_leds=status_leds)
 
             calibration = CalibrationMap.from_file(args.calibration)
-            policy = OnnxPolicyRunner(args.policy) if args.policy else None
             print_banner(
                 port=bus.port,
                 calibration=calibration,
                 torque_pct=args.torque_pct,
                 keyboard_mode=args.keyboard,
                 dry_run=args.dry_run,
-                policy=policy,
                 status_leds=status_leds,
                 tpu_shoes=tpu_shoes_enabled,
             )
@@ -1085,7 +1018,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 calibration=calibration,
                 torque_pct=args.torque_pct,
                 rate_hz=args.rate,
-                policy=policy,
                 status_leds=status_leds,
                 tpu_shoes=tpu_shoes_enabled,
             )

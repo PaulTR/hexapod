@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hexapod — Foolproof Launcher for walk.py (analytical IK or --policy <model.onnx>)
+# Hexapod — Foolproof Launcher for walk.py (analytical inverse kinematics)
 #
 # Usage:
 #   ./run.sh                         # Manual launch (always runs)

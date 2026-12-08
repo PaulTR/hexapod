@@ -64,7 +64,7 @@ All 8 printable STLs are watertight 2-manifold binary STL files exported in mill
 | **5.5×2.1 mm DC Barrel Pigtail** | 1 | 18–20 AWG bare-to-barrel (or direct screw terminals) | ~15 g | Feeds 12V from WAGO blocks to Waveshare Bus Servo Adapter |
 | **720P 120° DFOV USB 2.0 UVC Camera** | 1 | `32×32×22 mm` board (SO-ARM101 `27×27 mm` pitch, `16×16` turret + `27×6.5` ear cutout) | 20 g | Top-mounted above front top deck in `camera_mount_32x32` at `-10°` downward tilt (`Z = +51 mm`, clearing front standoff & rear USB cord) |
 | **Short USB-A → USB-C Data Cable** | 1 | 15 cm shielded | ~15 g | Connects Raspberry Pi 5 USB-A to Waveshare Bus Servo Adapter USB-C |
-| **Pimoroni Blinkt!** *(Optional)* | 1 | 8× APA102 RGB LED bar, plugs onto Pi 5 40-pin GPIO (`BCM23` DAT / `BCM24` CLK) | ~5 g | Zero soldering — shows live arming, gait/RL policy, trick rainbow, low-battery & E-Stop status automatically via `pi/blinkt_status.py` (native Pi 5 `lgpio`/`gpiod`) |
+| **Pimoroni Blinkt!** *(Optional)* | 1 | 8× APA102 RGB LED bar, plugs onto Pi 5 40-pin GPIO (`BCM23` DAT / `BCM24` CLK) | ~5 g | Zero soldering — shows live arming, gait mode, trick rainbow, low-battery & E-Stop status automatically via `pi/blinkt_status.py` (native Pi 5 `lgpio`/`gpiod`) |
 
 ### B. Fasteners, Nuts & Bench Consumables (Audited ST3215.dxf Stackups)
 
@@ -237,7 +237,7 @@ uv run hexapod-setup-servos --port /dev/ttyACM0 --scan
 
 *(Safety: `hexapod-setup-servos` refuses to flash if more than 1 servo is detected on the bus, so you can never overwrite an assembled daisy chain.)*
 
-### E. Physical Motor Positioning, Zeroing & Sim-to-Real Policy Calibration
+### E. Physical Motor Positioning, Zeroing & Joint Calibration
 
 1. **Fixed Chassis Angles vs. Servo Zeroing**: The `+45°/+90°/+135°` (left) and `-45°/-90°/-135°` (right) leg yaw angles are **built directly into the 3D-printed pockets of `chassis_bottom_deck_x1.stl`**. Every coxa servo is centered to `2048` and its bracket points straight radially outward along its pocket centerline (`q_coxa = 0°`).
 2. **Stage 1 — Coarse Mechanical Indexing at `2048` Ticks (within `±7.2°` of one 25T spline tooth)**:
@@ -251,7 +251,7 @@ uv run hexapod-setup-servos --port /dev/ttyACM0 --scan
 
    *Why mount the tibia at `-90°` (`L`-shape) at `2048`?* Because its MuJoCo working range is `[-135°, -25°]`; mounting at `-90°` centers the entire walking range inside `[1536 .. 2788]` ticks (zero `0/4095` wraparound risk) and makes bench alignment trivial with a flat table or square.
 
-3. **Stage 2 — Precision Sim-to-Real Zero Calibration (`0.09°` accuracy for RL policies)**:
+3. **Stage 2 — Precision Software Zero Calibration (`0.09°` accuracy for inverse kinematics)**:
    Because a 25T spline tooth is `14.4°` wide, physical assembly alone leaves up to `±7.2°` of offset per joint. Once assembled (Step 12), run:
    ```bash
    # Disables torque on all 18 servos; place the hexapod in flat-bench Calibration Pose
@@ -259,7 +259,7 @@ uv run hexapod-setup-servos --port /dev/ttyACM0 --scan
    # then press Enter to save exact per-joint zero_tick offsets to calibration.json:
    uv run hexapod-setup-servos --port /dev/ttyACM0 --calibrate
    ```
-   Your walking policy / runtime then maps MuJoCo joint radians (`q_sim_rad`) ↔ real STS3215 ticks cleanly via `hexapod.setup_servos.sim_rad_to_ticks()` and `ticks_to_sim_rad()`:
+   The walking runtime then maps kinematic joint radians (`q_sim_rad`) ↔ real STS3215 ticks cleanly via `hexapod.setup_servos.sim_rad_to_ticks()` and `ticks_to_sim_rad()`:
    ```text
    ticks     = round(zero_tick + dir_sign * (q_sim_rad - radians(q_cal_deg)) * 4096 / (2 * pi))
    q_sim_rad = radians(q_cal_deg) + dir_sign * (ticks - zero_tick) * (2 * pi) / 4096
@@ -304,7 +304,7 @@ If the hexapod suddenly powers completely off (Waveshare LED and Pi 5 both dark)
 3. Re-close the WAGO lever with the robot propped on a stand and run `uv run hexapod-setup-servos --port /dev/ttyACM0 --scan` to confirm every servo still has the **60% (`600/1000`) torque cap** active.
 
 ### 2. Drop-In High-C 3S LiPo Battery Upgrade Path (Zero STL Changes!)
-If future on-device vision inference + fast RL gaits outgrow the KBT pack's 5A continuous BMS limit, the existing `battery_cradle_hatch_x1.stl` cavity (`71 × 56 × 38 mm` internal clearance) accepts a standard **3S (11.1V nominal / 12.6V max) 2200–3300 mAh 25C+ LiPo pack** (typically `~70×35×25 mm` or `~68×50×28 mm`) with **zero reprinting**:
+If future on-device vision workloads or higher-speed gaits outgrow the KBT pack's 5A continuous BMS limit, the existing `battery_cradle_hatch_x1.stl` cavity (`71 × 56 × 38 mm` internal clearance) accepts a standard **3S (11.1V nominal / 12.6V max) 2200–3300 mAh 25C+ LiPo pack** (typically `~70×35×25 mm` or `~68×50×28 mm`) with **zero reprinting**:
 - Land an XT60-to-bare-leads pigtail into the existing WAGO 221-413 `+12V` / `GND` blocks.
 - Because hobby 3S LiPo packs have no internal BMS, plug a **`3S` audible low-voltage buzzer/alarm set to `3.5 V/cell` (`10.5 V` total)** onto the LiPo balance lead and add a `15 A` inline blade fuse on the `+12V` lead.
 
@@ -332,8 +332,8 @@ If `uv run hexapod-setup-servos --scan` detects `0` servos even though the Waves
 - Check the 2-pin/3-pin mode jumper on the Waveshare Bus Servo Adapter (A) and ensure it sits on **Position B (USB-to-Serial)**, not Position A (UART/MCU passthrough).
 - Confirm your Linux user is in the `dialout` group (`sudo usermod -aG dialout $USER`, then log out and back in).
 
-### 6. On-Device Raspberry Pi 5 Runtime & Policy Integration
-Everything in this repository runs standalone on the Raspberry Pi 5 using pure Python (`pyserial` + `pi/` runtime — zero LeRobot dependency required):
+### 6. On-Device Raspberry Pi 5 Kinematic Runtime
+Everything in this repository runs standalone on the Raspberry Pi 5 using pure Python (`pyserial` + `evdev` — zero heavy dependencies required):
 - **`hexapod/spec.py`** defines the canonical 18-DOF leg order (`FL, ML, RL, FR, MR, RR`), servo IDs (`1–18`), joint limits, 60% torque cap, and Pi 5 + KBT 5A BMS current model.
 - **`calibration.json`** (produced by `pi/calibrate.py` or `uv run hexapod-setup-servos --calibrate` in Step 12) stores exact per-joint `zero_tick` and `dir_sign` offsets (`0.09°` resolution) used directly by `pi/walk.py` at 50 Hz.
-- **`HexapodEnv` (`hexapod/env.py`)** trains policies with hardware-matched 50 Hz observations (`73`-dim), `front_cam` (`120°` DFOV) vision rendering, domain randomization, and Pi 5 BMS-aware current penalties ready for ONNX / PyTorch inference directly on the Pi 5.
+- **`pi/kinematics.py` & `pi/gait.py`** compute closed-form 3-DOF inverse kinematics and smooth cycloidal tripod, wave, ripple, and pose gaits directly on the Raspberry Pi 5 at 50 Hz.

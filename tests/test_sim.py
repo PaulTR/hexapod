@@ -1,4 +1,4 @@
-"""Automated verification suite for MuJoCo physics, analytical IK, gaits, RL env, and CLI."""
+"""Automated verification suite for MuJoCo physics, analytical IK, gaits, and CLI."""
 
 from __future__ import annotations
 
@@ -14,9 +14,13 @@ import mujoco
 import numpy as np
 import pytest
 
-from hexapod.env import DomainRandomizationConfig, HexapodEnv, quat_wxyz_to_rpy
 from hexapod.gait import GaitController, GaitParams
-from hexapod.ik import forward_kinematics_body, inverse_kinematics_body, leg_to_body_frame
+from hexapod.ik import (
+    forward_kinematics_body,
+    inverse_kinematics_body,
+    leg_to_body_frame,
+    quat_wxyz_to_rpy,
+)
 from hexapod.spec import BATTERY, BUCK, KINEMATICS, LEG_CONFIGS, RPI5, SERVO, estimate_battery_current_a
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -279,46 +283,7 @@ def test_ripple_walking_5s_and_bms_envelope(mj_model: mujoco.MjModel) -> None:
 
 
 # ---------------------------------------------------------------------------
-# 6. RL Environment (HexapodEnv): finiteness, throughput & front_cam render
-# ---------------------------------------------------------------------------
-
-
-def test_rl_env_steps_throughput_and_front_camera() -> None:
-    env = HexapodEnv(
-        model_path=MODEL_PATH,
-        domain_randomization=DomainRandomizationConfig(enabled=True),
-    )
-    try:
-        obs, info = env.reset(seed=42)
-        assert obs.shape == (env.obs_dim,)
-        assert np.all(np.isfinite(obs)), "Non-finite initial observation"
-
-        rng = np.random.default_rng(123)
-        t0 = time.perf_counter()
-        n_steps = 200
-        for _ in range(n_steps):
-            action = rng.uniform(-0.25, 0.25, size=env.action_dim)
-            obs, reward, terminated, truncated, info = env.step(action)
-            assert obs.shape == (env.obs_dim,)
-            assert np.all(np.isfinite(obs)), "NaN/Inf in observation during step"
-            assert math.isfinite(reward), f"Non-finite reward: {reward}"
-            if terminated or truncated:
-                obs, info = env.reset(seed=99)
-        elapsed = time.perf_counter() - t0
-        steps_per_sec = n_steps / max(elapsed, 1e-9)
-        assert steps_per_sec > 400.0, f"HexapodEnv throughput too slow: {steps_per_sec:.1f} steps/s"
-
-        # Render front 120 deg DFOV nose camera and confirm valid non-blank RGB image
-        rgb = env.render_front_camera(width=320, height=180)
-        assert rgb.shape == (180, 320, 3)
-        assert rgb.dtype == np.uint8
-        assert float(rgb.std()) > 5.0, f"front_cam render appears blank/uniform (std={rgb.std():.2f})"
-    finally:
-        env.close()
-
-
-# ---------------------------------------------------------------------------
-# 7. CLI smoke test (`hexapod-sim --headless`)
+# 6. CLI smoke test (`hexapod-sim --headless`)
 # ---------------------------------------------------------------------------
 
 

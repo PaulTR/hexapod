@@ -1045,12 +1045,6 @@ def test_blinkt_apa102_frame_encoding_and_patterns() -> None:
         px = disp.update_walk_state("ARMED", controller_connected=True, gait_mode="tripod", now=1.5)
         assert all(g > r and g > b for r, g, b, _ in px)
 
-        # Armed RL Policy -> purple (both R and B high, G low)
-        px = disp.update_walk_state(
-            "ARMED", controller_connected=True, policy_active=True, now=2.0
-        )
-        assert all(r > g and b > g for r, g, b, _ in px)
-
         # Warning overlay -> outer LEDs (0 and 7) turn Amber on flash phase while middle stays Green
         px = disp.update_walk_state(
             "ARMED", controller_connected=True, gait_mode="tripod", warn_battery=True, now=0.0
@@ -1070,7 +1064,7 @@ def test_blinkt_apa102_frame_encoding_and_patterns() -> None:
         assert px_bad[-1][0] == 255 and px_bad[-1][1] == 0  # red
 
         # Closing context manager must clear all 8 LEDs cleanly
-    assert backend.show_count >= 10
+    assert backend.show_count >= 9
     assert all((r, g, b) == (0, 0, 0) for r, g, b, _ in backend.last_pixels)
 
     # 3. Default-ON config + disable overrides (--no-leds, HEXAPOD_NO_LEDS=1, dry_run, config flag)

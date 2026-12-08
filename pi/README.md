@@ -53,9 +53,6 @@ cd ~/Documents/pi
 
 # 5. Start walking! (Starts DISARMED / torque OFF — completely safe)
 ./run.sh
-
-# 6. Run a trained ONNX RL policy (see RL_TRAINING_GUIDE.md on your training machine)
-./run.sh --policy policies/stand_policy.onnx
 ```
 
 **Handy extra modes:**
@@ -87,7 +84,6 @@ Blinkt! support is **enabled by default** (`ENABLE_BLINKT_LEDS = True` in `confi
 | **Solid Mint-Green** | `stand.py` target pose reached & holding |
 | **Cool-White / Ice-Cyan** | **Camera Look Mode** (holding `RT` to aim front camera with feet planted) |
 | **Rolling Rainbow** | Performing a choreographed **Trick** (`Hold LT + A/X/Y/View`) |
-| **Purple / Magenta glow** | `ARMED` — ONNX RL policy active |
 | **Alternating Amber / Blue** | `ARMED` — controller disconnected (velocity zeroed, holding calm stand) |
 | **Outer LEDs flashing Amber (`0 & 7`)** | Non-fatal warning: low battery (`< 10.6 V`) or warm servo (`> 60 °C`) |
 | **Flashing Bright Red** | **E-Stop / Safety Cutoff** (low voltage `< 10.0 V`, over-temp `> 70 °C`, or missing servos) |

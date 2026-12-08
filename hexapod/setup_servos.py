@@ -501,7 +501,7 @@ def run_calibrate(
     non_interactive: bool = False,
     max_tooth_err_deg: float = 15.0,
 ) -> int:
-    """Capture exact per-joint zero_tick offsets for sim-to-real RL walking policies.
+    """Capture exact per-joint zero_tick offsets for kinematic walking on hardware.
 
     Disables torque on all 18 servos so you can place the robot into the exact flat-bench
     Calibration Pose:
@@ -510,7 +510,7 @@ def run_calibrate(
       - Tibia (q_cal = -90 deg): perfectly vertical straight DOWN (90 deg L-shape with femur)
 
     Reads all 18 Present_Position ticks, flags any horn off by > max_tooth_err_deg from 2048
-    (a 25T spline tooth is 14.4 deg), and writes calibration.json for the runtime/RL policy.
+    (a 25T spline tooth is 14.4 deg), and writes calibration.json for the Pi 5 walking runtime.
     """
     slots = hexapod_servo_slots()
     for slot in slots:
@@ -524,8 +524,8 @@ def run_calibrate(
                 "  1. [bold]Coxa  (0 deg)[/]: Straight radially outward along each chassis pocket centerline\n"
                 "  2. [bold]Femur (0 deg)[/]: Perfectly horizontal, level with the chassis decks\n"
                 "  3. [bold]Tibia (-90 deg)[/]: Straight vertical DOWN (90 deg square L-shape with femur)\n\n"
-                "This eliminates the +/-7.2 deg coarse 25T spline indexing tolerance so MuJoCo policy\n"
-                "angles map to physical joints within 0.09 deg.",
+                "This eliminates the +/-7.2 deg coarse 25T spline indexing tolerance so inverse-kinematics\n"
+                "joint angles map to physical servos within 0.09 deg.",
                 border_style="cyan",
             )
         )

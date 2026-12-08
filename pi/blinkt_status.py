@@ -13,7 +13,6 @@ Status color legend (8 LEDs, left-to-right):
   - Soft breathing Blue          : DISARMED, controller ready (press Menu / Space)
   - Amber filling bar (0..8)     : ARMING / smooth stand ramp in progress
   - Solid Green / Teal / Lime    : ARMED analytical IK (Tripod / Wave / Ripple / Pose)
-  - Purple / Magenta glow        : ARMED ONNX RL policy active
   - Alternating Amber / Blue     : ARMED but controller disconnected (holding calm stand)
   - Outer Amber flashing (0 & 7) : Low battery (< 10.6 V) or warm servo (>= 60 C) warning
   - Flashing Bright Red          : E-Stop / BMS voltage cutoff / thermal or bus fault
@@ -392,7 +391,6 @@ GAIT_COLORS = {
     "pose": (0, 160, 255),     # Bright Cyan
     "stand": (0, 200, 120),    # Calm Mint-Green
 }
-POLICY_COLOR = (180, 40, 255)  # Vivid Purple / Magenta (RL ONNX Policy)
 AMBER_COLOR = (255, 130, 0)
 BLUE_COLOR = (0, 90, 255)
 RED_COLOR = (255, 0, 0)
@@ -575,7 +573,6 @@ class BlinktStatusDisplay:
         *,
         controller_connected: bool = False,
         gait_mode: str = "tripod",
-        policy_active: bool = False,
         arm_progress: float = 0.0,
         speed_scale: float = 0.6,
         moving: bool = False,
@@ -638,7 +635,7 @@ class BlinktStatusDisplay:
                     for i in range(NUM_PIXELS)
                 ]
             else:
-                base = POLICY_COLOR if policy_active else GAIT_COLORS.get(gait_mode, GAIT_COLORS["tripod"])
+                base = GAIT_COLORS.get(gait_mode, GAIT_COLORS["tripod"])
                 if moving:
                     # Smooth traveling wave across the bar while walking
                     speed_hz = 1.2 + max(0.2, float(speed_scale)) * 1.8
@@ -711,7 +708,6 @@ def run_demo(brightness: float = DEFAULT_BRIGHTNESS) -> int:
             ("DISARMED (controller ready — Breathing Blue)", 2.0),
             ("ARMING / Standing up (Amber progress bar)", 1.8),
             ("ARMED — Analytical IK Tripod walking (Green wave)", 2.0),
-            ("ARMED — ONNX RL Policy active (Purple glow)", 2.0),
             ("WARNING — Low Battery / Warm Servo (Outer Amber flash)", 2.0),
             ("FAULT / E-STOP (Flashing Red)", 1.8),
         ]
@@ -740,19 +736,11 @@ def run_demo(brightness: float = DEFAULT_BRIGHTNESS) -> int:
                         disp.update_walk_state(
                             "ARMED",
                             controller_connected=True,
-                            policy_active=True,
-                            moving=True,
-                            now=now,
-                        )
-                    elif idx == 5:
-                        disp.update_walk_state(
-                            "ARMED",
-                            controller_connected=True,
                             gait_mode="tripod",
                             warn_battery=True,
                             now=now,
                         )
-                    elif idx == 6:
+                    elif idx == 5:
                         disp.update_walk_state("DISARMED", fault_active=True, now=now)
                     time.sleep(0.05)
         except KeyboardInterrupt:

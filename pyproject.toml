@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "hexapod"
 version = "0.1.0"
-description = "18-DOF STS3215 Hexapod (Raspberry Pi 5) — Parametric CAD, MuJoCo Sim/RL & 3D Assembly Guide"
+description = "18-DOF STS3215 Hexapod (Raspberry Pi 5) — Parametric CAD, Kinematics, MuJoCo Sim & 3D Assembly Guide"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "mujoco>=3.2.0",
@@ -21,25 +21,14 @@ dependencies = [
     "pyserial>=3.5",
 ]
 
-[project.optional-dependencies]
-rl = [
-    "torch>=2.3.0",
-    "onnx>=1.16.0",
-    "onnxruntime>=1.19.0",
-    "onnxscript>=0.1.0",
-]
-
 [project.scripts]
 hexapod-build = "hexapod.cli:main"
 hexapod-sim = "hexapod.sim_app:main"
 hexapod-guide = "hexapod.guide_server:main"
 hexapod-setup-servos = "hexapod.setup_servos:main"
-hexapod-train = "rl.train_ppo:main"
-hexapod-eval = "rl.eval_policy:main"
-hexapod-export-onnx = "rl.export_onnx:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["hexapod", "rl"]
+packages = ["hexapod"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

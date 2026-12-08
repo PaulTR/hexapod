@@ -248,8 +248,8 @@ def test_guide_steps_pi5_usbc_safety_servo_ids_and_stls() -> None:
         assert stl_name in bom, f"Printable STL {stl_name} missing from BOM_AND_PRINT_GUIDE.md"
         assert (DIST_DIR / "stl" / stl_name).exists(), f"Linked STL missing on disk: {stl_name}"
 
-    # 5. README contains quickstart commands and RL HexapodEnv snippet
-    for cmd in ("uv sync", "hexapod-build", "hexapod-sim", "hexapod-guide", "pytest", "HexapodEnv"):
+    # 5. README contains quickstart commands
+    for cmd in ("uv sync", "hexapod-build", "hexapod-sim", "hexapod-guide", "pytest"):
         assert cmd in readme, f"README.md missing '{cmd}'"
 
     # 6. Asymmetric ST3215.dxf slide-in consistency: L_femur = 78 mm, 120 x M2 body screws (8x coxa + 6x femur/tibia), 144 x M3 horns
